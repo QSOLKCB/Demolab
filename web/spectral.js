@@ -143,10 +143,12 @@ function seriesPlot(){
     if(drawMode)preview(e);
   };
   el.onpointermove=e=>{
-    if(!gesture)readSeries(pointerRow(e));
+    if(view!==specView)return;
+    if(!gesture)readSeries(pointerRow(e),values,degrees);
     else if(gesture.id===e.pointerId)preview(e);
   };
-  el.onpointerleave=()=>{if(!gesture)readSeries(curveRow)};
+  // A keyboard handoff can hide the canvas while the pointer is over it.
+  el.onpointerleave=()=>{if(view===specView&&!gesture)readSeries(curveRow,values,degrees)};
   el.onpointerup=e=>{
     if(gesture?.id!==e.pointerId)return;
     preview(e);
@@ -166,7 +168,7 @@ function seriesPlot(){
   mode(drawMode);paintCurve();
 }
 
-function readSeries(row,values=specView.track.spectral.source.values,bars=specView.track.spectral.degrees){
+function readSeries(row,values,bars){
   if(row<0)row=curveRow;
   $('specSample').textContent='Row '+row+' · '+values[row]+' → degree '+bars[row];
 }
@@ -177,7 +179,7 @@ function showSpectralTime(b,n){
   const row=n<at||n>=at+frames?-1:Math.floor(((n-at+1)*bpm-1)/720000);
   if(specView.row===row)return;
   specView.row=row;
-  readSeries(row);
+  readSeries(row,specView.track.spectral.source.values,degrees);
   $('specLanes').style.setProperty('--cursor',row<0?'-5%':((row+.5)/degrees.length*100)+'%');
 }
 

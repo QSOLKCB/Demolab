@@ -315,6 +315,9 @@ def main():
         page.keyboard.press("Enter")
         assert page.input_value("#instrument")=="bass"
         assert page.locator("#grid [aria-pressed=true]").get_attribute("aria-label").startswith("Row 2 bass")
+        # A pointer still over the hidden chart may leave after the keyboard handoff.
+        page.dispatch_event("#mappingPlot","pointerleave")
+        assert not errors,errors
         click("scoreRemap")
         click("derive")
         assert save("export")==baseline
