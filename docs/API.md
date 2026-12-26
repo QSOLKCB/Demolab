@@ -17,7 +17,8 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| cell | recipe, cell | Validated recipe after inserting, replacing or clearing one tracker note |
 | patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
 | variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
 | voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
@@ -36,7 +37,7 @@ Responses use `{"api":"demolab.api.v1","id":"sample","ok":true,"result":...}` on
 
 A malformed or oversized input can lose its ID. Preserve record order as a fallback. The API rejects extra fields. Omitted optional request values and null mean absent. The input budget is 65,536 bytes per request, excluding the line terminator. Even an oversized line produces just one error before the next job.
 
-CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, **2** for an invalid command or input and **3** after a stream with any failed records. A successful diff may report different audio. Inspect `identical_pcm`. Diagnostics are returned on stdout as JSON. The single-command shortcuts, new, freeze, set and schema print their raw documents on success for use in pipes. Help and version are plain text.
+CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, **2** for an invalid command or input and **3** after a stream with any failed records. A successful diff may report different audio. Inspect `identical_pcm`. Diagnostics are returned on stdout as JSON. The single-command shortcuts, new, cell, freeze, set and schema print their raw documents on success for use in pipes. Help and version are plain text.
 
 ## Recipe rules
 
@@ -50,9 +51,13 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| cues[].sound | Exactly one noise, voice, speech, sfx or music definition |
+| cues[].sound | Exactly one tracker, noise, voice, speech, sfx or music definition |
 
-**Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. Normalized recipes containing noise or voice cues must fit within 65,280 bytes. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
+Normalized recipes containing tracker, noise or voice cues must fit within 65,280 bytes.
+
+**Tracker** uses the music bus. Supply `bpm`, `instruments`, `patterns` and `order`. Discover limits and a sample cell via `describe` → `result.tracker`. Use `cell` to address an onset by cue ID, pattern ID, zero-based row and instrument ID. Set `note` to a pitch object or `"off"`. The [tracker contract](TRACKER.md) covers waveform values, row timing, transitions and plan fields.
+
+**Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
 
 **Voice** accepts a line, a battle cry or an explicit phone sequence. It shares the speech bus. Use `voices` for discovery, `freeze` for editable phones, and `plan` for resolved frame positions. Nonempty `phones` take priority over `text`. See the [Voice Factory contract](VOICE.md) for presets, ranges, overrides, radio, pitch curves and JSON Lines examples.
 

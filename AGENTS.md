@@ -25,6 +25,15 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Edit a tracker score
+
+1. Read `result.tracker` from `demolab describe`. Use `demolab tracker suite > song.json` for the full arrangement or select `title`, `stage` or `boss` to keep the bank and change the order.
+2. Target a note by ID and zero-based row. For example, `demolab cell song.json title 0 lead 72 --length 2 --velocity 90 > take.json` replaces the whole note. Use `off` at its starting row to clear it. Supply `--cue ID` for multiple tracker cues.
+3. Inspect `result.plan.tracks[].tracker.spans` from `demolab plan take.json` before editing a shared pattern. Each reference plays the edit. To vary one pass, copy the pattern with a fresh ID and point just that order entry at the copy.
+4. Run `demolab diff song.json take.json --select music`, render and verify. Keep the normalized recipe with its WAV. A new seed changes noise, while new pitches and rhythms require a pattern edit.
+
+See the [tracker guide](docs/TRACKER.md) for JSON Lines examples and the [suite](examples/suite.json) for the authored instrument bank.
+
 ## Design layered effects
 
 1. Discover patch names, loop flags and sources with `demolab patches`. For one footstep try `demolab noise footstep --surface metal --seed 42 --variation 7`. Engine loops take `--throttle 0` through `--throttle 100`.

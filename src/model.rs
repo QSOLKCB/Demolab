@@ -81,6 +81,7 @@ pub enum Patch {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Sound {
+    Tracker(crate::Tracker),
     Voice(crate::Voice),
     Noise(crate::Noise),
     Speech {
@@ -134,6 +135,8 @@ pub(crate) struct Track {
     pub gain: u32,
     pub pan: i32,
     pub seed: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tracker: Option<crate::tracker::Timeline>,
     pub events: Vec<Event>,
 }
 #[derive(Debug, Serialize)]
@@ -146,6 +149,7 @@ pub(crate) struct Event {
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Source {
+    TrackerNote(crate::tracker::TrackerNote),
     Layer(crate::foundry::LayerEvent),
     Vocal(crate::factory::Vocal),
     Phone { symbol: char, pitch: u32 },
@@ -205,6 +209,7 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     let mut ids = BTreeSet::new();
     let mut frames = 0;
     let mut work = 0u64;
+    let mut notes_left = 2048;
     let mut tracks = Vec::new();
     for (i, c) in r.cues.iter().enumerate() {
         let p = format!("cues[{i}]");
@@ -227,7 +232,20 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let mut events = Vec::new();
         let seed = c.seed ^ r.seed.rotate_left(13);
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
+        let mut tracker = None;
         let (bus, len) = match &c.sound {
+            Sound::Tracker(t) => {
+                let (len, timeline) = crate::tracker::sequence(
+                    t,
+                    &format!("{p}.sound"),
+                    c.at,
+                    seed,
+                    &mut events,
+                    &mut notes_left,
+                )?;
+                tracker = Some(timeline);
+                ("music", len)
+            }
             Sound::Noise(s) => (
                 "sfx",
                 crate::foundry::sequence(s, &format!("{p}.sound"), c.at, seed, &mut events)?,
@@ -334,15 +352,18 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             gain: c.gain,
             pan: c.pan,
             seed,
+            tracker,
             events,
         });
     }
     // Normalization can expand defaults on short user-supplied segments.
     // Leave room for the JSON Lines envelope when replaying the export.
-    if r.cues
-        .iter()
-        .any(|c| matches!(c.sound, Sound::Voice(_) | Sound::Noise(_)))
-        && crate::compact(r).len() > MAX_INPUT - 256
+    if r.cues.iter().any(|c| {
+        matches!(
+            c.sound,
+            Sound::Voice(_) | Sound::Noise(_) | Sound::Tracker(_)
+        )
+    }) && crate::compact(r).len() > MAX_INPUT - 256
     {
         return Err(Error::new(
             "budget",

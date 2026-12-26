@@ -1,28 +1,31 @@
 # Demolab
 
-**DML-003 · THE NOISE FOUNDRY** · v0.3.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-004 · THE DEMOSCENE** · v0.4.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
-![The Noise Foundry in Chrome with a blaster waveform, three editable layers and bank export.](docs/studio.jpg)
+![Night relay in the offline studio with its pattern order, seven instrument columns and editable lead wavetable.](docs/studio.jpg)
 
 ## Try the studio
 
 Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
-1. Play **Foundry floor**. Select Blaster, isolate the arc with **Play layer**, then adjust the sweep, envelope and stereo position. **Pin A** keeps the original for comparison.
-2. Choose **Surface test** to hear boots on concrete, gravel, metal and wood. **Next variation** advances the selected take. **Bank ZIP** exports individual WAVs and replayable JSON Lines.
-3. In **Engine loop**, set the throttle and enable **Loop**. **Cue WAV** saves a seamless loop at that load. Choose rain, wind or machinery in the patch menu for more looping textures.
-4. Press **Play mix** in **Voice roll call** to hear Pilot, Scout, Warden and Droid read the same line. Use **Play cue** to isolate one take or **Cue WAV** to save it. Enter a new line and select **Compare all four**.
-5. Select a vowel and change its stress, timing or pitch bend. The first edit freezes the phones. **Reset to script** regenerates the line. Choose **Battle cries** for charge, hurt, fall and victory.
-6. Open **Relay station**. Click the timeline to seek. Pin A, change the speech pitch from 119 to 120 Hz and look for the first difference at frame **31,220**. Restore A to undo the experiment.
-7. Choose **Highway pursuit**, solo Music and switch **Arp** off. The 160 BPM score continues on the same timeline. **Export WAV** saves the selected bus. Click Solo again for the mix.
-8. Open **Recipe** to exchange editable JSON with an agent. Select **Save plan** to inspect the resolved notes and speech phones. **Verify replay** compares every byte of a second WASM render. Save your edits before closing the tab.
+1. Press **Play mix** in **Night relay**. Listen for the four-row crossfade into the stage at 2.8 seconds and the two-row pause before the boss at 9.4 seconds. Click the waveform to seek.
+2. **Pin A** to keep the original. Choose order 03, select the first lead note and change its pitch with **Set note**. **Play pattern** auditions one pass. The change also plays in order 05, five semitones higher.
+3. **Clone** inserts an independent copy of the selected pattern. **Repeat** inserts another reference to it. Drag the wavetable points and press **Play instrument** to hear how a change to the shared bank will sound.
+4. Use **Pattern WAV** to save one pass or **Export WAV** to save the mix or solo bus. Choose **Night relay · Stage** from the scene menu and enable **Loop** to audition the game loop.
+5. Open **Recipe** to exchange editable JSON with an agent. **Save plan** captures resolved notes, transitions and speech phones. **Verify replay** compares every byte of a second WASM render. Save your edits before closing the tab.
+
+For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surface test**. For dialogue, use **Compare all four** in **Voice roll call**. Change a vowel's stress, timing or pitch bend to freeze the phones. **Reset to script** regenerates the line.
 
 | Scene | Duration | Try changing |
 | --- | ---: | --- |
+| [Night relay](examples/suite.json) | 17.4 s | Pattern chain, crossfade into the stage and gap before the boss |
+| Night relay · Title | 3.2 s | Lead wavetable and halo release |
+| Night relay · Stage | 6.4 s | Loop tempo and transposition |
+| Night relay · Boss | 8 s | Kick sweep, snare noise and fills |
 | [Foundry floor](examples/foundry.json) | 5.18 s | Blaster, impact and thunder layers |
 | [Surface test](examples/steps.json) | 3.675 s | Material and footstep variation |
 | [Engine loop](examples/engine.json) | 2 s | Throttle, exhaust and intake |
@@ -32,6 +35,19 @@ Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Sav
 | [Highway pursuit](examples/pursuit.json) | 6 s | The siren tone and four music parts |
 | [Orbital sprint](examples/orbital.json) | 5⅓ s | The 180 BPM score seed |
 | [Launch bay](examples/launch.json) | 6⅔ s | The countdown and ignition cue |
+
+## Write a soundtrack
+
+```sh
+demolab tracker suite > song.json
+demolab cell song.json title 0 lead 72 --length 2 --velocity 90 > take.json
+demolab diff song.json take.json --select music
+demolab render take.json --out theme --stems
+demolab verify theme
+demolab tracker stage --bpm 150 --out stage-loop
+```
+
+The [original score](examples/suite.json) uses six patterns and seven instruments. Each of the four presets keeps the same bank. Edit a note by pattern, row and instrument ID, or use `demolab set` to change the waveform, envelope or order. The [tracker guide](docs/TRACKER.md) includes a minimal recipe, JSON Lines requests, timing rules and the limits for custom scores.
 
 ## Make effects for a game
 
@@ -113,6 +129,7 @@ The final command renders three jobs into their own directories. Every input lin
 
 - Mechanical English speech using a small pronunciation dictionary, voiced formants and seeded consonants. Unknown words use approximate letter rules.
 - Eight classic effects covering laser, explosion, pickup, patrol siren, lock, ignition, hit and jump.
+- Tracker scores with up to 12 wavetable instruments, 32 patterns and 32 order entries. Each entry can repeat or transpose a pattern and arrive by cut, gap or crossfade.
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
 - Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Streaming, long arrangements and spatial processing are future missions.
 
@@ -125,14 +142,14 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-000 | The Soundcheck | Original JavaScript listening study |
 | DML-001 | The Sound Engine | Rust core, CLI, API and WASM studio |
 | DML-002 | The Voice Factory | Editable phonemes, accents, callouts and battle cries |
-| DML-003 | **The Noise Foundry** | Layered patches, looping textures and reproducible sound families |
-| DML-004 | The Demoscene | Tracker patterns and custom instruments |
+| DML-003 | The Noise Foundry | Layered patches, looping textures and reproducible sound families |
+| DML-004 | **The Demoscene** | Tracker patterns, custom wavetable instruments and arrangement transitions |
 | DML-005 | The Spectral Engine | Mathematical synthesis and analysis |
 | DML-006 | The Conductor | Gameplay-driven music and transitions |
 | DML-007 | The Mixing Desk | Spatial audio, dynamics and room effects |
 | DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
 
-DML-001 through DML-003 are implemented. DML-004 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-004 are implemented. DML-005 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
@@ -148,4 +165,4 @@ bun tests/parity.mjs "$(mktemp -d)/bank"
 
 The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover nine reference WAV hashes, aligned stem sums, loop boundaries, 1,000 seeded replays each for classic effects, voices and footsteps, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover 13 reference WAV hashes, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.

@@ -1,0 +1,265 @@
+// SPDX-License-Identifier: Apache-2.0
+// Pattern data belongs to the recipe. Only selection and playback highlighting
+// are local to this editor.
+let tr={},trClock=null;
+function resetTracker(){tr={order:0,row:0,lane:0,point:0};trClock=null}
+const pitchName=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][m%12]+(Math.floor(m/12)-1);
+const two=i=>String(i).padStart(2,'0');
+function setupTracker(){
+  resetTracker();
+  for(let i=24;i<=99;i++)$('note').add(new Option(pitchName(i)+' · '+i,i));
+  for(let i=0;i<16;i++)$('waveIndex').add(new Option(two(i),i));
+}
+function showTrackerTime(b,n){
+  if(!trClock)return;
+  const {spans,bpm}=trClock;
+  const active=source&&b===current?spans.filter(s=>s.at<=n&&n<s.at+s.frames):[];
+  const focus=active.find(s=>s.order===tr.order);
+  const row=focus?Math.floor(((n-trClock.start+1)*bpm-1)/720000)-focus.first_row:-1;
+  const cursor=b?.previewPattern&&source?Math.floor(((n+1)*bpm-1)/720000):row;
+  const stamp=active.map(s=>s.order).join(',')+'-'+cursor;
+  if(stamp===trClock.stamp)return;
+  trClock.stamp=stamp;
+  for(const [i,node] of Array.from($('chain').children).entries())
+    node.classList.toggle('running',active.some(s=>s.order===i));
+  $('grid').querySelector('.running')?.classList.remove('running');
+  $('grid').rows[cursor+1]?.classList.toggle('running',cursor>=0);
+  const last=active.at(-1);
+  $('tr-position').textContent=last?'Playing '+last.pattern+' · '+(last.iteration+1):trClock.info;
+}
+
+function drawTracker(cue){
+  const t=cue?.sound;
+  $('tracker').hidden=t?.kind!=='tracker';
+  if($('tracker').hidden){resetTracker();return}
+  if(tr.cue!==cue.id){resetTracker();tr.cue=cue.id}
+  tr.order=Math.min(tr.order,t.order.length-1);
+  tr.lane=Math.min(tr.lane,t.instruments.length-1);
+  const entry=t.order[tr.order];
+  const pattern=t.patterns.find(p=>p.id===entry.pattern);
+  const ins=t.instruments[tr.lane];
+  tr.row=Math.min(tr.row,pattern.rows-1);
+  const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[{...cue,at:0}]};
+  const timeline=invoke({op:'plan',recipe:single}).plan.tracks[0].tracker;
+  const spans=timeline.spans.map(s=>({...s,at:s.at+cue.at}));
+  const here=spans.find(s=>s.order===tr.order);
+  const info='Order '+two(tr.order+1)+' · '+(here.at/rate).toFixed(3)+' s';
+  trClock={spans,bpm:t.bpm,start:cue.at,info};
+  $('tr-position').textContent=info;
+  $('tr-message').textContent='Changes to a pattern affect every use. Clone to edit one copy.';
+  const error=err=>{$('tr-message').textContent=err.message;setHint(err.message,true)};
+  const update=fn=>{
+    const r=structuredClone(current.recipe);
+    try{
+      const score=r.cues.find(c=>c.id===cue.id).sound;
+      fn(score,score.order[tr.order],score.instruments[tr.lane]);
+      commit(render(r,current.solo));
+    }catch(err){drawTracker(cue);error(err)}
+  };
+  const numeric=(id,value,fn)=>{
+    $(id).value=value;
+    $(id).onchange=()=>{
+      const node=$(id);
+      if(!node.value||!node.checkValidity()){node.value=value;error(Error('Use an integer from '+node.min+' to '+node.max));return}
+      fn(Number(node.value));
+    };
+  };
+  numeric('trackerBpm',t.bpm,x=>update(score=>score.bpm=x));
+  numeric('repeats',entry.repeat,x=>update((_,e)=>e.repeat=x));
+  numeric('transpose',entry.transpose,x=>update((_,e)=>e.transpose=x));
+  numeric('transitionRows',entry.transition_rows,x=>update((_,e)=>e.transition_rows=x));
+  $('transitionRows').disabled=entry.transition==='cut';
+  $('transition').disabled=tr.order===0;
+  $('transition').value=entry.transition;
+  $('transition').onchange=()=>update((_,e)=>{
+    e.transition=$('transition').value;
+    e.transition_rows=e.transition==='cut'?0:1;
+  });
+  const choose=(id,options,index)=>{
+    $(id).replaceChildren(...options.map(item=>new Option(item.id,item.id)));
+    $(id).value=index;
+  };
+  choose('pattern',t.patterns,pattern.id);
+  $('pattern').onchange=()=>update((_,e)=>{e.pattern=$('pattern').value;tr.row=0});
+  const chain=$('chain');
+  chain.replaceChildren();
+  t.order.forEach((s,i)=>{
+    const b=document.createElement('button');
+    const index=document.createElement('span'),name=document.createElement('strong');
+    index.textContent=two(i+1)+(s.transition==='cut'?'':s.transition==='gap'?' · GAP':' · XF');
+    name.textContent=s.pattern+(s.repeat>1?' ×'+s.repeat:'')+(s.transpose?' '+(s.transpose>0?'+':'')+s.transpose:'');
+    b.title=name.textContent+' · '+s.transition+' · '+s.transition_rows+' rows';
+    b.setAttribute('aria-pressed',i===tr.order);
+    b.append(index,name);
+    b.onclick=()=>{stop();tr.order=i;tr.row=0;drawTracker(cue);$('tr-scroll').scrollTop=0};
+    chain.append(b);
+  });
+  const selected=chain.children[tr.order];
+  if(selected.offsetLeft<chain.scrollLeft||selected.offsetLeft+selected.offsetWidth>chain.scrollLeft+chain.clientWidth)
+    chain.scrollLeft=selected.offsetLeft-chain.clientWidth/2;
+  function nextId(list,prefix){
+    let n=1;
+    while(list.some(x=>x.id===prefix+n))n++;
+    return prefix+n;
+  }
+  $('addOrder').disabled=t.order.length>=32;
+  $('clonePattern').disabled=t.patterns.length>=32||t.order.length>=32;
+  $('removeOrder').disabled=t.order.length===1;
+  for(const id of ['addOrder','clonePattern']){
+    $(id).onclick=()=>update((s,e)=>{
+      const next={...e,transition:'cut',transition_rows:0,repeat:1};
+      if(id==='clonePattern'){
+        next.pattern=nextId(s.patterns,'pattern');
+        s.patterns.push({...structuredClone(pattern),id:next.pattern});
+      }
+      s.order.splice(tr.order+1,0,next);
+      tr.order++;
+    });
+  }
+  $('removeOrder').onclick=()=>update(s=>{
+    s.order.splice(tr.order,1);
+    Object.assign(s.order[0],{transition:'cut',transition_rows:0});
+  });
+  const grid=$('grid');
+  const scroll=$('tr-scroll'),top=scroll.scrollTop,left=scroll.scrollLeft;
+  grid.replaceChildren();
+  grid.style.minWidth=(37+t.instruments.length*56)+"px";
+  $('patternName').textContent=pattern.id+' · '+pattern.rows+' rows';
+  const header=grid.insertRow();
+  const head=(name,color)=>{
+    const th=document.createElement('th');
+    th.textContent=name;
+    th.title=name;
+    th.scope='col';
+    if(color)th.style.color=color;
+    header.append(th);
+  };
+  const palette=['#c8acff','#6fe6ce','#ffad74','#8fc4ff','#d4fa85','#ffa4b1','#ede5b1'];
+  head('#');
+  t.instruments.forEach((s,i)=>head(s.id,palette[i%palette.length]));
+  const occupied=new Map();
+  for(const cell of pattern.notes){
+    for(let step=0;step<cell.length;step++)occupied.set((cell.row+step)+'/'+cell.instrument,cell);
+  }
+  function selectCell(row,lane,focus){
+    const name=t.instruments[lane].id;
+    tr.row=occupied.get(row+'/'+name)?.row??row;
+    tr.lane=lane;
+    drawTracker(cue);
+    if(focus)$('grid').querySelector('button[aria-pressed=true]').focus({preventScroll:true});
+  }
+  for(let row=0;row<pattern.rows;row++){
+    const line=grid.insertRow();
+    if(!(row%4))line.className='beat';
+    line.insertCell().textContent=two(row);
+    t.instruments.forEach((s,lane)=>{
+      const v=occupied.get(row+'/'+s.id);
+      const b=document.createElement('button');
+      const label=v?(v.row===row?pitchName(v.midi):'─'):'·';
+      b.textContent=label;
+      b.setAttribute('aria-label','Row '+row+' '+s.id+' '+(v?pitchName(v.midi):'empty'));
+      b.setAttribute('aria-pressed',row===tr.row&&tr.lane===lane);
+      b.tabIndex=row===tr.row&&lane===tr.lane?0:-1;
+      if(v)b.style.color=palette[lane%palette.length];
+      b.onclick=()=>selectCell(row,lane,true);
+      b.onkeydown=e=>{
+        const move={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[v?.length||1,0]}[e.key];
+        if(e.key==='Delete'){e.preventDefault();$('clearCell').click();return}
+        if(!move)return;
+        e.preventDefault();
+        const r=row+move[0],l=lane+move[1];
+        if(r>=0&&r<pattern.rows&&l>=0&&l<t.instruments.length)selectCell(r,l,true);
+      };
+      line.insertCell().append(b);
+    });
+  }
+  scroll.scrollTop=top;scroll.scrollLeft=left;
+  const focus=grid.querySelector('button[aria-pressed=true]');
+  const bounds=scroll.getBoundingClientRect(),cellBox=focus.getBoundingClientRect();
+  if(cellBox.top<bounds.top+26||cellBox.bottom>bounds.bottom)scroll.scrollTop+=cellBox.top-bounds.top-bounds.height/2;
+  if(cellBox.left<bounds.left+32||cellBox.right>bounds.right)scroll.scrollLeft+=cellBox.left-bounds.left-bounds.width/2;
+  const note=occupied.get(tr.row+'/'+ins.id);
+  $('note').value=note?.midi??60;
+  $('noteRows').value=note?.length??1;
+  $('noteRows').max=pattern.rows-tr.row;
+  $('velocity').value=note?.velocity??90;
+  $('clearCell').disabled=!note;
+  function write(value){
+    const cell={cue:cue.id,pattern:pattern.id,row:tr.row,instrument:ins.id,note:value};
+    try{
+      const {wav,...recipe}=invoke({op:'cell',recipe:current.recipe,cell});
+      commit(render(recipe,current.solo));
+    }catch(err){error(err)}
+  }
+  $('writeCell').onclick=()=>{
+    if(!$('velocity').value||!$('noteRows').value)return error(Error('Enter a length and velocity.'));
+    write({midi:Number($('note').value),length:Number($('noteRows').value),velocity:Number($('velocity').value)});
+  };
+  $('clearCell').onclick=()=>write('off');
+
+  choose('instrument',t.instruments,ins.id);
+  $('instrument').onchange=()=>selectCell(tr.row,$('instrument').selectedIndex,false);
+  $('copyInstrument').disabled=t.instruments.length>=12;
+  $('copyInstrument').onclick=()=>update(s=>{
+    const copy=structuredClone(ins);
+    copy.id=nextId(s.instruments,'synth');
+    s.instruments.push(copy);
+    tr.lane=s.instruments.length-1;
+  });
+  for(const [id,key] of Object.entries({envAttack:'attack_ms',envDecay:'decay_ms',envSustain:'sustain',envRelease:'release_ms',synthLevel:'level',synthPan:'pan',synthNoise:'noise',synthSweep:'sweep_pct'})){
+    numeric(id,ins[key],x=>update((_,e,i)=>i[key]=x));
+  }
+  $('fixedPitch').checked=ins.fixed_pitch;
+  $('fixedPitch').onchange=()=>update((_,e,i)=>i.fixed_pitch=$('fixedPitch').checked);
+  drawWave(ins.wave,wave=>update((_,e,i)=>i.wave=wave));
+  function audition(mode){
+    try{
+      const recipe=structuredClone(single);
+      const synth=recipe.cues[0].sound;
+      recipe.name=pattern.id;
+      synth.order=[{...entry,transition:'cut',transition_rows:0,repeat:1}];
+      if(mode==='instrument'){
+        synth.patterns=[{id:pattern.id,rows:4,notes:[{row:0,instrument:ins.id,midi:Number($('note').value),length:4}]}];
+        synth.order[0].transpose=0;
+      }
+      const b=render(recipe,'music');
+      if(mode==='export')download(b.wav,'audio/wav','.wav',b);
+      else play({...b,previewPattern:mode==='pattern'});
+    }catch(err){error(err)}
+  }
+  $('hearInstrument').onclick=()=>audition('instrument');
+  $('patternPlay').onclick=()=>audition('pattern');
+  $('patternExport').onclick=()=>audition('export');
+}
+
+function drawWave(samples,save){
+  const svg=$('tableWave');
+  const wave=samples.slice();
+  let pointer=null;
+  function paintTable(){
+    const points=wave.map((v,i)=>[i*24+12,61-v*54/127]);
+    const line=points.map(p=>p.join(',')).join(' ');
+    svg.innerHTML='<polyline points="-12,'+points.at(-1)[1]+' '+line+' 396,'+points[0][1]+'"/>'+
+      points.map(([x,y],i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===tr.point?5:3)+'"/>').join('');
+    $('waveIndex').value=tr.point;
+    $('waveValue').value=wave[tr.point];
+  }
+  function point(e){
+    const r=svg.getBoundingClientRect();
+    tr.point=Math.max(0,Math.min(15,Math.floor((e.clientX-r.left)*16/r.width)));
+    wave[tr.point]=Math.max(-127,Math.min(127,Math.round((61-(e.clientY-r.top)*122/r.height)*127/54)));
+    paintTable();
+  }
+  svg.onpointerdown=e=>{if(pointer===null){pointer=e.pointerId;svg.setPointerCapture(pointer);point(e)}};
+  svg.onpointermove=e=>{if(pointer===e.pointerId)point(e)};
+  svg.onpointerup=e=>{if(pointer===e.pointerId){point(e);pointer=null;save(wave)}};
+  svg.onpointercancel=()=>{pointer=null;wave.splice(0,16,...samples);paintTable()};
+  $('waveIndex').onchange=()=>{tr.point=Number($('waveIndex').value);paintTable()};
+  $('waveValue').onchange=()=>{
+    const input=$('waveValue');
+    if(!input.value||!input.checkValidity()){paintTable();return}
+    wave[tr.point]=Number(input.value);
+    save(wave);
+  };
+  paintTable();
+}
