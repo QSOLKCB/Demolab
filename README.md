@@ -4,14 +4,18 @@
 
 Demolab turns JSON recipes into speech, sound effects and music for games. Shape a sound in the browser, hand the recipe to a developer or AI agent, and reproduce the WAV from the command line. The WebAssembly studio and native CLI share one Rust renderer. Both work offline.
 
-**v0.9.0** · DML-005A · The Curve Editor · QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP.md) · [CI](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml)
+**v0.9.0 — The Curve Editor** brings together all eight original missions and DML-005A. Draw a source curve, edit the generated notes in the tracker and save a score that keeps the original take and your edits.
+
+[**v0.9.0 release notes**](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0) · [Download for Linux x86-64](https://github.com/QSOLKCB/Demolab/releases/download/v0.9.0/Demolab-v0.9.0-linux-x86_64.tar.gz) · [Verify and run](#linux-quick-start) · [Source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v0.9.0.zip)
+
+QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP.md) · [CI](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml)
 
 | Start with | Where to go |
 | --- | --- |
 | A voice line or sound effect | [Voice Factory](docs/VOICE.md) · [Noise Foundry](docs/NOISE.md) |
 | A soundtrack or gameplay trace | [Tracker](docs/TRACKER.md) · [Spectral Engine](docs/SPECTRAL.md) · [Conductor](docs/CONDUCTOR.md) |
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
-| A script or AI agent | [Build the CLI](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
+| A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
 ## Turn a curve into a tracker score
 
@@ -35,7 +39,7 @@ Use Tab to reach a note lane, ← and → to move between notes and Enter to ope
 
 ### Reproduce a studio export
 
-With [the CLI on your PATH](#build-and-run), run these commands in the directory containing the two downloads. Use the mix with no solo bus selected.
+Put the [Linux CLI](#linux-quick-start) or [your own build](#build-and-run) on your PATH. Run these commands in the directory containing the two downloads. Use the mix with no solo bus selected.
 
 ```sh
 demolab render ion-trail-mix.score.json --out replay
@@ -47,7 +51,7 @@ A successful `cmp` prints nothing. The [editing contract](docs/SPECTRAL.md#edit-
 
 ### Edit from the command line
 
-To try the point and bass edits without drawing the intervening stroke, run this example from the repository root.
+To try the point and bass edits without drawing the intervening stroke, run this example from the extracted `Demolab` directory or the repository root.
 
 ```sh
 demolab curve examples/orbit.json '{"points":[{"row":0,"value":76}]}' > shaped.json
@@ -86,7 +90,7 @@ To build your own bank, edit a mix or solo a stem in **Studio**. In **Cartridge*
 
 ![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
-Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
+Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/) and select **Save offline studio** to keep the current build. To use **v0.9.0** offline, extract the [tagged source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v0.9.0.zip) and open the top-level `index.html` in your browser. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
 1. Play **Airlock · indoor**. Listen for the flyby moving left to right and the score dropping under the two radio calls. Use **Solo** on Music to hear the gain changes in isolation.
 2. **Pin A**, then choose **Outdoor** in the desk. The same seven cues now play with shorter reflections and a brighter effects bus. **Play A** recalls the original. **Restore A** brings its settings back.
@@ -219,6 +223,30 @@ demolab api --out dialogue < examples/voice-bank.jsonl
 
 The `voice` cue runs on the speech bus. It uses seeded breath, integer formant synthesis and an optional radio filter. Accents are stylised vowel and r-colouring controls. The built-in English dictionary is small. Use pronunciation overrides for unusual words and listen to each line before shipping. Existing `speech` recipes retain their DML-001 audio. See the [phone alphabet and JSON examples](docs/VOICE.md).
 
+## Linux quick start
+
+Download [Demolab-v0.9.0-linux-x86_64.tar.gz](https://github.com/QSOLKCB/Demolab/releases/download/v0.9.0/Demolab-v0.9.0-linux-x86_64.tar.gz) into an empty directory. From that directory, check the archive against the SHA-256 published with the release.
+
+```sh
+sha256sum --check <<'EOF'
+caf1c7e8cc68f0a9309eb724dc844c72dca453428f9f05ffbecb4650965e0f78  Demolab-v0.9.0-linux-x86_64.tar.gz
+EOF
+```
+
+Once the check prints `OK`, unpack the bundle and render **Ion trail**.
+
+```sh
+tar -xzf Demolab-v0.9.0-linux-x86_64.tar.gz
+cd Demolab
+./demolab --version
+./demolab render examples/orbit.json --out ion-trail
+./demolab verify ion-trail
+```
+
+The CLI reports `demolab 0.9.0 demolab.pcm.v1`. Listen to `ion-trail/mix.wav` and inspect `ion-trail/receipt.json`. To use the remaining CLI examples in this shell, run `export PATH="$PWD:$PATH"` from the extracted `Demolab` directory.
+
+The bundle also includes the offline studio (`index.html`), native Relay Run demo (`./relay_run`), soundbank, SDKs, examples and guides.
+
 ## Build and run
 
 With rustup installed, the repository selects Rust 1.90.0, rustfmt and `wasm32-unknown-unknown`. The initial toolchain installation and dependency fetch need network access unless already cached. After provisioning, builds use the lockfile and stay offline.
@@ -232,7 +260,7 @@ uv run --offline --no-project python tools/build.py
 xdg-open dist/index.html
 ```
 
-Only the browser build script needs Python. Plain `python3 tools/build.py` works too. The Linux x86-64 Actions bundle includes the CLI, native game, bank, C header, shared library, JS adapter and WASM module. Extract the inner tar archive and run `./demolab --help` inside its Demolab directory.
+Only the browser build script needs Python. Plain `python3 tools/build.py` works too.
 
 ### GitHub Pages
 
