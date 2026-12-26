@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Sound Engine</title>
+<title>Demolab · The Voice Factory</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-001 &nbsp; / &nbsp; The Sound Engine</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-002 &nbsp; / &nbsp; The Voice Factory</span></div>
 <div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
 <div class="transport">
@@ -21,27 +21,67 @@
 <div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
 <div class="status"><div class="row"><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
 </section>
+<section id="factory" class="strip" aria-label="Voice Factory" hidden>
+<div class="vf-head">
+  <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>Voice Factory</h2>
+  <div id="cast" class="row" aria-label="Voice cues"></div>
+  <button id="audition">Play cue</button>
+</div>
+<div class="voice-fields">
+  <label>Character<select id="character"></select></label>
+  <label>Accent<select id="accent"></select></label>
+  <label>Delivery<select id="delivery"></select></label>
+  <label>Pitch · Hz<input type="number" id="pitch" min="65" max="260" title="Clear to use the character pitch"></label>
+  <label>Speed · %<input type="number" id="speed" min="60" max="180"></label>
+  <label>Radio · %<input type="number" id="radio" min="0" max="100"></label>
+</div>
+<div id="scriptLine" class="voice-fields">
+  <label>Callout<input type="text" maxlength="96" id="callout" spellcheck="false"></label>
+  <label>Pronunciations<input type="text" id="dictionary" placeholder="qsol=kUsOl, relay=rilEy" spellcheck="false"></label>
+  <button id="roll" title="Make a new four-character scene from this line and its phones">Compare all four</button>
+</div>
+<div class="vf-head line-head">
+  <span class="eyebrow" id="phone-count"></span>
+  <span class="small" id="position"></span>
+  <button class="flat" id="revert">Reset to script</button>
+</div>
+<div id="phones" aria-label="Phoneme timeline"></div>
+<div class="phone-fields">
+  <label>Phone<select id="symbol"></select></label>
+  <label>Base ms<input type="number" id="ms" min="10" max="2000"></label>
+  <label>Stress<select id="stress"><option value="0">0 · Light</option><option value="1">1 · Medium</option><option value="2">2 · Strong</option></select></label>
+  <label>Bend · Hz<input type="number" id="bend" min="-120" max="120"></label>
+  <div class="row">
+    <button id="hear-phone">Play phone</button><button id="insert">Insert after</button><button id="delete">Delete</button>
+  </div>
+  <button id="freeze">Freeze phones</button>
+</div>
+<div class="small" id="guide"></div>
+</section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
 <div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
-<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Apply to hear the edit. Save plan exports the resolved notes and phones. Open JSON takes an editable recipe.</p>
+<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved notes and phones. Open JSON takes an editable recipe.</p>
 <textarea id="code" spellcheck="false" aria-label="Recipe JSON"></textarea>
 <div class="error" id="invalid" role="alert"></div>
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Sound Engine</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Voice Factory</h2><button class="flat" data-close>Close</button></div>
+<p>Select a voice, change the line and use Compare all four to start a new cast from that take. Click a phone to adjust its timing, stress or pitch bend. Editing a phone freezes the timeline. Reset to script regenerates it. A dash represents a pause.</p>
 <p>Choose a scene, press Play mix and click the timeline to seek. Solo a bus to export a single stem, with silence preserved for alignment. Use the cue menu on each strip to edit individual sounds.</p>
 <p>Pin A stores one mix for comparison. Try switching off Arp or changing speech pitch. Verify replay renders the current recipe again in Rust and compares the WAV bytes. The speech model approximates short English callouts. The three stems sum with clipping to signed 16-bit stereo.</p>
 <p>Edits live in memory. Choose Recipe and Save JSON to keep them. Device resampling may change playback.</p>
 <div class="small">Selected WAV · SHA-256</div><p class="small" id="digest"></p>
+<p><a href="https://github.com/QSOLKCB/Demolab" target="_blank" rel="noopener">GitHub repository</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/VOICE.md" target="_blank" rel="noopener">Voice guide</a></p>
 <details><summary>Source and licence</summary><pre>__NOTICE__</pre></details>
 </dialog>
 <script type="module">
 __ENGINE__
 const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
+__FACTORY__
 __DESK__
 </script>
 </html>

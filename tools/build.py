@@ -16,6 +16,7 @@ def build():
     for marker, value in {
         "__STYLE__": (WEB / "style.css").read_text(encoding="utf-8"),
         "__ENGINE__": (WEB / "engine.js").read_text(encoding="utf-8"),
+        "__FACTORY__": (WEB / "factory.js").read_text(encoding="utf-8"),
         "__DESK__": (WEB / "desk.js").read_text(encoding="utf-8"),
         "__NOTICE__": html.escape((ROOT / "NOTICE").read_text(encoding="utf-8") +
                                   (ROOT / "LICENSE").read_text(encoding="utf-8")),
