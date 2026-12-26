@@ -1,0 +1,170 @@
+//! Thin native adapter. The API never interprets user JSON as a file path.
+mod files;
+use demolab_core::*;
+use serde_json::{json,Value};
+use std::{collections::BTreeMap,env,io::{self,BufRead,Read,Write},path::Path,process::ExitCode};
+
+const HELP:&str=r#"Demolab • DML-001    48 kHz stereo PCM16
+  demolab describe | schema                 Discover operations and limits
+  demolab new relay|pursuit|orbital|launch  Print an editable recipe
+  demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
+  demolab sfx pickup [--duration-ms MS] [--tone PCT]
+  demolab music [--style demoscene] [--bpm N] [--bars N] [--root MIDI] [--parts MASK]
+  demolab check FILE | plan FILE
+  demolab render FILE --out NEW_DIR [--stems] [--select mix|speech|sfx|music]
+  demolab diff FILE OTHER [--select BUS]
+  demolab verify DIR|DIR/receipt.json
+  demolab api [--out BANK_DIR] [--stems]     Read one request per line from stdin
+
+FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
+recipe unless --out NEW_DIR is provided. New, schema and recipes are raw JSON.
+All other data commands emit JSON envelopes. --json is accepted for scripts.
+Exit 0 success, 1 file or verification failure, 2 invalid input, 3 batch errors."#;
+
+type Flags=BTreeMap<String,String>;
+fn invalid(key:&str,message:&str)->Error{Error::new("usage",key,message)}
+fn take_num(f:&mut Flags,key:&str,default:u32)->Result<u32>{
+    match f.remove(key){None=>Ok(default),Some(s)=>s.parse().map_err(|_|invalid(key,"expected unsigned integer"))}
+}
+fn no_extras(f:&Flags)->Result<()>{
+    if let Some(k)=f.keys().next(){return Err(invalid(k,"unexpected option for this command"))}
+    Ok(())
+}
+fn read_recipe(file:&str)->Result<Recipe>{
+    if file=="-"{
+        let mut bytes=Vec::new();
+        io::stdin().lock().take(MAX_INPUT as u64+1).read_to_end(&mut bytes).map_err(|e|Error::new("io","stdin",e.to_string()))?;
+        decode(&bytes)
+    }else{decode(&files::read(Path::new(file),MAX_INPUT)?)}
+}
+fn print_json(v:&Value)->io::Result<()>{
+    let mut out=io::stdout().lock();
+    out.write_all(&compact(v))?;
+    out.write_all(b"\n")?;
+    out.flush()
+}
+fn quick(op:&str,words:&[String],f:&mut Flags)->Result<Recipe>{
+    let seed=take_num(f,"--seed",0)?;
+    let sound=match op{
+        "speech"=>{
+            let pitch=match f.remove("--voice").as_deref(){
+                None|Some("radio")=>118,Some("industrial")=>83,
+                _=>return Err(invalid("--voice","expected radio or industrial"))
+            };
+            Sound::Speech{text:words[0].clone(),pitch:take_num(f,"--pitch",pitch)?,speed:take_num(f,"--speed",100)?}
+        }
+        "sfx"=>Sound::Sfx{patch:decode(&compact(&words[0]))?,duration_ms:take_num(f,"--duration-ms",600)?,tone:take_num(f,"--tone",100)?},
+        _=>Sound::Music{style:decode(&compact(&f.remove("--style").unwrap_or_else(||"demoscene".into())))?,
+             bpm:take_num(f,"--bpm",144)?,bars:take_num(f,"--bars",4)?,root:take_num(f,"--root",36)?,parts:take_num(f,"--parts",15)?,lead:None}
+    };
+    Ok(Recipe{format:FORMAT.into(),name:op.into(),frames:None,seed,
+        cues:vec![Cue{id:op.into(),at:0,gain:80,pan:0,seed:0,sound}]})
+}
+fn success(value:Value)->Value{json!({"api":API,"ok":true,"id":null,"result":value})}
+
+fn request(q:&Request,root:Option<&str>,stems:bool,batch:bool)->Result<Value>{
+    let mut reply=execute(q)?;
+    if q.op=="render"{
+        if let Some(root)=root{
+            let mut path=Path::new(root).to_path_buf();
+            if batch{
+                let id=q.id.as_ref().ok_or_else(||invalid("id","--out needs an id for each render"))?;
+                std::fs::create_dir_all(&path).map_err(|e|Error::new("io",root,e.to_string()))?;
+                path.push(id);
+            }
+            files::export(&path,q,stems,&mut reply)?;
+        }
+    }
+    Ok(reply.json)
+}
+
+// Retain at most one bounded record. Drain an oversized line up to LF so
+// a single malformed request cannot eat the next request or exhaust memory.
+fn record(reader:&mut impl BufRead,line:&mut Vec<u8>)->io::Result<bool>{
+    line.clear();
+    loop{
+        let buf=reader.fill_buf()?;
+        if buf.is_empty(){return Ok(!line.is_empty())}
+        let end=buf.iter().position(|&b|b==b'\n');
+        let n=end.unwrap_or(buf.len());
+        line.extend_from_slice(&buf[..n.min(MAX_INPUT+2-line.len())]);
+        reader.consume(n+usize::from(end.is_some()));
+        if end.is_some(){
+            if line.last()==Some(&b'\r'){line.pop();}
+            return Ok(true)
+        }
+    }
+}
+fn batch(root:Option<&str>,stems:bool)->Result<u8>{
+    let mut input=io::stdin().lock();
+    let mut line=Vec::new();
+    let mut failed_any=false;
+    while record(&mut input,&mut line).map_err(|e|Error::new("io","stdin",e.to_string()))?{
+        let output=match decode::<Request>(&line).and_then(|q|request(&q,root,stems,true)){
+            Ok(v)=>v,
+            Err(e)=>{failed_any=true;failed(error_id(&line).as_deref(),e).json}
+        };
+        print_json(&output).map_err(|e|Error::new("io","stdout",e.to_string()))?;
+    }
+    Ok(if failed_any{3}else{0})
+}
+fn dispatch()->Result<u8>{
+    let mut args=env::args_os().skip(1).map(|s|s.into_string().map_err(|_|invalid("argument","expected UTF-8"))).collect::<Result<Vec<_>>>()?.into_iter();
+    let cmd=args.next().unwrap_or_else(||"--help".into());
+    let op=cmd.as_str();
+    if matches!(op,"--help"|"-h"|"help"){println!("{HELP}");return Ok(0)}
+    if op=="--version"{println!("demolab {} {PROFILE}",env!("CARGO_PKG_VERSION"));return Ok(0)}
+    let mut words=Vec::new();let mut f=Flags::new();
+    while let Some(arg)=args.next(){
+        if arg=="--"{words.extend(args);break}
+        if !arg.starts_with("--"){words.push(arg);continue}
+        if arg=="--json"{continue}
+        let val=if arg=="--stems"{String::new()}else{args.next().filter(|v|!v.starts_with("--")).ok_or_else(||invalid(&arg,"missing value"))?};
+        if f.insert(arg.clone(),val).is_some(){return Err(invalid(&arg,"duplicate flag"))}
+    }
+    let count=match op{
+        "check"|"plan"|"render"|"verify"|"new"|"speech"|"sfx"=>1,
+        "api"|"schema"|"describe"|"music"=>0,
+        "diff"=>2,
+        _=>return Err(invalid("command","unknown command. Try demolab --help")),
+    };
+    if words.len()!=count{return Err(invalid("arguments",&format!("{op} expects {count} positional arguments")))}
+    let mut q=Request::new(op);
+    let out=f.remove("--out");
+    let stems=f.remove("--stems").is_some();
+    if out.is_some()&&!matches!(op,"api"|"render"|"music"|"speech"|"sfx"){return Err(invalid("--out","only for audio exports"))}
+    if stems&&out.is_none(){return Err(invalid("--stems","requires --out"))}
+    if op=="api"{no_extras(&f)?;return batch(out.as_deref(),stems)}
+    if matches!(op,"diff"|"render"){q.select=f.remove("--select")}
+    let raw=match op{
+        "schema"=>Some(schema()),
+        "new"=>Some(json!(example(&words[0])?)),
+        "verify"=>Some(success(files::verify(Path::new(&words[0]))?)),
+        "speech"|"sfx"|"music"=>{
+            let r=quick(op,&words,&mut f)?;
+            plan(&r)?;
+            if out.is_none(){Some(json!(r))}else{q.recipe=Some(r);q.op="render".into();None}
+        }
+        "describe"=>None,
+        _=>{
+            if op=="render"&&out.is_none(){return Err(invalid("--out","provide a new output directory"))}
+            q.recipe=Some(read_recipe(&words[0])?);
+            if op=="diff"{q.other=Some(read_recipe(&words[1])?)}
+            None
+        }
+    };
+    no_extras(&f)?;
+    let v=if let Some(v)=raw{v}else{request(&q,out.as_deref(),stems,false)?};
+    print_json(&v).map_err(|e|Error::new("io","stdout",e.to_string()))?;
+    Ok(0)
+}
+fn main()->ExitCode{
+    match dispatch(){
+        Ok(code)=>ExitCode::from(code),
+        Err(err)=>{
+            let code=if matches!(err.code,"io"|"mismatch"|"receipt"){1}else{2};
+            let _=print_json(&failed(None,err).json);
+            ExitCode::from(code)
+        }
+    }
+}

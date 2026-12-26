@@ -4,33 +4,46 @@ use super::*;
 use std::cell::RefCell;
 
 #[derive(Default)]
-struct State{input:Vec<u8>,json:Vec<u8>,wav:Vec<u8>}
-thread_local!{static IO:RefCell<State>=RefCell::new(State::default());}
+struct State {
+    input: Vec<u8>,
+    json: Vec<u8>,
+    wav: Vec<u8>,
+}
+thread_local! {static IO:RefCell<State>=RefCell::new(State::default());}
 
 #[no_mangle]
-pub extern "C" fn input()->*mut u8{
-    IO.with(|cell|{
-        let mut io=cell.borrow_mut();
-        io.input.resize(MAX_INPUT,0);
+pub extern "C" fn input() -> *mut u8 {
+    IO.with(|cell| {
+        let mut io = cell.borrow_mut();
+        io.input.resize(MAX_INPUT, 0);
         io.input.as_mut_ptr()
     })
 }
 #[no_mangle]
-pub extern "C" fn run(len:usize)->usize{
-    IO.with(|cell|{
-        let mut io=cell.borrow_mut();
-        let reply=match io.input.get(..len){
-            Some(bytes)=>handle(bytes),
-            None=>failed(None,Error::new("budget","input","call input first, maximum 65536 bytes")),
+pub extern "C" fn run(len: usize) -> usize {
+    IO.with(|cell| {
+        let mut io = cell.borrow_mut();
+        let reply = match io.input.get(..len) {
+            Some(bytes) => handle(bytes),
+            None => failed(
+                None,
+                Error::new("budget", "input", "call input first, maximum 65536 bytes"),
+            ),
         };
-        io.wav=reply.wav;
-        io.json=compact(&reply.json);
+        io.wav = reply.wav;
+        io.json = compact(&reply.json);
         io.json.len()
     })
 }
 #[no_mangle]
-pub extern "C" fn response()->*const u8{IO.with(|io|io.borrow().json.as_ptr())}
+pub extern "C" fn response() -> *const u8 {
+    IO.with(|io| io.borrow().json.as_ptr())
+}
 #[no_mangle]
-pub extern "C" fn audio()->*const u8{IO.with(|io|io.borrow().wav.as_ptr())}
+pub extern "C" fn audio() -> *const u8 {
+    IO.with(|io| io.borrow().wav.as_ptr())
+}
 #[no_mangle]
-pub extern "C" fn audio_len()->usize{IO.with(|io|io.borrow().wav.len())}
+pub extern "C" fn audio_len() -> usize {
+    IO.with(|io| io.borrow().wav.len())
+}
