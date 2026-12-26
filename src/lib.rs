@@ -190,6 +190,7 @@ pub fn execute(q: &Request) -> Result<Reply> {
             let p = plan(r)?;
             let mut data = report(r, &p);
             match q.op.as_str() {
+                "check" => data["recipe"] = json!(r),
                 "plan" => data["plan"] = json!(p),
                 "render" => {
                     let audio = render(&p, q.selection())?;

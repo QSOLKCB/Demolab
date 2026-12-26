@@ -1,0 +1,18 @@
+Demolab · DML-001 · The Sound Engine
+QSOL-IMC / Trent Slade and contributors
+Apache License 2.0
+
+The Rust speech dictionary and formant data adapt QSOLKCB/Gmakyr
+a384da30994a0d527f95e3f83d7e5692f8aaba49, src/voice.js.
+Gmakyr — QSOL-IMC, Apache License 2.0.
+Changes include direct 48 kHz integer synthesis and new callouts.
+
+The sequencer follows the four-lane design of QSOLKCB/Circuit-Overdrive
+d30154efc285318a9ffa781d7dbc0e33df83d21e, src/bps.js (Apache 2.0).
+The scores are new. No game recording or course score is included.
+QSOLKCB/SPECTRAL e916f25c48faad9700cfcdc0e05dde3e4ee10e52 inspired
+finite plans, separate random streams and aligned stems.
+QSOLKCB/VANILLAJS b0aac97725e16e6797a2ff85a87ab716f3684cbd informed the
+sample-indexed effects. The interface adapts the Demolab Soundcheck study.
+The JavaScript synthesis code and prototype WAVs are excluded.
+
