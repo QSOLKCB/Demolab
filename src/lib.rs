@@ -4,9 +4,9 @@ mod factory;
 mod foundry;
 pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
 pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
+mod inspect;
 mod model;
 mod score;
-mod inspect;
 mod spectral;
 pub use inspect::spectrum;
 pub use spectral::{mappings, Frozen, Lane, Mapping, Series, Spectral, Streams};
@@ -66,15 +66,15 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    if matches!(name,"orbit" | "flux"){
-        let mut r: Recipe=decode(include_bytes!("../examples/orbit.json"))?;
-        if name=="flux"{
-            if let Sound::Spectral(s)=&mut r.cues[0].sound{
-                s.mapping=Mapping::Delta;
+    if matches!(name, "orbit" | "flux") {
+        let mut r: Recipe = decode(include_bytes!("../examples/orbit.json"))?;
+        if name == "flux" {
+            if let Sound::Spectral(s) = &mut r.cues[0].sound {
+                s.mapping = Mapping::Delta;
             }
-            r.name="Ion trail · Flux".into();
+            r.name = "Ion trail · Flux".into();
         }
-        return Ok(r)
+        return Ok(r);
     }
     if matches!(name, "suite" | "title" | "stage" | "boss") {
         let mut r: Recipe = decode(include_bytes!("../examples/suite.json"))?;
@@ -186,7 +186,9 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "inspect" | "mappings" | "cell"
+                | "inspect"
+                | "mappings"
+                | "cell"
                 | "patches"
                 | "variants"
                 | "voices"
@@ -211,7 +213,15 @@ impl Request {
                 self.recipe.is_some(),
                 matches!(
                     op,
-                    "check" | "plan" | "render" | "diff" | "edit" | "freeze" | "variants" | "cell" | "inspect"
+                    "check"
+                        | "plan"
+                        | "render"
+                        | "diff"
+                        | "edit"
+                        | "freeze"
+                        | "variants"
+                        | "cell"
+                        | "inspect"
                 ),
             ),
             ("cell", self.cell.is_some(), op == "cell"),
@@ -232,8 +242,8 @@ impl Request {
                 ));
             }
         }
-        if self.at.is_some() && op!="inspect"{
-            return Err(Error::new("field","at","only valid for inspect"))
+        if self.at.is_some() && op != "inspect" {
+            return Err(Error::new("field", "at", "only valid for inspect"));
         }
         if self.select.is_some() && !matches!(op, "render" | "diff" | "inspect") {
             return Err(Error::new(
@@ -257,14 +267,16 @@ pub fn failed(id: Option<&str>, err: Error) -> Reply {
     }
 }
 pub fn report(r: &Recipe, p: &Plan) -> Value {
-    let mut result=json!({"profile":PROFILE,"frames":p.frames,"rate":RATE,"channels":2,"events":p.event_count(),
+    let mut result = json!({"profile":PROFILE,"frames":p.frames,"rate":RATE,"channels":2,"events":p.event_count(),
         "recipe_sha256":digest(&compact(r)),"plan_sha256":digest(&compact(p))});
     let lineage:Vec<_>=p.tracks.iter().filter_map(|t| t.spectral.as_ref().map(|v|json!({
         "cue":t.id,"source":v.source.id,"revision":v.source.revision,"mapping":v.mapping,
         "parent_sha256":v.source.parent_sha256,"data_sha256":v.data_sha256,"source_sha256":v.source_sha256,
         "mapping_sha256":v.mapping_sha256,"notes_sha256":v.notes_sha256
     }))).collect();
-    if !lineage.is_empty(){ result["lineage"]=json!(lineage); }
+    if !lineage.is_empty() {
+        result["lineage"] = json!(lineage);
+    }
     result
 }
 /// Replace admitted fields on a normalized recipe. Never mutate the input.
@@ -328,14 +340,22 @@ pub fn execute(q: &Request) -> Result<Reply> {
                 "check" => data["recipe"] = json!(r),
                 "plan" => data["plan"] = json!(p),
                 "inspect" | "render" => {
-                    if q.at.is_some_and(|at|at>=p.frames){return Err(Error::new("range","at","choose a frame inside the render"))}
+                    if q.at.is_some_and(|at| at >= p.frames) {
+                        return Err(Error::new(
+                            "range",
+                            "at",
+                            "choose a frame inside the render",
+                        ));
+                    }
                     let audio = render(&p, q.selection())?;
-                    let bytes=audio.wav();
+                    let bytes = audio.wav();
                     data["select"] = json!(q.selection());
                     data["wav_sha256"] = json!(digest(&bytes));
-                    if q.op=="inspect"{
-                        data["spectrum"]=spectrum(&audio,q.at)?;
-                    }else{wav=bytes;}
+                    if q.op == "inspect" {
+                        data["spectrum"] = spectrum(&audio, q.at)?;
+                    } else {
+                        wav = bytes;
+                    }
                     data["clipped"] = json!(audio.clipped);
                     data["peak"] = json!(audio.peak);
                     data["silent"] = json!(audio.peak == 0);

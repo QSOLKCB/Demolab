@@ -239,13 +239,14 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let mut spectral = None;
         let (bus, len) = match &c.sound {
             Sound::Spectral(sound) => {
-                let path=format!("{p}.sound");
-                let (t,info)=sound.compile(&path,seed)?;
-                let (len,timeline)=crate::tracker::sequence(&t,&path,c.at,0,&mut events,&mut notes_left)?;
+                let path = format!("{p}.sound");
+                let (t, info) = sound.compile(&path, seed)?;
+                let (len, timeline) =
+                    crate::tracker::sequence(&t, &path, c.at, 0, &mut events, &mut notes_left)?;
                 info.apply_seeds(&mut events);
-                tracker=Some(timeline);
-                spectral=Some(info);
-                ("music",len)
+                tracker = Some(timeline);
+                spectral = Some(info);
+                ("music", len)
             }
             Sound::Tracker(t) => {
                 let (len, timeline) = crate::tracker::sequence(

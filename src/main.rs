@@ -83,22 +83,32 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
-    if op=="spectral"{
-        if !matches!(words[0].as_str(),"orbit"|"flux"){return Err(invalid("preset","choose orbit or flux"))}
-        let mut recipe=example(&words[0])?;
-        let Sound::Spectral(s)=&mut recipe.cues[0].sound else{unreachable!()};
-        if let Some(m)=f.remove("--mapping"){s.mapping=decode(&compact(&m))?;}
-        if let Some(v)=f.remove("--values"){
-            s.source.values=decode(v.as_bytes())?;
-            s.source.id="custom".into();
-            s.source.revision="1".into();
+    if op == "spectral" {
+        if !matches!(words[0].as_str(), "orbit" | "flux") {
+            return Err(invalid("preset", "choose orbit or flux"));
         }
-        if let Some(id)=f.remove("--source"){s.source.id=id;}
-        if let Some(rev)=f.remove("--revision"){s.source.revision=rev;}
-        s.bpm=take_num(f,"--bpm",s.bpm)?;
-        s.root=take_num(f,"--root",s.root)?;
-        recipe.seed=take_num(f,"--seed",recipe.seed)?;
-        return Ok(recipe)
+        let mut recipe = example(&words[0])?;
+        let Sound::Spectral(s) = &mut recipe.cues[0].sound else {
+            unreachable!()
+        };
+        if let Some(m) = f.remove("--mapping") {
+            s.mapping = decode(&compact(&m))?;
+        }
+        if let Some(v) = f.remove("--values") {
+            s.source.values = decode(v.as_bytes())?;
+            s.source.id = "custom".into();
+            s.source.revision = "1".into();
+        }
+        if let Some(id) = f.remove("--source") {
+            s.source.id = id;
+        }
+        if let Some(rev) = f.remove("--revision") {
+            s.source.revision = rev;
+        }
+        s.bpm = take_num(f, "--bpm", s.bpm)?;
+        s.root = take_num(f, "--root", s.root)?;
+        recipe.seed = take_num(f, "--seed", recipe.seed)?;
+        return Ok(recipe);
     }
     if op == "tracker" {
         let mut recipe = example(&words[0])?;
@@ -339,7 +349,8 @@ fn dispatch() -> Result<u8> {
             op,
             "api"
                 | "render"
-                | "tracker" | "spectral"
+                | "tracker"
+                | "spectral"
                 | "noise"
                 | "variants"
                 | "music"
@@ -382,7 +393,9 @@ fn dispatch() -> Result<u8> {
         }
         return Ok(if failed_any { 3 } else { 0 });
     }
-    if op=="inspect" && f.contains_key("--at"){q.at=Some(take_num(&mut f,"--at",0)?);}
+    if op == "inspect" && f.contains_key("--at") {
+        q.at = Some(take_num(&mut f, "--at", 0)?);
+    }
     if matches!(op, "diff" | "render" | "inspect") {
         q.select = f.remove("--select")
     }
