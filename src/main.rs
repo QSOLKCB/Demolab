@@ -66,8 +66,10 @@ fn no_extras(f: &Flags) -> Result<()> {
     }
     Ok(())
 }
-fn read_recipe(file:&str)->Result<Recipe>{ read_json(file) }
-fn read_json<T:serde::de::DeserializeOwned>(file: &str) -> Result<T> {
+fn read_recipe(file: &str) -> Result<Recipe> {
+    read_json(file)
+}
+fn read_json<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
     if file == "-" {
         let mut bytes = Vec::new();
         io::stdin()
@@ -87,19 +89,29 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
-    if op=="conductor"{
-        if !matches!(words[0].as_str(),"chase"|"patrol"){return Err(invalid("preset","choose chase or patrol"))}
-        let mut recipe=example(&words[0])?;
-        let Sound::Conductor(s)=&mut recipe.cues[0].sound else{unreachable!()};
-        if let Some(v)=f.remove("--trace"){s.trace=read_json(&v)?;}
-        if let Some(v)=f.remove("--style"){s.style=decode(&compact(&v))?;}
-        if let Some(v)=f.remove("--grid"){s.grid=decode(&compact(&v))?;}
-        s.bpm=take_num(f,"--bpm",s.bpm)?;
-        s.bars=take_num(f,"--bars",s.bars)?;
-        s.root=take_num(f,"--root",s.root)?;
-        s.fade_rows=take_num(f,"--fade-rows",s.fade_rows)?;
-        recipe.seed=take_num(f,"--seed",recipe.seed)?;
-        return Ok(recipe)
+    if op == "conductor" {
+        if !matches!(words[0].as_str(), "chase" | "patrol") {
+            return Err(invalid("preset", "choose chase or patrol"));
+        }
+        let mut recipe = example(&words[0])?;
+        let Sound::Conductor(s) = &mut recipe.cues[0].sound else {
+            unreachable!()
+        };
+        if let Some(v) = f.remove("--trace") {
+            s.trace = read_json(&v)?;
+        }
+        if let Some(v) = f.remove("--style") {
+            s.style = decode(&compact(&v))?;
+        }
+        if let Some(v) = f.remove("--grid") {
+            s.grid = decode(&compact(&v))?;
+        }
+        s.bpm = take_num(f, "--bpm", s.bpm)?;
+        s.bars = take_num(f, "--bars", s.bars)?;
+        s.root = take_num(f, "--root", s.root)?;
+        s.fade_rows = take_num(f, "--fade-rows", s.fade_rows)?;
+        recipe.seed = take_num(f, "--seed", recipe.seed)?;
+        return Ok(recipe);
     }
     if op == "spectral" {
         if !matches!(words[0].as_str(), "orbit" | "flux") {
@@ -346,7 +358,8 @@ fn dispatch() -> Result<u8> {
     }
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" | "conduct" | "conductor" => 1,
+        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" | "conduct"
+        | "conductor" => 1,
         "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" => 0,
         "diff" => 2,
         "set" => 3,
@@ -368,7 +381,8 @@ fn dispatch() -> Result<u8> {
             "api"
                 | "render"
                 | "tracker"
-                | "spectral" | "conductor"
+                | "spectral"
+                | "conductor"
                 | "noise"
                 | "variants"
                 | "music"
@@ -466,7 +480,8 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "conductor" | "spectral" | "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
+        "conductor" | "spectral" | "tracker" | "noise" | "speech" | "sfx" | "music" | "voice"
+        | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {

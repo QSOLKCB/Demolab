@@ -1,6 +1,8 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
 mod conductor;
-pub use conductor::{conductor_info,Conductor,GameInput,Grid,Stinger,Stage,Levels,Decision,Run,FrozenRun};
+pub use conductor::{
+    conductor_info, Conductor, Decision, FrozenRun, GameInput, Grid, Levels, Run, Stage, Stinger,
+};
 mod dsp;
 mod factory;
 mod foundry;
@@ -68,15 +70,15 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    if matches!(name,"chase" | "patrol"){
-        let mut r:Recipe=decode(include_bytes!("../examples/chase.json"))?;
-        if name=="patrol"{
-            if let Sound::Conductor(s)=&mut r.cues[0].sound{
+    if matches!(name, "chase" | "patrol") {
+        let mut r: Recipe = decode(include_bytes!("../examples/chase.json"))?;
+        if name == "patrol" {
+            if let Sound::Conductor(s) = &mut r.cues[0].sound {
                 s.trace.clear();
             }
-            r.name="Midnight intercept · Patrol".into();
+            r.name = "Midnight intercept · Patrol".into();
         }
-        return Ok(r)
+        return Ok(r);
     }
     if matches!(name, "orbit" | "flux") {
         let mut r: Recipe = decode(include_bytes!("../examples/orbit.json"))?;
@@ -198,7 +200,8 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "conduct" | "inspect"
+                | "conduct"
+                | "inspect"
                 | "mappings"
                 | "cell"
                 | "patches"
@@ -233,7 +236,8 @@ impl Request {
                         | "freeze"
                         | "variants"
                         | "cell"
-                        | "conduct" | "inspect"
+                        | "conduct"
+                        | "inspect"
                 ),
             ),
             ("cell", self.cell.is_some(), op == "cell"),
@@ -294,7 +298,9 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
         "decisions":v.decisions.len(),"stingers":v.decisions.iter().filter(|d|d.stinger.is_some()).count(),
         "past_last_grid":v.targets.iter().filter(|t|t.is_none()).count()
     }))).collect();
-    if !runs.is_empty(){result["runs"]=json!(runs)}
+    if !runs.is_empty() {
+        result["runs"] = json!(runs)
+    }
     result
 }
 /// Replace admitted fields on a normalized recipe. Never mutate the input.
@@ -355,10 +361,20 @@ pub fn execute(q: &Request) -> Result<Reply> {
             let p = plan(r)?;
             let mut data = report(r, &p);
             match q.op.as_str() {
-                "conduct"=>{
-                    let schedules:Vec<_>=p.tracks.iter().filter_map(|t|t.conductor.as_ref().map(|schedule|json!({"cue":t.id,"schedule":schedule}))).collect();
-                    if schedules.is_empty(){return Err(Error::new("conductor","cues","expected a conductor cue"))}
-                    data["schedules"]=json!(schedules);
+                "conduct" => {
+                    let schedules: Vec<_> = p
+                        .tracks
+                        .iter()
+                        .filter_map(|t| {
+                            t.conductor
+                                .as_ref()
+                                .map(|schedule| json!({"cue":t.id,"schedule":schedule}))
+                        })
+                        .collect();
+                    if schedules.is_empty() {
+                        return Err(Error::new("conductor", "cues", "expected a conductor cue"));
+                    }
+                    data["schedules"] = json!(schedules);
                 }
                 "check" => data["recipe"] = json!(r),
                 "plan" => data["plan"] = json!(p),

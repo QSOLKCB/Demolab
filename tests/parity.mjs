@@ -55,6 +55,14 @@ for (const mapping of ['linear','delta','rank','quadratic']){
     {op:'inspect',recipe,select:'music',at:54000},{op:'inspect',recipe:frozen});
 }
 queries.push({op:'inspect',recipe:score,select:'speech'});
+for(const [grid,bpm] of [['half_beat',137],['beat',150],['bar',143]]){
+  const recipe=run({op:'example',preset:'chase'}).json.result;
+  Object.assign(recipe.cues[0].sound,{grid,bpm});
+  recipe.cues[0].at=311;
+  const frozen=run({op:'freeze',recipe}).json.result;
+  queries.push({op:'plan',recipe},{op:'conduct',recipe},{op:'freeze',recipe},
+    {op:'render',recipe:frozen,id:'run-'+grid},{op:'render',recipe,select:'music',id:'music-'+grid});
+}
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

@@ -155,3 +155,33 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not rows[0]["ok"] and rows[1]["result"]["spectrum"]["windows"]==1
     assert call("spectral","orbit","--values","[]",code=2)["error"]["path"].endswith("values")
     print("PASS spectral reference WAVs, inspection, frozen plans, receipts and CLI/API validation")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    trace=Path("examples/chase-trace.json").read_bytes()
+    score=call("conductor","chase")
+    assert score==call("new","chase")==call("conductor","chase","--trace","-",data=trace)
+    assert call("describe")["result"]["conductor"]["frames_per_tick"]==800
+    schedule=call("conduct","examples/chase.json")["result"]
+    timeline=schedule["schedules"][0]["schedule"]
+    assert timeline["targets"][2:4]==[134400,134400]
+    assert timeline["decisions"][2]["intensity_tick"]==164
+    assert len(timeline["decisions"])==11 and schedule["runs"][0]["stingers"]==6
+    job=dict(op="conduct",recipe=score)
+    assert batch(json.dumps(job).encode(),root)[0]["result"]==schedule
+    for name,sha in [
+        ("chase","54531467b94b1355af55ea46583b71d025639ee093d714ef27f6d8bfcd56b27f"),
+        ("patrol","e73dc590a3d766802aa790d560012ea7035b9d37c2d1d285bc6ea3dcd35edd73")
+    ]:
+        out=root/name
+        report=call("conductor",name,"--out",out,"--stems")["result"]
+        assert report["frames"]==614400 and report["wav_sha256"]==sha and report["clipped"]==0
+        assert (out/"mix.wav").read_bytes()==(out/"music.wav").read_bytes()
+        assert call("verify",out)["result"]["receipt"]["runs"]==report["runs"]
+        frozen=call("freeze",out/"recipe.json")
+        assert call("plan","-",data=json.dumps(frozen).encode())["result"]["plan_sha256"]==report["plan_sha256"]
+    assert call("conductor","patrol","--trace","examples/chase-trace.json","--grid","bar","--out",root/"bar")["result"]["runs"][0]["past_last_grid"]==1
+    assert not call("conduct","examples/suite.json",code=2)["ok"]
+    assert not call("conductor","chase","--trace","-",data=b'[{"tick":0}]',code=2)["ok"]
+    assert not call("conductor","chase","--fade-rows","10",code=2)["ok"]
+    print("PASS 60 Hz gameplay trace, beat collisions, stingers, conductor receipts and frozen schedules")

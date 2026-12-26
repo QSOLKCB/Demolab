@@ -155,13 +155,26 @@ pub(crate) struct Event {
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Source {
-    Stinger { signal:crate::Stinger, instrument:Instrument, midi:u32 },
+    Stinger {
+        signal: crate::Stinger,
+        instrument: Instrument,
+        midi: u32,
+    },
     TrackerNote(crate::tracker::TrackerNote),
     Layer(crate::foundry::LayerEvent),
     Vocal(crate::factory::Vocal),
-    Phone { symbol: char, pitch: u32 },
-    Effect { patch: Patch, tone: u32 },
-    Note { instrument: Instrument, midi: u32 },
+    Phone {
+        symbol: char,
+        pitch: u32,
+    },
+    Effect {
+        patch: Patch,
+        tone: u32,
+    },
+    Note {
+        instrument: Instrument,
+        midi: u32,
+    },
 }
 #[derive(Debug, Serialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
@@ -244,13 +257,13 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let mut conductor = None;
         let (bus, len) = match &c.sound {
             Sound::Conductor(sound) => {
-                let run=sound.sequence(c.at,seed,&mut events).map_err(|mut e|{
-                    e.path=format!("{p}.sound.{}",e.path);
+                let run = sound.sequence(c.at, seed, &mut events).map_err(|mut e| {
+                    e.path = format!("{p}.sound.{}", e.path);
                     e
                 })?;
-                let len=run.frames;
-                conductor=Some(run);
-                ("music",len)
+                let len = run.frames;
+                conductor = Some(run);
+                ("music", len)
             }
             Sound::Spectral(sound) => {
                 let path = format!("{p}.sound");
@@ -391,7 +404,11 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     if r.cues.iter().any(|c| {
         matches!(
             c.sound,
-            Sound::Voice(_) | Sound::Noise(_) | Sound::Tracker(_) | Sound::Spectral(_) | Sound::Conductor(_)
+            Sound::Voice(_)
+                | Sound::Noise(_)
+                | Sound::Tracker(_)
+                | Sound::Spectral(_)
+                | Sound::Conductor(_)
         )
     }) && crate::compact(r).len() > MAX_INPUT - 256
     {
