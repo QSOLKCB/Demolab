@@ -75,10 +75,10 @@ pub fn describe() -> Value {
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
     "presets":["relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
-    "operations":{"describe":[],"schema":[],"example":["preset"],"check":["recipe"],"plan":["recipe"],
+    "operations":{"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["speech","sfx","music","new","check","plan","render","diff","verify","api"],
+    "actions":["speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -97,6 +97,8 @@ pub struct Request {
     #[serde(default)]
     pub other: Option<Recipe>,
     #[serde(default)]
+    pub changes: Option<std::collections::BTreeMap<String, Value>>,
+    #[serde(default)]
     pub select: Option<String>,
 }
 impl Request {
@@ -107,6 +109,7 @@ impl Request {
             preset: None,
             recipe: None,
             other: None,
+            changes: None,
             select: None,
         }
     }
@@ -124,7 +127,7 @@ impl Request {
         let op = self.op.as_str();
         if !matches!(
             op,
-            "example" | "describe" | "schema" | "check" | "plan" | "render" | "diff"
+            "example" | "describe" | "schema" | "check" | "plan" | "render" | "diff" | "edit"
         ) {
             return Err(Error::new(
                 "operation",
@@ -136,8 +139,9 @@ impl Request {
             (
                 "recipe",
                 self.recipe.is_some(),
-                matches!(op, "check" | "plan" | "render" | "diff"),
+                matches!(op, "check" | "plan" | "render" | "diff" | "edit"),
             ),
+            ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
             ("preset", self.preset.is_some(), op == "example"),
         ] {
@@ -178,12 +182,30 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
     json!({"profile":PROFILE,"frames":p.frames,"rate":RATE,"channels":2,"events":p.event_count(),
         "recipe_sha256":digest(&compact(r)),"plan_sha256":digest(&compact(p))})
 }
+/// Replace admitted fields on a normalized recipe. Never mutate the input.
+pub fn edit(r:&Recipe,changes:&std::collections::BTreeMap<String,Value>)->Result<Recipe>{
+    if !(1..=32).contains(&changes.len()){
+        return Err(Error::new("length","changes","expected 1–32 JSON Pointer replacements"));
+    }
+    let mut v=json!(r);
+    for (key,value) in changes{
+        if !key.starts_with('/') || key.contains('~') || key.match_indices('/').skip(1).any(|(i,_)|changes.contains_key(&key[..i])){
+            return Err(Error::new("pointer",key,"use distinct, non-overlapping field pointers"));
+        }
+        let slot=v.pointer_mut(key).ok_or_else(||Error::new("pointer",key,"field not found on normalized recipe"))?;
+        *slot=value.clone();
+    }
+    let result:Recipe=decode(&compact(&v))?;
+    plan(&result)?;
+    Ok(result)
+}
 pub fn execute(q: &Request) -> Result<Reply> {
     q.validate()?;
     let mut wav = Vec::new();
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
+        "edit"=>json!(edit(q.recipe.as_ref().unwrap(),q.changes.as_ref().unwrap())?),
         "example" => json!(example(q.preset.as_deref().unwrap())?),
         _ => {
             let r = q.recipe.as_ref().unwrap();

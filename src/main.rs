@@ -16,6 +16,7 @@ const HELP: &str = r#"Demolab • DML-001    48 kHz stereo PCM16
   demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
   demolab sfx pickup [--duration-ms MS] [--tone PCT]
   demolab music [--style demoscene] [--bpm N] [--bars N] [--root MIDI] [--parts MASK]
+  demolab set FILE /cues/0/gain 60          Replace a value and print a recipe
   demolab check FILE | plan FILE
   demolab render FILE --out NEW_DIR [--stems] [--select mix|speech|sfx|music]
   demolab diff FILE OTHER [--select BUS]
@@ -218,6 +219,7 @@ fn dispatch() -> Result<u8> {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" => 1,
         "api" | "schema" | "describe" | "music" => 0,
         "diff" => 2,
+        "set" => 3,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
     };
     if words.len() != count {
@@ -245,6 +247,11 @@ fn dispatch() -> Result<u8> {
     let raw = match op {
         "schema" => Some(schema()),
         "new" => Some(json!(example(&words[0])?)),
+        "set"=>{
+            let value:Value=decode(words[2].as_bytes())?;
+            let changes=BTreeMap::from([(words[1].clone(),value)]);
+            Some(json!(edit(&read_recipe(&words[0])?,&changes)?))
+        }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
         "speech" | "sfx" | "music" => {
             let r = quick(op, &words, &mut f)?;

@@ -5,7 +5,8 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+import re
 
 def main():
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
@@ -33,7 +34,7 @@ def main():
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
         compare("relay")
         click("play")
-        page.wait_for_function("parseFloat(document.querySelector('#now').textContent) > 0.05")
+        expect(page.locator("#now")).not_to_have_text("0.000")
         click("loop")
         click("play")
         click("pin")
@@ -58,7 +59,7 @@ def main():
         click("apply")
         assert page.inner_text("#invalid")
         page.set_input_files("#file","examples/orbital.json")
-        page.wait_for_function("document.querySelector('#code').value.includes('Orbital sprint')")
+        expect(page.locator("#code")).to_have_value(re.compile("Orbital sprint"))
         click("apply")
         compare("orbital")
         page.set_viewport_size({"width":390,"height":844})

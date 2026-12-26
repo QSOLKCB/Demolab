@@ -1,0 +1,3 @@
+{"id":"confirm","op":"render","recipe":{"format":"demolab.v1","name":"Confirm","cues":[{"id":"coin","sound":{"kind":"sfx","patch":"pickup","duration_ms":260}}]}}
+{"id":"warning","op":"render","recipe":{"format":"demolab.v1","name":"Warning","cues":[{"id":"radio","sound":{"kind":"speech","text":"Warning. Reactor failure.","pitch":88}}]}}
+{"id":"battle","op":"render","recipe":{"format":"demolab.v1","name":"Battle","seed":1983,"cues":[{"id":"score","sound":{"kind":"music","style":"demoscene","bpm":160,"bars":4}}]}}
