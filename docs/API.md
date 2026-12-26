@@ -17,9 +17,11 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
+| variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
 | voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
-| freeze | recipe | Recipe with generated voice phones materialised for editing |
+| freeze | recipe | Recipe with generated voice phones and noise layers materialised for editing |
 | check | recipe | Normalized recipe, frames, event count and hashes |
 | edit | recipe, changes | Validated recipe with all requested replacements |
 | plan | recipe | Timing, identities and the resolved event plan |
@@ -48,7 +50,9 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| cues[].sound | Exactly one voice, speech, sfx or music definition |
+| cues[].sound | Exactly one noise, voice, speech, sfx or music definition |
+
+**Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. Normalized recipes containing noise or voice cues must fit within 65,280 bytes. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
 
 **Voice** accepts a line, a battle cry or an explicit phone sequence. It shares the speech bus. Use `voices` for discovery, `freeze` for editable phones, and `plan` for resolved frame positions. Nonempty `phones` take priority over `text`. See the [Voice Factory contract](VOICE.md) for presets, ranges, overrides, radio, pitch curves and JSON Lines examples.
 

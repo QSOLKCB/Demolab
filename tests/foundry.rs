@@ -158,14 +158,26 @@ fn reject_invalid_patch_parameters_and_envelopes() {
 #[test]
 fn noise_scene_reference_wavs() {
     for (name, frames, sha) in [
-        ("foundry",248640,"bdf9245c787d7091d6cf3209c6d56b637a44ef4497ca418e5e48469ee3693f23"),
-        ("steps",176400,"9f4f9973bd1b4cee75c93d5b81c515ef919e7ce702140b8da2b4e398b27818b3"),
-        ("engine",96000,"30a8a9371f39cbbee8ece98236f9bbaab2683c83352488f8358d8f44d7fc6887"),
+        (
+            "foundry",
+            248640,
+            "bdf9245c787d7091d6cf3209c6d56b637a44ef4497ca418e5e48469ee3693f23",
+        ),
+        (
+            "steps",
+            176400,
+            "9f4f9973bd1b4cee75c93d5b81c515ef919e7ce702140b8da2b4e398b27818b3",
+        ),
+        (
+            "engine",
+            96000,
+            "30a8a9371f39cbbee8ece98236f9bbaab2683c83352488f8358d8f44d7fc6887",
+        ),
     ] {
-        let r=example(name).unwrap();
-        let a=audio(&r);
-        assert_eq!(a.samples.len(),frames*2);
-        assert_eq!(a.clipped,0);
-        assert_eq!(digest(&a.wav()),sha);
+        let r = example(name).unwrap();
+        let a = audio(&r);
+        assert_eq!(a.samples.len(), frames * 2);
+        assert_eq!(a.clipped, 0);
+        assert_eq!(digest(&a.wav()), sha);
     }
 }
