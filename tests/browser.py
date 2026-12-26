@@ -218,6 +218,17 @@ def main():
             return json.loads(subprocess.check_output([cli,"api"],input=line))["result"]
         reference=json.loads(save("specFreeze"))
         baseline=save("export")
+        # Cancelling a stroke must not leave a draft or commit a revision.
+        view=page.locator("#mappingPlot")
+        view.scroll_into_view_if_needed()
+        box=view.bounding_box()
+        page.mouse.move(box["x"]+10,box["y"]+120)
+        page.mouse.down()
+        page.mouse.move(box["x"]+10,box["y"]+20)
+        page.keyboard.press("Escape")
+        page.mouse.up()
+        assert page.is_disabled("#curveUndo") and page.input_value("#pointRow")=="0"
+        assert json.loads(save("specFreeze"))==reference
         drag_plot("mappingPlot",.008,.9,.46,.26)
         gesture=json.loads(save("specFreeze"))
         edited_sound=gesture["cues"][0]["sound"]
@@ -248,10 +259,8 @@ def main():
             mapped=revise("curve",mapped,curve=change)
         assert revise("freeze",mapped)==stroke
         assert native_report(mapped)==json.loads(save("specDownload"))
-        page.locator("#spectral").screenshot(path="spectral.jpg",quality=92)
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        page.locator("#spectral").screenshot(path="mobile.jpg",quality=88)
         page.set_viewport_size({"width":1440,"height":960})
         click("pointTool")
         click("curveListen")
@@ -266,7 +275,6 @@ def main():
         page.fill("#velocity","46")
         page.fill("#noteRows","1")
         click("writeCell")
-        page.locator("#tracker").screenshot(path="derived.jpg",quality=90)
         score=json.loads(save("scoreSave"))
         expected=revise("cell",revise("derive",mapped),cell=dict(cue="signal",pattern="series",row=0,
                         instrument="bass",note=dict(midi=53,length=1,velocity=46)))
@@ -301,6 +309,13 @@ def main():
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
         page.select_option("#scene","orbit")
+        lane=page.locator("#specLanes .specLane").nth(1).locator(".hit")
+        lane.first.press("ArrowRight")
+        expect(lane.nth(1)).to_be_focused()
+        page.keyboard.press("Enter")
+        assert page.input_value("#instrument")=="bass"
+        assert page.locator("#grid [aria-pressed=true]").get_attribute("aria-label").startswith("Row 2 bass")
+        click("scoreRemap")
         click("derive")
         assert save("export")==baseline
         click("scoreRemap")

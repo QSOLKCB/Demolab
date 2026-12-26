@@ -135,6 +135,7 @@ function seriesPlot(){
   el.onpointerdown=e=>{
     if(gesture||!e.isPrimary||e.button!==0)return;
     stop();
+    el.focus({preventScroll:true});
     const row=pointerRow(e);
     gesture={id:e.pointerId,previous:curveRow,first:row,last:row,y:e.clientY,draw:drawMode,data:values.slice()};
     el.setPointerCapture(e.pointerId);
@@ -244,17 +245,27 @@ function streamEditor(cue,edit){
     label.title='Resolved seed '+seeds[role];
     steps.className='specSteps';
     steps.style.gridTemplateColumns='repeat('+degrees.length+',1fr)';
+    const hits=[];
     for(let row=0;row<degrees.length;row++){
-      const el=document.createElement('span');
       const note=events.find(n=>n.row===row&&(role==='drums'?['kick','snare','hat'].includes(n.instrument):n.instrument===role));
+      const el=document.createElement(note?'button':'span');
       if(note){
         el.className='hit';
         el.style.height=(35+note.velocity*.65)+'%';
-        el.title='Row '+row+' · '+note.instrument+' · '+pitchName(note.midi)+' · '+note.frames+' frames';
-      }
-      if(note){
+        el.title='Row '+row+' · '+note.instrument+' · '+pitchName(note.midi)+' · '+note.frames+' frames · Edit in tracker';
+        el.setAttribute('aria-label',el.title);
         el.onclick=()=>openNotes(cue,row,note.instrument);
-        el.title+=' · Edit in tracker';
+        const index=hits.length;
+        el.tabIndex=index===0?0:-1;
+        el.onkeydown=e=>{
+          const next={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:hits.length-1}[e.key];
+          if(next===undefined)return;
+          e.preventDefault();
+          if(hits[next]){
+            el.tabIndex=-1;hits[next].tabIndex=0;hits[next].focus();
+          }
+        };
+        hits.push(el);
       }
       steps.append(el);
     }

@@ -10,6 +10,7 @@ The offline recipe is the handoff between a game developer, an agent, the studio
 | DML-003 · THE NOISE FOUNDRY | Implemented | [Eight layered patches](docs/NOISE.md) with editable envelopes, pitch sweeps, pan, modulation and deterministic variations | Export [footsteps on four surfaces](examples/steps.json) and [engine loops](examples/engine.json) at different throttle settings. Rebuild browser WAV banks from JSON Lines. |
 | DML-004 · THE DEMOSCENE | Implemented | [Tracker editor](docs/TRACKER.md), custom wavetable instruments, pattern order, repeats, transposition, cuts, gaps and crossfades | [Night relay](examples/suite.json) uses one bank for a title cue, stage loop and boss theme. Export each section or play the complete arrangement. |
 | DML-005 · THE SPECTRAL ENGINE | Implemented | [Four integer mappings](docs/SPECTRAL.md), independent lead, bass, harmony and drum streams, stereo FFT and source lineage inspired by SPECTRAL | Compare [Ion trail](examples/orbit.json) with Flux. Inspect the same 64 values mapped by level and by change, then replay both frozen plans. |
+| DML-005A · THE CURVE EDITOR | Implemented | [Source drawing and derived tracker scores](docs/SPECTRAL.md#edit-a-curve-and-its-notes), precise values, undo, A/B audition and checked edit history | [Reshape Ion trail](https://qsolkcb.github.io/Demolab/#curve), select a generated note and edit it. Compare the saved score and its recovered original on the CLI. |
 | DML-006 · THE CONDUCTOR | Implemented | [Live performance and 60 Hz replay](docs/CONDUCTOR.md), four continuous score layers, custom state thresholds, quantized fades and stingers | Perform [Midnight intercept](examples/chase.json), export its [game trace](examples/chase-trace.json), freeze the schedule and reproduce the WAV from the CLI. |
 | DML-007 · THE MIXING DESK | Implemented | [Three-bus desk](docs/MIXER.md), sidechain ducking, compression, limiter, filters, editable EQ, reverb and stereo positioning | Compare [Airlock](examples/airlock.json) indoors and outdoors. Solo the ducked score, drag the flyby and export the two measured spectra. Listen for dialogue clarity in both takes. |
 | DML-008 · THE CARTRIDGE | Implemented | [DMLB v1, Rust, C99 and WASM SDKs](docs/CARTRIDGE.md), verified loading, runtime voices and event replay | Load the same [six-asset bank](examples/relay-bank.json) in the native 2D terminal game and browser racer. Replay the [same 28 events](examples/relay-events.json) and compare PCM. |
@@ -24,13 +25,13 @@ DML-007 prints the spatial cues, room returns and gain changes into aligned stem
 
 DML-006 schedules layer gains and musical stingers on an absolute frame clock. Use `demolab conductor chase --out intercept` for the stock score or **Perform live** to capture a new trace. A game can supply one sample every tick or only changes. Browser scheduling depends on the device. Saved inputs and render receipts are the replay boundary.
 
-## Planned editing follow-up · DML-005A
+## Editing follow-up · DML-005A
 
-Make the **Source mapping** panel directly editable. Today **Edit data** accepts a numeric series and the stream controls change seeds and densities. The graphs and note strips show the results.
+The source panel supports vertical point drags, freehand strokes with interpolation, exact integers and keyboard edits. A stroke commits one revision. Each changed source records its immediate parent hash. The mapping and the per-lane settings are replayable alongside those revisions.
 
-- Draw or drag individual source points, enter exact values and undo edits. Retain the parent source hash and allow A/B comparison with the original mapping.
-- Open the generated notes in the Demoscene tracker, edit pitch, duration and velocity, then save a derived score with its source lineage. Keep the original frozen take available for replay.
-- Check the round trip from an edited studio take to a CLI render and compare both the audio and the recorded edit history.
+**Edit notes** hands the six instruments and the generated pattern to the Demoscene tracker. A derived score retains the frozen mapping, its independent lane seeds and the edits to the generated pattern. **Play original** and **Save original** recover the first mapping. Save the score before branching from its source again.
+
+The [browser test](tests/browser.py) saves a drawn and rescored take, reproduces it through the native API, checks the history hash and compares exported WAV bytes after reload. The tracker handoff also has a zero-change audio check across all four mappings. A/B listening remains the musical acceptance step.
 
 ## Design commitments
 

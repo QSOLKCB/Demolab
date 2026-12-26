@@ -323,7 +323,7 @@ button:disabled{cursor:default}
 .specLane strong{font-size:14px;color:var(--lane);font-weight:500}
 .specSteps{display:grid;gap:2px;height:24px;position:relative;align-items:end}
 .specSteps span{background:#2a2d31;height:100%;border-radius:2px}
-.specSteps span.hit{background:var(--lane);opacity:.86}
+#spectral .specSteps .hit{background:var(--lane);opacity:.86;padding:0;border:0;border-radius:2px;width:100%}
 .specSteps:after{content:"";background:white;position:absolute;left:var(--cursor,-5%);width:1px;top:-1px;bottom:-1px;pointer-events:none}
 .specSteps{overflow:hidden}
 #specLineage dl,#scoreHashes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin-bottom:0}
@@ -346,7 +346,7 @@ button:disabled{cursor:default}
   .specLane strong,.specLane input[type=number]{font-size:11px}
   #spectral .specLane input{padding:3px}
   .specSteps{gap:0}
-  .specSteps span{border-radius:0}
+  .specSteps span,#spectral .specSteps .hit{border-radius:0}
   .specCharts canvas{height:148px}
   .specCharts .small{font-size:11px;gap:5px}
   #specSource button{grid-column:1/-1}
@@ -586,8 +586,7 @@ button:disabled{cursor:default}
 #derive,#tracker #scoreSave{color:#20182b;background:#c9b6ff;border-color:#c9b6ff}
 #derive:hover,#tracker #scoreSave:hover{background:#ded0ff}
 #curveTip{margin-top:4px}
-.specSteps span.hit{cursor:pointer}
-.specSteps span.hit:hover{opacity:1;background:white}
+#spectral .specSteps .hit:hover,#spectral .specSteps .hit:focus-visible{opacity:1;background:white;outline-offset:-2px}
 #scoreOrigin{padding:0 0 14px;margin-bottom:16px;border-bottom:1px solid var(--edge)}
 #scoreSource{display:block;margin-top:5px;overflow-wrap:anywhere;font-weight:500}
 #scoreOrigin details button,#specLineage button{margin-top:12px}
