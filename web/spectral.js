@@ -4,7 +4,7 @@
 let specView=null, specVisible=null;
 
 function resetSpectrum(){
-  specVisible=null;
+  specVisible=null;curveRow=0;drawMode=false;redoSteps=[];curveCue=null;
   $('specMode').value='all';
   $('specSource').hidden=true;
 }
@@ -22,42 +22,152 @@ function specCanvas(id){
   return {el,w,h,ctx};
 }
 
+// Keep the scale fixed for the duration of a gesture. Only the Rust plan
+// maps the draft data to degrees. Commit one sparse edit on release.
+let curveRow=0,drawMode=false,redoSteps=[],curveCue=null;
 function seriesPlot(){
-  const {el,ctx,w,h}=specCanvas('mappingPlot');
-  const {degrees,source:{values}}=specView.track.spectral;
-  const low=Math.min(...values),high=Math.max(...values),step=w/values.length;
-  const y=x=>h-15-x*(h-30);
-  ctx.fillStyle='#25292e';
-  for(let i=0;i<=10;i+=2)ctx.fillRect(0,Math.round(y(i/10)),w,1);
-  values.forEach((v,i)=>{
-    const top=y(degrees[i]/10);
-    ctx.fillStyle='#71639c80';
-    ctx.fillRect(i*step+1,top,Math.max(1,step-2),y(0)-top);
-    ctx.fillStyle='#c9b6ff';
-    ctx.fillRect(i*step+1,top,Math.max(1,step-2),2);
-  });
-  ctx.strokeStyle='#79edce';ctx.lineWidth=2;ctx.beginPath();
-  values.forEach((v,i)=>{
-    const x=(i+.5)*step,py=y(high===low ? .5 : (v-low)/(high-low));
-    ctx.lineTo(x,py);
-    ctx.fillStyle='#79edce';
-    ctx.fillRect(x-1.5,py-1.5,3,3);
-  });
-  ctx.stroke();
-  el.onpointermove=e=>readSeries(Math.min(values.length-1,Math.max(0,Math.floor(e.offsetX/step))));
-  el.onpointerleave=()=>readSeries(specView.row);
-  el.onclick=e=>{
-    const i=Math.max(0,Math.min(values.length-1,Math.floor(e.offsetX/step)));
-    const {at,spectral:{bpm}}=specView.track;
-    stop();frame=at+Math.floor(i*720000/bpm);
-    showTime(current,frame);inspectCursor();
+  const view=specView, {track,cue}=view;
+  const {source:{values},degrees}=track.spectral;
+  const original=cue.sound.history?.source.values;
+  const el=$('mappingPlot'), count=values.length;
+  const min=Math.min(...values),max=Math.max(...values);
+  const low=min===max?Math.max(-1000000,min-50):min;
+  const high=min===max?Math.min(1000000,max+50):max;
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  curveRow=clamp(curveRow,0,count-1);
+  let gesture=null;
+  function paintCurve(data=values,bars=degrees){
+    const {ctx,w,h}=specCanvas('mappingPlot');
+    const step=w/count, x=i=>(i+.5)*step, y=t=>h-15-t*(h-30);
+    const level=v=>y((v-low)/(high-low));
+    ctx.fillStyle='#25292e';
+    for(let i=0;i<=10;i+=2)ctx.fillRect(0,Math.round(y(i/10)),w,1);
+    bars.forEach((degree,i)=>{
+      const top=y(degree/10);
+      ctx.fillStyle=i===curveRow?'#947ad9aa':'#71639c70';
+      ctx.fillRect(i*step+1,top,Math.max(1,step-2),y(0)-top);
+      ctx.fillStyle='#c9b6ff';ctx.fillRect(i*step+1,top,Math.max(1,step-2),2);
+    });
+    function line(points,color,width){
+      ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=width;
+      points.forEach((value,i)=>ctx.lineTo(x(i),level(value)));
+      ctx.stroke();
+    }
+    if(original?.length===count){
+      ctx.setLineDash([3,4]);line(original,'#a0a8b5',1.3);ctx.setLineDash([]);
+    }
+    ctx.fillStyle='#d4fa8566';ctx.fillRect(x(curveRow),0,1,h);
+    line(data,'#79edce',2);
+    data.forEach((v,i)=>{
+      const active=i===curveRow;
+      ctx.beginPath();ctx.arc(x(i),level(v),active?5:Math.min(3,step*.31),0,Math.PI*2);
+      ctx.fillStyle=active?'#d4fa85':'#79edce';ctx.fill();
+      ctx.strokeStyle='#152022';ctx.lineWidth=1;ctx.stroke();
+    });
+    $('pointRow').max=count-1;
+    $('pointRow').value=curveRow;
+    $('pointValue').value=data[curveRow];
+    readSeries(curveRow,data,bars);
+  }
+  function mode(draw){
+    drawMode=draw;
+    $('pointTool').setAttribute('aria-pressed',!draw);
+    $('drawTool').setAttribute('aria-pressed',draw);
+    el.style.cursor=draw?'crosshair':'ns-resize';
+    $('curveTip').textContent=(draw?'Draw across rows. Release to apply one stroke.':'Drag up or down, or tap to seek. Arrow keys select and adjust points.')+
+      ' Range '+low+' to '+high+'.'+(original?.length===count?' Dashed line shows the original.':'');
+  }
+  function seek(row){
+    stop();curveRow=row;
+    frame=track.at+Math.floor(row*720000/track.spectral.bpm);
+    showTime(current,frame);inspectCursor();paintCurve();
+  }
+  function commitPoints(data){
+    const points=data.flatMap((value,row)=>value===values[row]?[]:[{row,value}]);
+    if(points.length)view.edit({points});
+    else paintCurve();
+  }
+  function exact(value){
+    const data=values.slice();
+    data[curveRow]=clamp(value,-1000000,1000000);
+    commitPoints(data);
+  }
+  $('pointTool').onclick=()=>mode(false);
+  $('drawTool').onclick=()=>mode(true);
+  for(const id of ['pointRow','pointValue']){
+    const field=$(id);
+    field.onchange=()=>{
+      if(!field.value||!field.checkValidity()){paintCurve();return}
+      if(id==='pointRow')seek(Number(field.value));
+      else exact(Number(field.value));
+    };
+    field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+  }
+  function pointerRow(e){
+    return clamp(Math.floor((e.clientX-el.getBoundingClientRect().left-el.clientLeft)*count/el.clientWidth),0,count-1);
+  }
+  function preview(e){
+    const g=gesture;
+    if(!g.draw&&!g.moved&&Math.abs(e.clientY-g.y)<2)return;
+    g.moved=true;
+    const index=g.draw?pointerRow(e):g.first;
+    const h=el.clientHeight;
+    const raw=g.draw?high-(e.clientY-el.getBoundingClientRect().top-el.clientTop-15)*(high-low)/(h-30):
+      values[index]+(g.y-e.clientY)*(high-low)/(h-30);
+    const value=clamp(Math.round(raw),low,high);
+    const from=g.data[g.last],distance=Math.abs(index-g.last);
+    for(let i=1;i<distance;i++){
+      g.data[g.last+i*Math.sign(index-g.last)]=Math.round(from+(value-from)*i/distance);
+    }
+    g.data[index]=value;g.last=index;curveRow=index;
+    const {history,frozen,...sound}=cue.sound;
+    const recipe={format:current.recipe.format,name:'Preview',seed:current.recipe.seed,
+      cues:[{id:cue.id,seed:cue.seed,sound:{...sound,source:{...sound.source,values:g.data}}}]};
+    const draft=invoke({op:'plan',recipe}).plan.tracks[0].spectral;
+    paintCurve(g.data,draft.degrees);
+  }
+  function cancel(){
+    if(!gesture)return;
+    const {id,previous}=gesture;gesture=null;
+    if(el.hasPointerCapture(id))el.releasePointerCapture(id);
+    curveRow=previous;paintCurve();
+  }
+  el.onpointerdown=e=>{
+    if(gesture||!e.isPrimary||e.button!==0)return;
+    stop();
+    const row=pointerRow(e);
+    gesture={id:e.pointerId,previous:curveRow,first:row,last:row,y:e.clientY,draw:drawMode,data:values.slice()};
+    el.setPointerCapture(e.pointerId);
+    curveRow=row;paintCurve();
+    if(drawMode)preview(e);
   };
+  el.onpointermove=e=>{
+    if(!gesture)readSeries(pointerRow(e));
+    else if(gesture.id===e.pointerId)preview(e);
+  };
+  el.onpointerleave=()=>{if(!gesture)readSeries(curveRow)};
+  el.onpointerup=e=>{
+    if(gesture?.id!==e.pointerId)return;
+    preview(e);
+    const g=gesture;gesture=null;
+    if(g.moved)commitPoints(g.data);
+    else seek(g.first);
+  };
+  el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===gesture?.id)cancel()};
+  el.onkeydown=e=>{
+    if(e.key==='Escape'){cancel();return}
+    if(gesture||!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight')seek(clamp(curveRow+(e.key==='ArrowRight'?1:-1),0,count-1));
+    else exact(values[curveRow]+(e.key==='ArrowUp'?1:-1)*(e.shiftKey?10:1));
+  };
+  view.cancel=cancel;
+  mode(drawMode);paintCurve();
 }
 
-function readSeries(row){
-  const s=specView.track.spectral;
-  $('specSample').textContent=row<0?s.degrees.length+' values · 4 rows / beat':
-    'Row '+row+' · '+s.source.values[row]+' → degree '+s.degrees[row];
+function readSeries(row,values=specView.track.spectral.source.values,bars=specView.track.spectral.degrees){
+  if(row<0)row=curveRow;
+  $('specSample').textContent='Row '+row+' · '+values[row]+' → degree '+bars[row];
 }
 
 function showSpectralTime(b,n){
@@ -142,6 +252,10 @@ function streamEditor(cue,edit){
         el.style.height=(35+note.velocity*.65)+'%';
         el.title='Row '+row+' · '+note.instrument+' · '+pitchName(note.midi)+' · '+note.frames+' frames';
       }
+      if(note){
+        el.onclick=()=>openNotes(cue,row,note.instrument);
+        el.title+=' · Edit in tracker';
+      }
       steps.append(el);
     }
     lane.append(label,steps);
@@ -152,7 +266,7 @@ function streamEditor(cue,edit){
       input.setAttribute('aria-label',titleCase(role)+' '+key);
       input.onchange=()=>{
         if(!input.value||!input.checkValidity()){input.value=streams[role][key];return}
-        edit(s=>s.streams[role][key]=Number(input.value));
+        edit({streams:{...streams,[role]:{...streams[role],[key]:Number(input.value)}}});
       };
       lane.append(input);
     }
@@ -160,7 +274,97 @@ function streamEditor(cue,edit){
   }
 }
 
+function revised(cue,op,curve){
+  const {wav,...recipe}=invoke({op,recipe:current.recipe,cue:cue.id,curve});
+  return recipe;
+}
+
+function openNotes(cue,row=curveRow,instrument='lead'){
+  try{
+    const b=render(revised(cue,'derive'),current.solo);
+    const score=b.recipe.cues.find(c=>c.id===cue.id).sound;
+    const lane=score.instruments.findIndex(i=>i.id===instrument);
+    tr={cue:cue.id,order:0,row,lane:Math.max(0,lane),point:0};
+    specVisible=null;
+    commit(b);
+    $('tracker').scrollIntoView({block:'start'});
+    $('grid').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  }catch(err){setHint(err.message,true)}
+}
+
+// Undo reads the persisted log. Redo holds cue snapshots only while the
+// corresponding parent is selected. Other cues and desk settings stay live.
+function editionControls(cue){
+  const score=cue?.sound,derived=score?.origin;
+  $('scoreOrigin').hidden=!derived;
+  if(!derived&&score?.kind!=='spectral')return;
+  if(cue.id!==curveCue){curveRow=0;curveCue=cue.id;redoSteps=[]}
+  const take=derived?.take??score, prefix=derived?'score':'curve';
+  const info=current.lineage.find(r=>r.cue===cue.id);
+  const count=take.history?.edits.length||0;
+  const notes=derived?.edits.length||0;
+  const key=JSON.stringify(score);
+  if(redoSteps.at(-1)?.key!==key)redoSteps=[];
+  const guard=fn=>()=>{try{fn()}catch(err){setHint(err.message,true)}};
+  const save=(op,suffix)=>guard(()=>download(JSON.stringify(revised(cue,op)),'application/json',suffix));
+  $(prefix+'Count').textContent=count+' curve edit'+(count===1?'':'s')+
+    (derived?' · '+notes+' note edit'+(notes===1?'':'s'):'');
+  $(prefix+'Original').onclick=save('original','.original.json');
+  $(prefix+'Listen').onclick=guard(()=>{
+    if(hearing?.original){stop();return}
+    const a=render(revised(cue,'original'),current.solo);
+    play({...a,original:true});
+    const delta=firstChange(a,current);
+    setHint(delta<0?'Original and edit have identical PCM.':'Original vs edit · first change at frame '+delta.toLocaleString('en-US'));
+  });
+  const undo=$(prefix+'Undo'),redo=$(prefix+'Redo');
+  undo.disabled=!(derived?notes:count);
+  redo.disabled=!redoSteps.length;
+  const rewind=op=>{
+    const b=render(revised(cue,op),current.solo);
+    const parent=b.recipe.cues.find(c=>c.id===cue.id).sound;
+    redoSteps.push({key:JSON.stringify(parent),score});
+    if(op==='remap')specVisible=null;
+    commit(b);
+  };
+  undo.onclick=guard(()=>rewind('undo'));
+  const returning=!!redoSteps.at(-1)?.score.origin&&!derived;
+  redo.textContent=returning?'Return to score':'Redo';
+  redo.onclick=guard(()=>{
+    const r=structuredClone(current.recipe);
+    r.cues.find(c=>c.id===cue.id).sound=redoSteps.at(-1).score;
+    const b=render(r,current.solo);
+    redoSteps.pop();
+    if(returning)specVisible=null;
+    commit(b);
+  });
+  if(derived){
+    $('scoreSource').textContent=info.source+' · '+info.revision+' / '+titleCase(info.mapping);
+    $('scoreSave').onclick=()=>download(JSON.stringify(current.recipe),'application/json','.score.json');
+    $('scoreMapping').onclick=save('remap','.mapping.json');
+    $('scoreRemap').onclick=guard(()=>{
+      rewind('remap');
+      $('spectral').scrollIntoView({block:'start'});
+      setHint('Return to score restores your tracker edits until you change the mapping.');
+    });
+  }
+  const list=derived?$('scoreHashes'):$('specHashes');
+  list.replaceChildren();
+  for(const [label,value] of [
+    ['Data',info.data_sha256],['Source',info.source_sha256],['Parent',info.parent_sha256||'No parent declared'],
+    ['Mapping',info.mapping_sha256],['Generated notes',info.notes_sha256],
+    ['Original mapping',info.edition?.original_mapping_sha256],['History',info.edition?.history_sha256],['Score',info.edition?.score_sha256]
+  ]){
+    if(!value)continue;
+    const term=document.createElement('dt'),field=document.createElement('dd');
+    term.textContent=label;field.textContent=value;
+    list.append(term,field);
+  }
+}
+
 function drawSpectral(cue){
+  specView?.cancel?.();
+  editionControls(cue);
   const score=cue?.sound.kind==='spectral'?cue.sound:null;
   const visible=specVisible??!!score;
   $('spectrumToggle').setAttribute('aria-pressed',visible);
@@ -168,20 +372,21 @@ function drawSpectral(cue){
   $('spectral').hidden=!visible;
   specView=null;
   if(!visible)return;
-  specView={};
-  for(const id of ['specInput','specTools','specBank'])$(id).hidden=!score;
+  specView={cue};
+  for(const id of ['specInput','specTools','specBank','curveTools','curveTip'])$(id).hidden=!score;
   $('specMode').onchange=measureSpectrum;
   measureSpectrum();
   $('specSource').hidden=true;
   if(!score)return;
   const track=invoke({op:'plan',recipe:current.recipe}).plan.tracks.find(t=>t.id===cue.id);
   specView.track=track;
-  const {source,source_sha256}=track.spectral;
-  const edit=fn=>change(r=>{
-    const s=r.cues.find(c=>c.id===cue.id).sound;
-    delete s.frozen;
-    fn(s);
-  });
+  const {source}=score;
+  const edit=specView.edit=curve=>{
+    try{
+      commit(render(revised(cue,'curve',curve),current.solo));
+    }catch(err){drawSpectral(cue);setHint(err.message,true)}
+  };
+  $('derive').onclick=()=>openNotes(cue);
   $('seriesName').textContent=source.id+' · '+source.revision;
   $('specEdit').onclick=()=>{
     $('specSource').hidden=!$('specSource').hidden;
@@ -197,21 +402,17 @@ function drawSpectral(cue){
       if(id===source.id&&revision===source.revision&&JSON.stringify(values)===JSON.stringify(source.values)){
         $('specSource').hidden=true;return;
       }
-      const recipe=structuredClone(current.recipe);
-      const s=recipe.cues.find(c=>c.id===cue.id).sound;
-      delete s.frozen;
-      s.source={id,revision,values,parent_sha256:source_sha256};
-      commit(render(recipe,current.solo));
+      commit(render(revised(cue,'curve',{id,revision,values}),current.solo));
     }catch(err){setHint(err.message,true)}
   };
   $('specMap').value=score.mapping;
-  $('specMap').onchange=()=>edit(s=>s.mapping=$('specMap').value);
+  $('specMap').onchange=()=>edit({mapping:$('specMap').value});
   for(const [id,key] of [['specRoot','root'],['specBpm','bpm']]){
     const field=$(id);
     field.value=score[key];
     field.onchange=()=>{
       if(!field.value||!field.checkValidity()){field.value=score[key];return}
-      edit(s=>s[key]=Number(field.value));
+      edit({[key]:Number(field.value)});
     };
   }
   $('specFreeze').onclick=()=>{
@@ -220,17 +421,16 @@ function drawSpectral(cue){
       download(JSON.stringify(recipe),'application/json','.frozen.json');
     }catch(err){setHint(err.message,true)}
   };
-  $('specHashes').replaceChildren();
-  for(const [label,key] of [['Data','data_sha256'],['Source','source_sha256'],['Mapping','mapping_sha256'],['Notes','notes_sha256'],['Parent','parent_sha256']]){
-    const term=document.createElement('dt'),value=document.createElement('dd');
-    term.textContent=label;
-    value.textContent=key==='parent_sha256'?source.parent_sha256||'No parent declared':track.spectral[key];
-    $('specHashes').append(term,value);
-  }
   streamEditor(cue,edit);
-  seriesPlot();showSpectralTime(current,frame);
+  showSpectralTime(current,frame);seriesPlot();
 }
 window.addEventListener('resize',()=>{
   if(specView?.report)fftPlot();
-  if(specView?.track)seriesPlot();
+  if(specView?.track){specView.cancel?.();seriesPlot()}
+});
+window.addEventListener('keydown',e=>{
+  if(!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||$('studio').hidden||
+    document.querySelector('dialog[open]')||e.target.closest('input,textarea,select'))return;
+  const group=!$('scoreOrigin').hidden?'score':specView?.track?'curve':null;
+  if(group){e.preventDefault();$(group+(e.shiftKey?'Redo':'Undo')).click()}
 });

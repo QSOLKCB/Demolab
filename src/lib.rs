@@ -13,11 +13,11 @@ pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
 mod inspect;
 mod mixer;
 pub use mixer::{mix, mixer_info, Bus, Channel, Compressor, Mixer, Room, Sidechain, Spatial};
+mod edition;
 mod model;
 mod score;
 mod spectral;
-mod edition;
-pub use edition::{revise,CurveEdit,History,Origin,Point};
+pub use edition::{revise, CurveEdit, History, Origin, Point};
 pub use inspect::spectrum;
 pub use spectral::{mappings, Frozen, Lane, Mapping, Series, Spectral, Streams};
 mod tracker;
@@ -180,9 +180,9 @@ pub struct Request {
     #[serde(default)]
     pub cell: Option<CellEdit>,
     #[serde(default)]
-    pub cue:Option<String>,
+    pub cue: Option<String>,
     #[serde(default)]
-    pub curve:Option<CurveEdit>,
+    pub curve: Option<CurveEdit>,
     #[serde(default)]
     pub at: Option<u32>,
     #[serde(default)]
@@ -206,8 +206,8 @@ impl Request {
             select: None,
             count: None,
             cell: None,
-            cue:None,
-            curve:None,
+            cue: None,
+            curve: None,
             at: None,
             monitor: None,
             manifest: None,
@@ -239,7 +239,12 @@ impl Request {
                 | "conduct"
                 | "inspect"
                 | "mappings"
-                | "curve" | "derive" | "original" | "remap" | "undo" | "cell"
+                | "curve"
+                | "derive"
+                | "original"
+                | "remap"
+                | "undo"
+                | "cell"
                 | "patches"
                 | "variants"
                 | "voices"
@@ -273,7 +278,12 @@ impl Request {
                         | "edit"
                         | "freeze"
                         | "variants"
-                        | "curve" | "derive" | "original" | "remap" | "undo" | "cell"
+                        | "curve"
+                        | "derive"
+                        | "original"
+                        | "remap"
+                        | "undo"
+                        | "cell"
                         | "conduct"
                         | "inspect"
                 ),
@@ -284,7 +294,7 @@ impl Request {
                 matches!(op, "pack" | "replay"),
             ),
             ("log", self.log.is_some(), op == "replay"),
-            ("curve",self.curve.is_some(),op=="curve"),
+            ("curve", self.curve.is_some(), op == "curve"),
             ("cell", self.cell.is_some(), op == "cell"),
             ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
@@ -307,8 +317,8 @@ impl Request {
                 ));
             }
         }
-        if self.cue.is_some() && !matches!(op,"curve"|"derive"|"original"|"remap"|"undo") {
-            return Err(Error::new("field","cue","only valid for source editing"));
+        if self.cue.is_some() && !matches!(op, "curve" | "derive" | "original" | "remap" | "undo") {
+            return Err(Error::new("field", "cue", "only valid for source editing"));
         }
         if self.block.is_some() && op != "replay" {
             return Err(Error::new("field", "block", "only valid for replay"));
@@ -432,7 +442,12 @@ pub fn execute(q: &Request) -> Result<Reply> {
         )?),
         "mappings" => mappings(),
         "schema" => schema(),
-        "curve"|"derive"|"original"|"remap"|"undo"=>json!(revise(q.recipe.as_ref().unwrap(),&q.op,q.cue.as_deref(),q.curve.as_ref())?),
+        "curve" | "derive" | "original" | "remap" | "undo" => json!(revise(
+            q.recipe.as_ref().unwrap(),
+            &q.op,
+            q.cue.as_deref(),
+            q.curve.as_ref()
+        )?),
         "cell" => json!(edit_cell(
             q.recipe.as_ref().unwrap(),
             q.cell.as_ref().unwrap()

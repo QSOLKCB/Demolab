@@ -141,7 +141,7 @@ fn lane_seed(seed: u32, role: &str, salt: u32) -> u32 {
 }
 
 impl Spectral {
-    pub(crate) fn validate_map(&self, path:&str)->Result<()> {
+    pub(crate) fn validate_map(&self, path: &str) -> Result<()> {
         let err = |key: &str, msg: &str| Error::new("spectral", format!("{path}.{key}"), msg);
         let s = &self.source;
         for (name, id) in [("source.id", &s.id), ("source.revision", &s.revision)] {
@@ -177,8 +177,12 @@ impl Spectral {
         if !(60..=220).contains(&self.bpm) {
             return Err(err("bpm", "expected 60–220"));
         }
-        let streams=&self.streams;
-        for (role,lane) in ROLES.into_iter().zip([streams.lead, streams.bass, streams.harmony, streams.drums]){
+        let streams = &self.streams;
+        for (role, lane) in
+            ROLES
+                .into_iter()
+                .zip([streams.lead, streams.bass, streams.harmony, streams.drums])
+        {
             if lane.density > 100 {
                 return Err(err(&format!("streams.{role}.density"), "expected 0–100"));
             }
@@ -188,8 +192,10 @@ impl Spectral {
 
     pub(crate) fn compile(&self, path: &str, seed: u32) -> Result<(Tracker, Lineage)> {
         self.validate_map(path)?;
-        if let Some(h)=&self.history { h.verify(self,&format!("{path}.history"),seed)?; }
-        let s=&self.source;
+        if let Some(h) = &self.history {
+            h.verify(self, &format!("{path}.history"), seed)?;
+        }
+        let s = &self.source;
         let degrees = degrees(&s.values, self.mapping);
         let streams = &self.streams;
         let mut seeds = std::collections::BTreeMap::new();
@@ -255,7 +261,9 @@ impl Spectral {
         )));
         if let Some(f) = &self.frozen {
             if f.mapping_sha256 != mapping_sha256 || f.notes != notes {
-                return Err(Error::new("spectral", format!("{path}.frozen"),
+                return Err(Error::new(
+                    "spectral",
+                    format!("{path}.frozen"),
                     "source, settings or notes changed, remove frozen to remap",
                 ));
             }
@@ -271,12 +279,15 @@ impl Spectral {
             degrees,
             data_sha256: digest(&compact(&s.values)),
             source_sha256,
-            edition:self.history.as_ref().map(|_|crate::edition::Edition::new(self,&mapping_sha256,&[],None)),
+            edition: self
+                .history
+                .as_ref()
+                .map(|_| crate::edition::Edition::new(self, &mapping_sha256, &[], None)),
             mapping_sha256,
             notes_sha256: digest(&compact(&notes)),
         };
         let tracker = Tracker {
-            origin:None,
+            origin: None,
             bpm: self.bpm,
             instruments: decode(BANK)?,
             patterns: vec![Pattern {
@@ -313,7 +324,9 @@ impl Lineage {
                     role => role,
                 };
                 // Replace the tracker seed with the lane seed, keeping row and instrument separation.
-                if let Some(seed)=self.seeds.get(role){n.seed ^= *seed;}
+                if let Some(seed) = self.seeds.get(role) {
+                    n.seed ^= *seed;
+                }
             }
         }
     }

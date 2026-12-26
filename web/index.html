@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Cartridge</title>
+<title>Demolab · The Curve Editor</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-008 &nbsp; / &nbsp; The Cartridge</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-005A &nbsp; / &nbsp; The Curve Editor</span></div>
 <div class="viewTabs" id="workshopTabs"><button id="studioTab" aria-pressed="true">Studio</button><button id="gameTab" aria-pressed="false">Cartridge</button></div>
 <div class="buttons" id="studioActions"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
@@ -97,10 +97,22 @@ __CARTRIDGE_PANEL__
     <label>BPM <input type="number" id="specBpm" min="60" max="220"></label>
     <button id="specFreeze">Save frozen</button>
   </div>
+  <div class="specRow" id="curveTools">
+    <div class="row" role="group" aria-label="Curve tool">
+      <button id="pointTool" aria-pressed="true" title="Drag a single point vertically"><svg viewBox="0 0 24 24"><path d="m8 6 4-4 4 4M8 18l4 4 4-4M12 2v6m0 8v6"/><circle cx="12" cy="12" r="3"/></svg>Point</button>
+      <button id="drawTool" aria-pressed="false" title="Draw across consecutive rows"><svg viewBox="0 0 24 24"><path d="M4 15 16 3l5 5L9 20l-6 1zM13 6l5 5"/></svg>Draw</button>
+    </div>
+    <label>Row <input type="number" id="pointRow" min="0" max="63"></label>
+    <label>Value <input type="number" id="pointValue" min="-1000000" max="1000000"></label>
+    <div class="row"><button id="curveUndo">Undo</button><button id="curveRedo">Redo</button></div>
+    <span id="curveCount" class="small"></span>
+    <button id="curveListen">Play original</button>
+    <button id="derive">Edit notes <svg viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+  </div>
   <div class="specCharts">
     <div id="specInput">
       <div class="specRow"><span class="eyebrow" id="seriesName"></span><span class="legend">Scale degree</span></div>
-      <canvas id="mappingPlot" aria-label="Source values and mapped scale degrees"></canvas>
+      <canvas id="mappingPlot" tabindex="0" aria-label="Source curve. Left and right select a row. Up and down change its value. Hold Shift for steps of ten." aria-describedby="curveTip"></canvas>
       <div class="specRow small"><span id="specSample"></span><button id="specEdit">Edit data</button></div>
     </div>
     <div id="specAnalysis">
@@ -109,6 +121,7 @@ __CARTRIDGE_PANEL__
       <div class="specRow small"><span id="specStats"></span><button id="specDownload">Report JSON</button></div>
     </div>
   </div>
+  <div id="curveTip" class="small"></div>
   <div id="specSource" hidden>
     <label>Source ID<input id="seriesId" type="text" maxlength="40"></label>
     <label>Revision<input id="seriesRev" type="text" maxlength="40"></label>
@@ -118,10 +131,19 @@ __CARTRIDGE_PANEL__
   <div id="specBank">
     <div class="specLane eyebrow"><span>Streams</span><span>Scheduled notes</span><span>Seed</span><span>Density %</span></div>
     <div id="specLanes"></div>
-    <details id="specLineage"><summary>Source lineage</summary><dl id="specHashes"></dl></details>
+    <details id="specLineage"><summary>Source lineage</summary><dl id="specHashes"></dl><button id="curveOriginal">Save original</button></details>
   </div>
 </section>
 <section id="tracker" class="strip" hidden aria-label="Demoscene tracker">
+  <div id="scoreOrigin" hidden>
+    <div class="specRow">
+      <div><span class="eyebrow">Derived score</span><strong id="scoreSource"></strong></div>
+      <span class="small" id="scoreCount"></span>
+      <div class="row"><button id="scoreUndo">Undo note</button><button id="scoreRedo">Redo</button></div>
+      <div class="row"><button id="scoreListen">Play original</button><button id="scoreRemap">Edit curve</button><button id="scoreSave">Save score</button></div>
+    </div>
+    <details><summary>Source lineage</summary><dl id="scoreHashes"></dl><button id="scoreOriginal">Save original</button><button id="scoreMapping">Save frozen mapping</button></details>
+  </div>
   <div class="tr-row tr-head">
     <h2><svg class="icon" viewBox="0 0 24 24"><path d="M3 5h7m4 0h7M3 10h4m5 0h5M3 15h10m5 0h3M3 20h3m4 0h11"/></svg>Pattern order</h2>
     <label class="tempo">BPM <input id="trackerBpm" type="number" min="60" max="220"></label>
@@ -257,7 +279,7 @@ __CARTRIDGE_PANEL__
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Cartridge.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Curve-Editor.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
@@ -267,14 +289,15 @@ __CARTRIDGE_PANEL__
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Cartridge</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Curve Editor</h2><button class="flat" data-close>Close</button></div>
 <p>Cartridge loads a verified six-asset bank. Play the Relay Run demo or drive with A, S and D. Switch between 2D and 3D. Save the event log and bank together to replay your take in a game or with the CLI.</p>
 <p>Use Studio take to add the current scene or solo stem. Use take only starts a new bank with that selection. Open bank accepts a DMLB file or a manifest. Reset demo replaces the bank. Save your edits first.</p>
 <p>Airlock plays the same cues indoors and outdoors. Pin A, switch the room preset and compare. Mixer adds neutral bus controls to any other scene. Each strip has a gain fader, balance, duck amount and room send. Filters and compression sit below. Solo keeps the other buses in the sidechain and limiter.</p>
 <p>Drag the three EQ handles to adjust the low, mid and high bands. The two spectra measure the selected stem with its EQ flat and with your edits. Drag the start and end points on the listener map to move a cue. Front is up, right is positive X. Motion uses stereo level, delay and filtering.</p>
 <p>Midnight intercept turns 60 Hz gameplay inputs into four continuous music layers. Select a tick to see where it lands, then edit the intensity or stinger. Insert adds the entered tick. Apply replaces the selected one. A blank intensity holds the preceding value.</p>
 <p>Perform live starts a fresh run. State and stinger pads schedule changes on the chosen grid. Keep take replaces the selected cue’s trace. Save trace exports just the inputs. Save frozen includes the checked decisions. Pin A before performing to retain the original.</p>
-<p>Ion trail maps synthetic reactor readings onto a minor pentatonic scale. Pin A and change the mapping to compare the same data. Select Edit data to paste integer values. Applying a new source records its parent hash. Change a lane seed or set its density to zero to mute it. Save frozen keeps a checked copy of the generated notes.</p>
+<p>In Ion trail, drag a point vertically or use Draw to sketch across rows. Click to seek. Select a row and enter a value for precise changes. Use Undo to reverse a gesture. Play original auditions the first mapping. Save frozen keeps the generated notes with the source history.</p>
+<p>Choose Edit notes or select a coloured note in a stream to open the tracker. Use Set note to change pitch, length and velocity. Save score keeps the edited pattern, the original data and the frozen mapping together. Edit curve returns to the mapping. Save your score before starting a new variation.</p>
 <p>Spectrum measures the current export, including solo selections. At cursor centres a 4,096-frame window where you click on the timeline. The plot shows relative power from the first non-DC bin to 24 kHz. Report JSON includes all bins, the full WAV hash and any source lineage.</p>
 <p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns.</p>
 <p>Play pattern and Pattern WAV isolate one pass at the selected transposition. Play mix follows the entire order, including gaps and crossfades. Use the scene menu for standalone title, stage and boss arrangements.</p>

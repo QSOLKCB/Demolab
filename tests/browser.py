@@ -213,6 +213,99 @@ def main():
         orbit=json.loads(Path("examples/orbit.json").read_bytes())
         report=json.loads(save("specDownload"))
         assert report==native_report(orbit)
+        def revise(op,r,**kwargs):
+            line=json.dumps(dict(op=op,recipe=r,**kwargs),separators=(",",":")).encode()
+            return json.loads(subprocess.check_output([cli,"api"],input=line))["result"]
+        reference=json.loads(save("specFreeze"))
+        baseline=save("export")
+        drag_plot("mappingPlot",.008,.9,.46,.26)
+        gesture=json.loads(save("specFreeze"))
+        edited_sound=gesture["cues"][0]["sound"]
+        data=edited_sound["source"]["values"]
+        assert data[0]>50 and data[1:]==orbit["cues"][0]["sound"]["source"]["values"][1:]
+        assert edited_sound["history"]["edits"]==[dict(points=[dict(row=0,value=data[0])])]
+        assert edited_sound["source"]["parent_sha256"]==report["lineage"][0]["source_sha256"]
+        click("curveUndo")
+        assert save("export")==baseline and page.is_disabled("#curveUndo")
+        click("curveRedo")
+        assert json.loads(save("specFreeze"))==gesture
+        page.fill("#pointRow","4")
+        page.press("#pointRow","Enter")
+        page.fill("#pointValue","-8")
+        page.press("#pointValue","Enter")
+        assert page.input_value("#pointValue")=="-8"
+        page.press("#mappingPlot","ArrowUp")
+        assert page.input_value("#pointValue")=="-7"
+        page.press("#mappingPlot","Control+z")
+        assert page.input_value("#pointValue")=="-8"
+        click("drawTool")
+        drag_plot("mappingPlot",.18,.82,.35,.16)
+        stroke=json.loads(save("specFreeze"))
+        changes=stroke["cues"][0]["sound"]["history"]["edits"]
+        assert len(changes)==3 and len(changes[-1]["points"])>=9
+        mapped=orbit
+        for change in changes:
+            mapped=revise("curve",mapped,curve=change)
+        assert revise("freeze",mapped)==stroke
+        assert native_report(mapped)==json.loads(save("specDownload"))
+        page.locator("#spectral").screenshot(path="spectral.jpg",quality=92)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("#spectral").screenshot(path="mobile.jpg",quality=88)
+        page.set_viewport_size({"width":1440,"height":960})
+        click("pointTool")
+        click("curveListen")
+        expect(page.locator("#curveListen")).to_have_text("Stop original")
+        click("curveListen")
+        shaped=save("export")
+        assert shaped!=baseline
+        page.locator("#specLanes .specLane").nth(1).locator(".hit").first.click()
+        assert page.input_value("#instrument")=="bass" and page.input_value("#pattern")=="series"
+        assert save("export")==shaped
+        page.select_option("#note","53")
+        page.fill("#velocity","46")
+        page.fill("#noteRows","1")
+        click("writeCell")
+        page.locator("#tracker").screenshot(path="derived.jpg",quality=90)
+        score=json.loads(save("scoreSave"))
+        expected=revise("cell",revise("derive",mapped),cell=dict(cue="signal",pattern="series",row=0,
+                        instrument="bass",note=dict(midi=53,length=1,velocity=46)))
+        assert score==expected
+        final_audio=save("export")
+        assert final_audio!=shaped
+        out=Path(tmp)/"studio-score"
+        rendered=json.loads(subprocess.check_output([cli,"render","-","--out",out],input=json.dumps(score).encode()))
+        assert (out/"mix.wav").read_bytes()==final_audio
+        assert json.loads((out/"recipe.json").read_bytes())==score
+        assert rendered["result"]["lineage"]==native_report(score)["lineage"]
+        subprocess.run([cli,"verify",out],capture_output=True,check=True)
+        click("scoreUndo")
+        assert save("export")==shaped
+        click("scoreRedo")
+        assert save("export")==final_audio
+        click("scoreRemap")
+        assert json.loads(save("specFreeze"))==stroke
+        click("curveRedo")
+        assert json.loads(save("scoreSave"))==score
+        page.select_option("#scene","flux")
+        click("edit")
+        page.set_input_files("#file",str(out/"recipe.json"))
+        expect(page.locator("#code")).to_have_value(re.compile("original|origin"))
+        click("apply")
+        assert save("export")==final_audio
+        page.locator("#scoreOrigin summary").click()
+        assert json.loads(save("scoreOriginal"))==reference
+        assert json.loads(save("scoreMapping"))==stroke
+        assert rendered["result"]["lineage"][0]["edition"]["history_sha256"] in page.inner_text("#scoreHashes")
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        page.select_option("#scene","orbit")
+        click("derive")
+        assert save("export")==baseline
+        click("scoreRemap")
+        assert not errors,errors
+        print("PASS draggable points, interpolated stroke, exact values, undo, derived notes, original recovery, history and PCM")
         click("pin")
         page.select_option("#specMap","delta")
         change=json.loads(save("specDownload"))
@@ -224,7 +317,7 @@ def main():
         cursor=json.loads(save("specDownload"))
         at=cursor["spectrum"]["center_frame"]
         assert at>0
-        orbit["cues"][0]["sound"]["mapping"]="delta"
+        orbit=revise("curve",orbit,curve={"mapping":"delta"})
         assert cursor==native_report(orbit,"--at",str(at))
         page.fill("#drums-density","0")
         page.locator("#drums-density").press("Tab")
@@ -457,6 +550,11 @@ def main():
                 with online.expect_download() as offline:
                     online.click("#offline")
                 assert offline.value.path().read_bytes()==Path("dist/index.html").read_bytes()
+                curve=browser.new_page()
+                curve.goto(url+"#curve")
+                expect(curve.locator("#pointTool")).to_be_visible()
+                assert curve.input_value("#scene")=="orbit"
+                curve.close()
                 online.goto(url+"#cartridge")
                 expect(online.locator("#bankCount")).to_have_text("6 / 32")
                 assert online.is_visible("#race") and requests==[url] and not errors

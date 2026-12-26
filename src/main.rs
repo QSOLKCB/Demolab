@@ -377,8 +377,8 @@ fn dispatch() -> Result<u8> {
         | "inspect" | "conduct" | "conductor" | "mix" | "meters" => 1,
         "cartridge" | "api" | "schema" | "describe" | "music" | "voices" | "patches"
         | "mappings" | "mixer" => 0,
-        "derive"|"undo"|"original"|"remap"=>1,
-        "curve"|"diff" | "replay" => 2,
+        "derive" | "undo" | "original" | "remap" => 1,
+        "curve" | "diff" | "replay" => 2,
         "set" => 3,
         "cell" => 5,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
@@ -496,9 +496,18 @@ fn dispatch() -> Result<u8> {
                 .ok_or_else(|| invalid("--preset", "choose neutral, indoor or outdoor"))?;
             Some(json!(mix(&read_recipe(&words[0])?, &preset)?))
         }
-        "curve"|"derive"|"original"|"remap"|"undo"=>{
-            let edit=if op=="curve"{Some(decode(words[1].as_bytes())?)}else{None};
-            Some(json!(revise(&read_recipe(&words[0])?,op,f.remove("--cue").as_deref(),edit.as_ref())?))
+        "curve" | "derive" | "original" | "remap" | "undo" => {
+            let edit = if op == "curve" {
+                Some(decode(words[1].as_bytes())?)
+            } else {
+                None
+            };
+            Some(json!(revise(
+                &read_recipe(&words[0])?,
+                op,
+                f.remove("--cue").as_deref(),
+                edit.as_ref()
+            )?))
         }
         "cell" => {
             let recipe = read_recipe(&words[0])?;

@@ -93,8 +93,8 @@ pub struct Tracker {
     pub instruments: Vec<Synth>,
     pub patterns: Vec<Pattern>,
     pub order: Vec<Section>,
-    #[serde(default,skip_serializing_if="Option::is_none")]
-    pub origin:Option<Box<crate::Origin>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<Box<crate::Origin>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -349,7 +349,7 @@ pub(crate) fn sequence(
     ))
 }
 
-#[derive(Debug,Clone,Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CellEdit {
     pub cue: String,
@@ -358,13 +358,13 @@ pub struct CellEdit {
     pub instrument: String,
     pub note: CellValue,
 }
-#[derive(Debug,Clone,Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum CellValue {
     Note(NoteValue),
     Clear(Clear),
 }
-#[derive(Debug,Clone,Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NoteValue {
     pub midi: u32,
@@ -373,7 +373,7 @@ pub struct NoteValue {
     #[serde(default = "full")]
     pub velocity: u32,
 }
-#[derive(Debug,Clone,Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Clear {
     Off,
@@ -398,8 +398,8 @@ pub fn edit_cell(recipe: &Recipe, edit: &CellEdit) -> Result<Recipe> {
         .find(|p| p.id == edit.pattern)
         .ok_or_else(|| bad("cell.pattern", "unknown pattern"))?;
     pat.write(edit)?;
-    if let Some(origin)=&mut t.origin {
-        if edit.pattern=="series" {
+    if let Some(origin) = &mut t.origin {
+        if edit.pattern == "series" {
             origin.edits.push(edit.clone());
         }
         return crate::edition::finish(result);
@@ -409,42 +409,50 @@ pub fn edit_cell(recipe: &Recipe, edit: &CellEdit) -> Result<Recipe> {
 }
 
 impl Pattern {
-    pub(crate) fn write(&mut self,edit:&CellEdit)->Result<()> {
-    let pat=self;
-    if edit.row >= pat.rows {
-        return Err(bad("cell.row", "row outside pattern"));
-    }
-    let target = pat
-        .notes
-        .iter()
-        .position(|c| c.row == edit.row && c.instrument == edit.instrument);
-    match &edit.note {
-        CellValue::Note(v) => {
-            bounds(v.midi,24,99,"cell.note.midi")?;
-            bounds(v.length,1,pat.rows-edit.row,"cell.note.length")?;
-            bounds(v.velocity,0,100,"cell.note.velocity")?;
-            if pat.notes.iter().any(|n|n.instrument==edit.instrument && n.row!=edit.row && n.row<edit.row+v.length && edit.row<n.row.saturating_add(n.length)) {
-                return Err(bad("cell.row","overlapping notes in one instrument column"));
+    pub(crate) fn write(&mut self, edit: &CellEdit) -> Result<()> {
+        let pat = self;
+        if edit.row >= pat.rows {
+            return Err(bad("cell.row", "row outside pattern"));
+        }
+        let target = pat
+            .notes
+            .iter()
+            .position(|c| c.row == edit.row && c.instrument == edit.instrument);
+        match &edit.note {
+            CellValue::Note(v) => {
+                bounds(v.midi, 24, 99, "cell.note.midi")?;
+                bounds(v.length, 1, pat.rows - edit.row, "cell.note.length")?;
+                bounds(v.velocity, 0, 100, "cell.note.velocity")?;
+                if pat.notes.iter().any(|n| {
+                    n.instrument == edit.instrument
+                        && n.row != edit.row
+                        && n.row < edit.row + v.length
+                        && edit.row < n.row.saturating_add(n.length)
+                }) {
+                    return Err(bad(
+                        "cell.row",
+                        "overlapping notes in one instrument column",
+                    ));
+                }
+                let cell = Cell {
+                    row: edit.row,
+                    instrument: edit.instrument.clone(),
+                    midi: v.midi,
+                    length: v.length,
+                    velocity: v.velocity,
+                };
+                if let Some(i) = target {
+                    pat.notes[i] = cell;
+                } else {
+                    pat.notes.push(cell);
+                }
             }
-            let cell = Cell {
-                row: edit.row,
-                instrument: edit.instrument.clone(),
-                midi: v.midi,
-                length: v.length,
-                velocity: v.velocity,
-            };
-            if let Some(i) = target {
-                pat.notes[i] = cell;
-            } else {
-                pat.notes.push(cell);
+            CellValue::Clear(_) => {
+                let i = target.ok_or_else(|| bad("cell.row", "no note starts at this row"))?;
+                pat.notes.remove(i);
             }
         }
-        CellValue::Clear(_) => {
-            let i = target.ok_or_else(|| bad("cell.row", "no note starts at this row"))?;
-            pat.notes.remove(i);
-        }
-    }
-    Ok(())
+        Ok(())
     }
 }
 

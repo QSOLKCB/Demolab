@@ -326,8 +326,8 @@ button:disabled{cursor:default}
 .specSteps span.hit{background:var(--lane);opacity:.86}
 .specSteps:after{content:"";background:white;position:absolute;left:var(--cursor,-5%);width:1px;top:-1px;bottom:-1px;pointer-events:none}
 .specSteps{overflow:hidden}
-#specLineage dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin-bottom:0}
-#specLineage dd{margin:0;font:12px var(--mono);overflow-wrap:anywhere;color:#e0e2e4}
+#specLineage dl,#scoreHashes{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin-bottom:0}
+#specLineage dd,#scoreHashes dd{margin:0;font:12px var(--mono);overflow-wrap:anywhere;color:#e0e2e4}
 @media(max-width:960px){
   #specTools{gap:10px}
   .specCharts{gap:14px}
@@ -572,3 +572,42 @@ button:disabled{cursor:default}
   .cartBottom{font-size:11px}
 }
 #logLanes.playing .eventTrack::after{content:"";position:absolute;top:0;bottom:0;width:2px;left:var(--head);background:white}
+
+/* Spectral curve tools & generated score */
+#mappingPlot{touch-action:none;user-select:none}
+#curveTools{justify-content:start;gap:12px;padding:5px 0 10px}
+#curveTools .row,#scoreOrigin .row{gap:5px;flex-wrap:wrap}
+#curveTools input{width:106px}
+#curveTools #pointRow{width:64px}
+#curveTools .small,#curveTip,#scoreCount{color:var(--soft);line-height:1.5}
+#curveTools button[aria-pressed=true],#tracker #scoreRemap{background:#17312d;color:var(--b);border-color:#38685c}
+#curveListen,#scoreCount{margin-left:auto}
+#curveTools :disabled,#scoreOrigin :disabled{cursor:default}
+#derive,#tracker #scoreSave{color:#20182b;background:#c9b6ff;border-color:#c9b6ff}
+#derive:hover,#tracker #scoreSave:hover{background:#ded0ff}
+#curveTip{margin-top:4px}
+.specSteps span.hit{cursor:pointer}
+.specSteps span.hit:hover{opacity:1;background:white}
+#scoreOrigin{padding:0 0 14px;margin-bottom:16px;border-bottom:1px solid var(--edge)}
+#scoreSource{display:block;margin-top:5px;overflow-wrap:anywhere;font-weight:500}
+#scoreOrigin details button,#specLineage button{margin-top:12px}
+@media(max-width:820px){
+  #curveTools,#scoreOrigin .specRow{gap:8px}
+  #curveTools label{gap:5px}
+  #curveTools button,#scoreOrigin button{padding:0 8px;font-size:12px;gap:4px}
+  #curveListen,#scoreCount{margin-left:0}
+  #curveCount{margin-right:auto}
+  #scoreHashes,#specLineage dl{grid-template-columns:minmax(0,1fr);gap:4px}
+  #scoreHashes dd,#specLineage dd{margin-bottom:6px}
+}
+@media(max-width:490px){
+  #curveTools .row:first-child{order:0}
+  #curveTools .row{order:1}
+  #curveTools label{order:2}
+  #curveTools #pointRow{width:52px}
+  #curveTools #pointValue{width:98px}
+  #curveTools>button,#curveCount{order:3}
+  #curveCount{width:100%}
+  #scoreOrigin .row button{flex:1}
+  #scoreOrigin .row{width:100%}
+}

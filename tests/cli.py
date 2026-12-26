@@ -156,6 +156,28 @@ with tempfile.TemporaryDirectory() as tmp:
     assert call("spectral","orbit","--values","[]",code=2)["error"]["path"].endswith("values")
     print("PASS spectral reference WAVs, inspection, frozen plans, receipts and CLI/API validation")
 
+    orbit=Path("examples/orbit.json")
+    gesture={"points":[{"row":0,"value":87},{"row":1,"value":61}]}
+    def raw(r):
+        return json.dumps(r,separators=(",",":")).encode()
+    revised=call("curve",orbit,json.dumps(gesture),"--cue","signal")
+    mapped=call("derive","-",data=raw(revised))
+    assert call("remap","-",data=raw(mapped))==call("freeze","-",data=raw(revised))
+    assert call("undo","-",data=raw(revised))==call("new","orbit")
+    changed=call("cell","-","series","0","bass","50","--length","2","--velocity","62",data=raw(mapped))
+    assert call("undo","-",data=raw(changed))==mapped
+    assert call("original","-",data=raw(changed))==call("freeze",orbit)
+    take=root/"derived"
+    result=call("render","-","--out",take,data=raw(changed))["result"]
+    checked=call("check",take/"recipe.json")["result"]
+    assert json.loads((take/"recipe.json").read_bytes())==changed
+    assert checked["lineage"]==result["lineage"]==json.loads((take/"receipt.json").read_bytes())["lineage"]
+    assert checked["lineage"][0]["edition"]["note_edits"]==1
+    call("verify",take)
+    assert not call("curve",orbit,'{"points":[{"row":64,"value":5}]}',code=2)["ok"]
+    print("PASS curve, derive, note edits, recovered frozen mapping and checked history")
+
+
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     trace=Path("examples/chase-trace.json").read_bytes()

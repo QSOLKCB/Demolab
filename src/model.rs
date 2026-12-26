@@ -296,14 +296,14 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                     t,
                     &format!("{p}.sound"),
                     c.at,
-                    if t.origin.is_some(){0}else{seed},
+                    if t.origin.is_some() { 0 } else { seed },
                     &mut events,
                     &mut notes_left,
                 )?;
-                if let Some(origin)=&t.origin {
-                    let info=origin.verify(t,&c.id,&format!("{p}.sound.origin"),seed)?;
+                if let Some(origin) = &t.origin {
+                    let info = origin.verify(t, &c.id, &format!("{p}.sound.origin"), seed)?;
                     info.apply_seeds(&mut events);
-                    spectral=Some(info);
+                    spectral = Some(info);
                 }
                 tracker = Some(timeline);
                 ("music", len)
