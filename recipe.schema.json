@@ -793,9 +793,170 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "source",
+                  "mapping",
+                  "bpm",
+                  "root"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "spectral"
+                  },
+                  "source": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "id",
+                      "revision",
+                      "values"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                      },
+                      "revision": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                      },
+                      "values": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": -1000000,
+                          "maximum": 1000000
+                        },
+                        "minItems": 1,
+                        "maxItems": 64
+                      },
+                      "parent_sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    }
+                  },
+                  "mapping": {
+                    "enum": [
+                      "linear",
+                      "quadratic",
+                      "delta",
+                      "rank"
+                    ]
+                  },
+                  "bpm": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 220
+                  },
+                  "root": {
+                    "type": "integer",
+                    "minimum": 36,
+                    "maximum": 60
+                  },
+                  "streams": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [],
+                    "properties": {
+                      "lead": {
+                        "$ref": "#/$defs/spectralLane"
+                      },
+                      "bass": {
+                        "$ref": "#/$defs/spectralLane"
+                      },
+                      "harmony": {
+                        "$ref": "#/$defs/spectralLane"
+                      },
+                      "drums": {
+                        "$ref": "#/$defs/spectralLane"
+                      }
+                    }
+                  },
+                  "frozen": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "mapping_sha256",
+                      "notes"
+                    ],
+                    "properties": {
+                      "mapping_sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "notes": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "row",
+                            "instrument",
+                            "midi"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 63
+                            },
+                            "instrument": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                            },
+                            "midi": {
+                              "type": "integer",
+                              "minimum": 24,
+                              "maximum": 99
+                            },
+                            "length": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 64,
+                              "default": 1
+                            },
+                            "velocity": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100,
+                              "default": 100
+                            }
+                          }
+                        },
+                        "minItems": 0,
+                        "maxItems": 256
+                      }
+                    }
+                  }
+                }
               }
             ]
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "spectralLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "density": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       }
     }

@@ -46,7 +46,7 @@ pub struct Synth {
     pub fixed_pitch: bool,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Cell {
     pub row: u32,
@@ -120,10 +120,10 @@ pub(crate) struct TrackerNote {
     span: usize,
     row: u32,
     lane: usize,
-    instrument: String,
+    pub(crate) instrument: String,
     midi: u32,
     velocity: u32,
-    seed: u32,
+    pub(crate) seed: u32,
 }
 
 fn bad(path: &str, msg: &str) -> Error {

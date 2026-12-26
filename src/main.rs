@@ -10,8 +10,12 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-004    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-005    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
+  demolab mappings                           Discover spectral maps, lanes and limits
+  demolab spectral orbit|flux [--mapping linear|quadratic|delta|rank] [--values JSON_ARRAY]
+    [--source ID] [--revision ID] [--seed U32] [--root MIDI] [--bpm N] [--out NEW_DIR] [--stems]
+  demolab inspect FILE [--select mix|speech|sfx|music] [--at FRAME]
   demolab tracker suite|title|stage|boss [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
   demolab cell FILE PATTERN ROW INSTRUMENT MIDI|off [--cue ID] [--length ROWS] [--velocity PCT]
   demolab patches                           Discover foundry presets and sources
@@ -19,7 +23,7 @@ const HELP: &str = r#"Demolab • DML-004    48 kHz stereo PCM16
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -79,6 +83,23 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
+    if op=="spectral"{
+        if !matches!(words[0].as_str(),"orbit"|"flux"){return Err(invalid("preset","choose orbit or flux"))}
+        let mut recipe=example(&words[0])?;
+        let Sound::Spectral(s)=&mut recipe.cues[0].sound else{unreachable!()};
+        if let Some(m)=f.remove("--mapping"){s.mapping=decode(&compact(&m))?;}
+        if let Some(v)=f.remove("--values"){
+            s.source.values=decode(v.as_bytes())?;
+            s.source.id="custom".into();
+            s.source.revision="1".into();
+        }
+        if let Some(id)=f.remove("--source"){s.source.id=id;}
+        if let Some(rev)=f.remove("--revision"){s.source.revision=rev;}
+        s.bpm=take_num(f,"--bpm",s.bpm)?;
+        s.root=take_num(f,"--root",s.root)?;
+        recipe.seed=take_num(f,"--seed",recipe.seed)?;
+        return Ok(recipe)
+    }
     if op == "tracker" {
         let mut recipe = example(&words[0])?;
         let Sound::Tracker(t) = &mut recipe.cues[0].sound else {
@@ -297,8 +318,8 @@ fn dispatch() -> Result<u8> {
     }
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" | "noise" | "variants" | "tracker" => 1,
-        "api" | "schema" | "describe" | "music" | "voices" | "patches" => 0,
+        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" => 1,
+        "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" => 0,
         "diff" => 2,
         "set" => 3,
         "cell" => 5,
@@ -318,7 +339,7 @@ fn dispatch() -> Result<u8> {
             op,
             "api"
                 | "render"
-                | "tracker"
+                | "tracker" | "spectral"
                 | "noise"
                 | "variants"
                 | "music"
@@ -361,7 +382,8 @@ fn dispatch() -> Result<u8> {
         }
         return Ok(if failed_any { 3 } else { 0 });
     }
-    if matches!(op, "diff" | "render") {
+    if op=="inspect" && f.contains_key("--at"){q.at=Some(take_num(&mut f,"--at",0)?);}
+    if matches!(op, "diff" | "render" | "inspect") {
         q.select = f.remove("--select")
     }
     let raw = match op {
@@ -413,7 +435,7 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
+        "spectral" | "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {
@@ -424,7 +446,7 @@ fn dispatch() -> Result<u8> {
                 None
             }
         }
-        "describe" | "voices" | "patches" => None,
+        "describe" | "voices" | "patches" | "mappings" => None,
         _ => {
             if op == "render" && out.is_none() {
                 return Err(invalid("--out", "provide a new output directory"));

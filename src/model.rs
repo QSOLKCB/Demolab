@@ -81,6 +81,7 @@ pub enum Patch {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Sound {
+    Spectral(crate::Spectral),
     Tracker(crate::Tracker),
     Voice(crate::Voice),
     Noise(crate::Noise),
@@ -137,6 +138,8 @@ pub(crate) struct Track {
     pub seed: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tracker: Option<crate::tracker::Timeline>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spectral: Option<crate::spectral::Lineage>,
     pub events: Vec<Event>,
 }
 #[derive(Debug, Serialize)]
@@ -233,7 +236,17 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let seed = c.seed ^ r.seed.rotate_left(13);
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
         let mut tracker = None;
+        let mut spectral = None;
         let (bus, len) = match &c.sound {
+            Sound::Spectral(sound) => {
+                let path=format!("{p}.sound");
+                let (t,info)=sound.compile(&path,seed)?;
+                let (len,timeline)=crate::tracker::sequence(&t,&path,c.at,0,&mut events,&mut notes_left)?;
+                info.apply_seeds(&mut events);
+                tracker=Some(timeline);
+                spectral=Some(info);
+                ("music",len)
+            }
             Sound::Tracker(t) => {
                 let (len, timeline) = crate::tracker::sequence(
                     t,
@@ -353,6 +366,7 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             pan: c.pan,
             seed,
             tracker,
+            spectral,
             events,
         });
     }
@@ -361,7 +375,7 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     if r.cues.iter().any(|c| {
         matches!(
             c.sound,
-            Sound::Voice(_) | Sound::Noise(_) | Sound::Tracker(_)
+            Sound::Voice(_) | Sound::Noise(_) | Sound::Tracker(_) | Sound::Spectral(_)
         )
     }) && crate::compact(r).len() > MAX_INPUT - 256
     {
