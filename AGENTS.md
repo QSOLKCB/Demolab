@@ -25,6 +25,14 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Mix a scene
+
+1. Run `demolab mixer` for neutral defaults. Use `demolab mix scene.json --preset indoor > hall.json` or attach a sparse `mixer` object. Applying a preset replaces desk settings. Preserve the source recipe.
+2. Set `/cues/0/bus` to route a cue or `/cues/0/spatial` to place it in centimetres. Compare `meters`, `inspect` and `diff` for the same bus. The key is post-mute. Check `keyed_frames` before increasing duck depth.
+3. Export with `--stems` and verify the directory. Use the same recipe for every stem so the detector and limiter see the same inputs. Leave space for `tail_ms` inside explicit frame counts.
+
+See the [mixing guide](docs/MIXER.md) for units, defaults, room settings and spatial limits.
+
 ## Score gameplay
 
 1. Read `result.conductor` from `demolab describe`. Start from `demolab conductor chase` or pipe an ordered array of 60 Hz inputs into `demolab conductor patrol --trace -`. Each tick can set intensity, request a stinger or do both.

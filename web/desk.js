@@ -24,6 +24,11 @@ function decodePcm(wav) {
   }
 function render(recipe, solo='mix') {
   const normalized = invoke({op:'check',recipe}).recipe;
+  if(normalized.mixer||normalized.cues.some(c=>c.spatial||c.bus)){
+    const result=invoke({op:'render',recipe:normalized,select:solo,monitor:true});
+    const signal=lanes.map(bus=>Int16Array.from(result.meters[bus].envelope.flat()));
+    return {...result, pcm:decodePcm(result.wav),recipe:normalized,solo,signal};
+  }
   const read = select => invoke({op:'render',recipe:normalized,select});
   // A score-only mix equals its music stem. Avoid rendering the arrangement twice.
   const onlyScore=normalized.cues.every(c=>['tracker','spectral','conductor'].includes(c.sound.kind));
@@ -235,6 +240,7 @@ function drawControls() {
     remove.onclick=()=>change(r=>r.cues=r.cues.filter(c=>c.id!==cue.id));
     more.append(remove);
   });
+  drawMixer();
   if(focus)$(focus)?.focus({preventScroll:true});
 }
 function commit(b) {
@@ -244,7 +250,7 @@ function commit(b) {
   $('custom').textContent=entry?'Custom':b.recipe.name+' · Edited';
   $('scene').value=entry?entry[0]:'custom';
   for(const [i,k] of lanes.entries()){
-    $('track'+i).hidden=b.solo!==k&&((i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice'))||(i!==1&&b.recipe.cues.every(c=>c.sound.kind==='noise'))||(i!==2&&b.recipe.cues.every(c=>['tracker','spectral','conductor'].includes(c.sound.kind))));
+    $('track'+i).hidden=!b.meters&&b.solo!==k&&((i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice'))||(i!==1&&b.recipe.cues.every(c=>c.sound.kind==='noise'))||(i!==2&&b.recipe.cues.every(c=>['tracker','spectral','conductor'].includes(c.sound.kind))));
     $('solo'+i).setAttribute('aria-pressed',k===b.solo);
     $('track'+i).classList.toggle('dim',b.solo!=='mix'&&b.solo!==k);
   }
@@ -344,7 +350,7 @@ function bind() {
     };
   }
   $('scene').onchange=()=>{
-    activeCue=null;resetTracker();resetSpectrum();resetRun();
+    emitterId=null;activeCue=null;resetTracker();resetSpectrum();resetRun();
     for(const lane of lanes)delete chosen[lane];
     commit(render(presets.get($('scene').value)));
   };
@@ -416,7 +422,8 @@ try {
   setupFoundry();
   setupTracker();
   bind();
-  commit(render(presets.get('chase')));
+  setupMixer();
+  commit(render(presets.get('indoor')));
   document.querySelector('main').inert=false;
 }catch(err){
   setHint('Startup failed. '+err.message,true);

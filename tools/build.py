@@ -24,6 +24,7 @@ def bundle(wasm):
         "__TRACKER__": (WEB / "tracker.js").read_text(encoding="utf-8"),
         "__FOUNDRY__": (WEB / "foundry.js").read_text(encoding="utf-8"),
         "__FACTORY__": (WEB / "factory.js").read_text(encoding="utf-8"),
+        "__MIXER__": (WEB / "mixer.js").read_text(encoding="utf-8"),
         "__DESK__": (WEB / "desk.js").read_text(encoding="utf-8"),
         "__NOTICE__": html.escape((ROOT / "NOTICE").read_text(encoding="utf-8") +
                                   (ROOT / "LICENSE").read_text(encoding="utf-8")),

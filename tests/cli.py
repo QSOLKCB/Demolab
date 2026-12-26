@@ -185,3 +185,28 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not call("conductor","chase","--trace","-",data=b'[{"tick":0}]',code=2)["ok"]
     assert not call("conductor","chase","--fade-rows","10",code=2)["ok"]
     print("PASS 60 Hz gameplay trace, beat collisions, stingers, conductor receipts and frozen schedules")
+
+    assert call("mixer")["result"]==call("describe")["result"]["mixer"]
+    for scene,sha in [
+        ("indoor","3070059fcde57f2794a846aacd6956348bd5d3139aeca5c664154d1c4051ab5e"),
+        ("outdoor","6e792796926074268ad25f4b8dd728079f2843d5d3859f184061a98d277a2aa3")
+    ]:
+        take=call("mix","examples/airlock.json","--preset",scene)
+        preset=call("new",scene)
+        assert take==dict(preset,name="Airlock")
+        inputs=json.dumps(take).encode()
+        out=root/scene
+        stats=call("meters","-",data=inputs)["result"]
+        assert stats["wav_sha256"]==sha and stats["frames"]==273600 and stats["clipped"]==0
+        assert stats["meters"]["music"]["duck_pct"]==68 and stats["meters"]["keyed_frames"]>0
+        assert stats["meters"]["speech"]["compression_pct"]>0
+        result=call("render","-","--stems","--out",out,data=inputs)["result"]
+        assert result["meters"]==stats["meters"]
+        assert call("verify",out)["result"]["receipt"]["mixer_sha256"]==stats["mixer_sha256"]
+        assert hashlib.sha256((out/"mix.wav").read_bytes()).hexdigest()==sha
+        assert batch(json.dumps(dict(op="meters",recipe=take)).encode(),root)[0]["result"]==stats
+    assert call("set",before,"/cues/0/bus",'"sfx"')["cues"][0]["bus"]=="sfx"
+    assert call("set",before,"/cues/0/spatial",'{"x_cm":25}')["cues"][0]["spatial"]["x_cm"]==25
+    assert not call("mix",before,"--preset","cathedral",code=2)["ok"]
+    assert not call("set",before,"/mixer",'{"music":{"compressor":{"ratio":21}}}',code=2)["ok"]
+    print("PASS Airlock profiles, preset edits, metering, reference SHA-256 and wet stem receipts")

@@ -17,7 +17,10 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for indoor, outdoor, chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| mixer | None | Default desk, bus names, presets, order and units |
+| mix | recipe, preset | Normalized recipe with a replacement neutral, indoor or outdoor desk |
+| meters | recipe | Full mix hash, levels, clip counts and gain reduction without writing WAVs |
 | conduct | recipe | One sample-timed schedule per conductor cue, including the target frame of every trace input and the winning ticks |
 | mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
 | inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
@@ -29,7 +32,7 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | check | recipe | Normalized recipe, frames, event count and hashes |
 | edit | recipe, changes | Validated recipe with all requested replacements |
 | plan | recipe | Timing, identities and the resolved event plan |
-| render | recipe, optional select | WAV hash, frame count, peak, clipping, silence and any export metadata |
+| render | recipe, optional select and monitor | WAV hash, frame count, peak, clipping, silence and any export metadata |
 | diff | recipe, other, optional select | PCM identity and first differing frame and channel, or nulls if equal |
 
 Responses use `{"api":"demolab.api.v1","id":"sample","ok":true,"result":...}` on success. An error has a stable category, a location and a diagnostic. For the last request above the response is
@@ -44,7 +47,7 @@ CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, 
 
 ## Recipe rules
 
-Use the [machine-readable schema](../recipe.schema.json) for structure and `check` for cross-field constraints. The compiler accepts one to 32 cues. Cue IDs must be unique. An optional explicit frame count adds trailing silence or rejects cues that overrun it. Otherwise the last cue determines the length. Maximum duration is 1,440,000 frames (30 s). The sum of all event lengths, including concurrent notes, cannot exceed 8,640,000 frames.
+Use the [machine-readable schema](../recipe.schema.json) for structure and `check` for cross-field constraints. The compiler accepts one to 32 cues. Cue IDs must be unique. An optional explicit frame count sets the full render length and must accommodate the last cue and requested mixer tail. Otherwise the last cue end plus the tail determines the length. Maximum duration is 1,440,000 frames (30 s). The sum of all event lengths, including concurrent notes, cannot exceed 8,640,000 frames.
 
 | Field | Meaning |
 | --- | --- |
@@ -54,9 +57,14 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
+| mixer | Optional [mixing desk](MIXER.md) with speech, sfx, music, sidechain, room, tail_ms and ceiling |
+| cues[].bus | Optional destination override, one of speech, sfx or music |
+| cues[].spatial | Optional listener-relative starting point, destination and occlusion |
 | cues[].sound | Exactly one conductor, spectral, tracker, noise, voice, speech, sfx or music definition |
 
-Normalized recipes containing conductor, spectral, tracker, noise or voice cues must fit within 65,280 bytes.
+Normalized recipes containing a mixer, routing, spatial settings, conductor, spectral, tracker, noise or voice cues must fit within 65,280 bytes.
+
+These bus assignments are defaults. A cue may override its destination.
 
 **Conductor** uses the music bus. Supply `style`, `bpm`, `root`, `bars` and an ordered `trace` of 60 Hz game inputs. Customize `grid`, `fade_rows` and `states` as needed. `describe` exposes defaults under `result.conductor`. The `conduct` operation resolves the timeline without generating PCM. Reports and receipts include `runs` with trace and schedule SHA-256 values. See the [Conductor contract](CONDUCTOR.md) for performance recording, state arbitration and JSON Lines examples.
 
@@ -76,6 +84,10 @@ Normalized recipes containing conductor, spectral, tracker, noise or voice cues 
 
 Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Every event uses an absolute start frame and a duration in frames. The plan sorts tracks by start frame then ID. Events are ordered within each track. Changing cue order leaves the plan and PCM unchanged. Adding another cue cannot consume the first cue's random stream.
 
+## Bus processing
+
+`render` and `inspect` include `result.meters` on recipes with a mixer or spatial cues. Use `meters` for any recipe. A mixer adds `mixer_sha256` to reports and receipts. Supplying `"monitor":true` to `render` also returns each bus’s `envelope`, up to 1,024 pairs of signed stereo minima and maxima. Frame *t* goes to bin `floor(t × bins / frames)`. This display option leaves the PCM and receipt unchanged. See [Mixing Desk](MIXER.md) for solo, limiter, EQ and time semantics.
+
 ## Inspecting audio
 
 `demolab inspect FILE [--select mix|music|speech|sfx] [--at FRAME]` and `op: "inspect"` measure the rendered audio for any recipe. Omit `at` for the mean power across overlapping windows or supply an absolute frame inside the file. The result adds `spectrum` to the render metadata. `spectrum.power_q20[k]` represents bin *k* at `k × 48000 / 4096` Hz. Peak and centroid frequencies use millihertz. An all-zero spectrum has no peaks and a null centroid. See [measurement details](SPECTRAL.md#spectral-inspection).
@@ -91,7 +103,7 @@ Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Ev
 }
 ```
 
-The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers must reference existing fields. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with three optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus` and `/cues/N/spatial`. Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
 
 ## Files and verification
 

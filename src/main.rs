@@ -10,8 +10,11 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-006    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-007    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
+  demolab mixer                              Discover buses, presets and defaults
+  demolab mix FILE --preset neutral|indoor|outdoor
+  demolab meters FILE                        Measure bus levels and gain reduction
   demolab conductor chase|patrol [--trace FILE|-] [--grid half_beat|beat|bar]
     [--bpm N] [--bars N] [--root MIDI] [--style NAME] [--fade-rows N] [--seed U32] [--out NEW_DIR] [--stems]
   demolab conduct FILE                       Resolve 60 Hz inputs into a transition schedule
@@ -26,7 +29,7 @@ const HELP: &str = r#"Demolab • DML-006    48 kHz stereo PCM16
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new chase|patrol|orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new indoor|outdoor|chase|patrol|orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -241,9 +244,12 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
         format: FORMAT.into(),
         name: op.into(),
         frames: None,
+        mixer: None,
         seed,
         cues: vec![Cue {
             id: op.into(),
+            bus: None,
+            spatial: None,
             at: 0,
             gain: 80,
             pan: 0,
@@ -359,8 +365,8 @@ fn dispatch() -> Result<u8> {
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
         | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" | "conduct"
-        | "conductor" => 1,
-        "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" => 0,
+        | "conductor" | "mix" | "meters" => 1,
+        "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" | "mixer" => 0,
         "diff" => 2,
         "set" => 3,
         "cell" => 5,
@@ -433,6 +439,12 @@ fn dispatch() -> Result<u8> {
     }
     let raw = match op {
         "schema" => Some(schema()),
+        "mix" => {
+            let preset = f
+                .remove("--preset")
+                .ok_or_else(|| invalid("--preset", "choose neutral, indoor or outdoor"))?;
+            Some(json!(mix(&read_recipe(&words[0])?, &preset)?))
+        }
         "cell" => {
             let recipe = read_recipe(&words[0])?;
             let cue = if let Some(id) = f.remove("--cue") {
@@ -492,7 +504,7 @@ fn dispatch() -> Result<u8> {
                 None
             }
         }
-        "describe" | "voices" | "patches" | "mappings" => None,
+        "describe" | "voices" | "patches" | "mappings" | "mixer" => None,
         _ => {
             if op == "render" && out.is_none() {
                 return Err(invalid("--out", "provide a new output directory"));

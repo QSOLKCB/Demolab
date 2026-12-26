@@ -200,15 +200,40 @@ fn event_into(
         out[i + 1] += x * (100 + p.min(0)) / 100;
     }
 }
+pub(crate) fn synth_track(track: &crate::model::Track, bus: &mut [i32]) {
+    for e in &track.events {
+        // A lane mute or scheduling another cue cannot reseed existing hits.
+        let salt = match e.source {
+            Source::Note { instrument, .. } => instrument as u32 + 1,
+            Source::Stinger { instrument, .. } => instrument as u32 + 101,
+            _ => 0,
+        };
+        let seed = track.seed ^ (e.at - track.at).wrapping_mul(0x9e3779b9) ^ salt;
+        event_into(e, seed, track.gain, track.pan, bus, track);
+    }
+}
 /// A stem retains its timing and headroom. Clipped stem samples are counted
 /// even when cancellation would hide them in the master.
 pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
+    Ok(render_with_meters(plan, select, false, false)?.0)
+}
+pub(crate) fn render_with_meters(
+    plan: &Plan,
+    select: &str,
+    meters: bool,
+    monitor: bool,
+) -> Result<(Audio, Option<serde_json::Value>)> {
     if select != "mix" && !BUSES.contains(&select) {
         return Err(Error::new(
             "select",
             "select",
             "expected mix, speech, sfx or music",
         ));
+    }
+    if meters || monitor || plan.mixer.is_some() || plan.tracks.iter().any(|t| t.spatial.is_some())
+    {
+        let (audio, info) = crate::mixer::process(plan, select, monitor);
+        return Ok((audio, Some(info)));
     }
     let n = plan.frames as usize * 2;
     let mut master = vec![0i32; n];
@@ -220,16 +245,7 @@ pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
         }
         bus.fill(0);
         for track in plan.tracks.iter().filter(|t| t.bus == label) {
-            for e in &track.events {
-                // A lane mute or scheduling another cue cannot reseed existing hits.
-                let salt = match e.source {
-                    Source::Note { instrument, .. } => instrument as u32 + 1,
-                    Source::Stinger { instrument, .. } => instrument as u32 + 101,
-                    _ => 0,
-                };
-                let seed = track.seed ^ (e.at - track.at).wrapping_mul(0x9e3779b9) ^ salt;
-                event_into(e, seed, track.gain, track.pan, &mut bus, track);
-            }
+            synth_track(track, &mut bus);
         }
         for (x, y) in master.iter_mut().zip(bus.iter()) {
             let stem = (*y).clamp(-32768, 32767);
@@ -251,11 +267,14 @@ pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
             y as i16
         })
         .collect();
-    Ok(Audio {
-        samples,
-        peak,
-        clipped,
-    })
+    Ok((
+        Audio {
+            samples,
+            peak,
+            clipped,
+        },
+        None,
+    ))
 }
 impl Audio {
     pub fn wav(&self) -> Vec<u8> {

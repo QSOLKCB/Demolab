@@ -15,6 +15,8 @@ pub struct Recipe {
     pub seed: u32,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frames: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mixer: Option<crate::Mixer>,
     pub cues: Vec<Cue>,
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -29,6 +31,10 @@ pub struct Cue {
     pub gain: u32,
     #[serde(default)]
     pub pan: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bus: Option<crate::Bus>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spatial: Option<crate::Spatial>,
     pub sound: Sound,
 }
 fn gain() -> u32 {
@@ -118,6 +124,8 @@ pub enum Sound {
 #[derive(Debug, Serialize)]
 pub struct Plan {
     pub(crate) frames: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) mixer: Option<crate::Mixer>,
     pub(crate) tracks: Vec<Track>,
 }
 impl Plan {
@@ -132,6 +140,8 @@ impl Plan {
 pub(crate) struct Track {
     pub id: String,
     pub bus: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub spatial: Option<crate::Spatial>,
     pub at: u32,
     pub frames: u32,
     pub gain: u32,
@@ -226,6 +236,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     if let Some(n) = r.frames {
         range(n, 1, MAX_FRAMES, "frames")?;
     }
+    if let Some(m) = r.mixer {
+        m.validate()?;
+    }
     let mut ids = BTreeSet::new();
     let mut frames = 0;
     let mut work = 0u64;
@@ -248,6 +261,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                 format!("{p}.pan"),
                 "expected -100..=100",
             ));
+        }
+        if let Some(s) = c.spatial {
+            s.validate(&p)?;
         }
         let mut events = Vec::new();
         let seed = c.seed ^ r.seed.rotate_left(13);
@@ -387,7 +403,8 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         frames = frames.max(end);
         tracks.push(Track {
             id: c.id.clone(),
-            bus,
+            bus: c.bus.map_or(bus, crate::Bus::name),
+            spatial: c.spatial,
             at: c.at,
             frames: len,
             gain: c.gain,
@@ -401,16 +418,20 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     }
     // Normalization can expand defaults on short user-supplied segments.
     // Leave room for the JSON Lines envelope when replaying the export.
-    if r.cues.iter().any(|c| {
-        matches!(
-            c.sound,
-            Sound::Voice(_)
-                | Sound::Noise(_)
-                | Sound::Tracker(_)
-                | Sound::Spectral(_)
-                | Sound::Conductor(_)
-        )
-    }) && crate::compact(r).len() > MAX_INPUT - 256
+    if (r.mixer.is_some()
+        || r.cues.iter().any(|c| {
+            c.spatial.is_some()
+                || c.bus.is_some()
+                || matches!(
+                    c.sound,
+                    Sound::Voice(_)
+                        | Sound::Noise(_)
+                        | Sound::Tracker(_)
+                        | Sound::Spectral(_)
+                        | Sound::Conductor(_)
+                )
+        }))
+        && crate::compact(r).len() > MAX_INPUT - 256
     {
         return Err(Error::new(
             "budget",
@@ -418,9 +439,18 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             "normalized recipe too large, split the sound bank",
         ));
     }
+    frames += r.mixer.map_or(0, |m| m.tail_ms * 48);
+    if frames > r.frames.unwrap_or(MAX_FRAMES) {
+        return Err(Error::new(
+            "overrun",
+            "mixer.tail_ms",
+            "cue end plus tail exceeds frame budget",
+        ));
+    }
     tracks.sort_by(|a, b| a.at.cmp(&b.at).then(a.id.cmp(&b.id)));
     Ok(Plan {
         frames: r.frames.unwrap_or(frames),
+        mixer: r.mixer,
         tracks,
     })
 }

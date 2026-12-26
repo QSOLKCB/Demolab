@@ -1,0 +1,14 @@
+{
+  "format": "demolab.v1",
+  "name": "Airlock",
+  "seed": 1983,
+  "cues": [
+    {"id":"flyby","at":8000,"gain":78,"spatial":{"x_cm":-300,"z_cm":95,"to":[300,95]},"sound":{"kind":"sfx","patch":"siren","duration_ms":1800,"tone":125}},
+    {"id":"score","gain":55,"sound":{"kind":"music","style":"industrial","bpm":144,"bars":3,"root":38}},
+    {"id":"radio","at":28000,"gain":92,"sound":{"kind":"voice","character":"pilot","text":"Relay online!","radio":15}},
+    {"id":"shot","at":96000,"gain":65,"spatial":{"x_cm":-110,"z_cm":80},"sound":{"kind":"noise","patch":"blaster"}},
+    {"id":"impact","at":116000,"gain":82,"spatial":{"x_cm":115,"z_cm":-55,"occlusion":22},"sound":{"kind":"noise","patch":"impact"}},
+    {"id":"clear","at":141600,"gain":94,"sound":{"kind":"voice","character":"scout","text":"Access granted."}},
+    {"id":"gate","at":212000,"gain":66,"spatial":{"x_cm":35,"z_cm":110},"sound":{"kind":"sfx","patch":"pickup","duration_ms":500}}
+  ]
+}
