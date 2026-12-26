@@ -63,6 +63,15 @@ for(const [grid,bpm] of [['half_beat',137],['beat',150],['bar',143]]){
   queries.push({op:'plan',recipe},{op:'conduct',recipe},{op:'freeze',recipe},
     {op:'render',recipe:frozen,id:'run-'+grid},{op:'render',recipe,select:'music',id:'music-'+grid});
 }
+queries.push({op:'mixer'});
+for(const preset of ['indoor','outdoor']){
+  const recipe=run({op:'example',preset}).json.result;
+  queries.push({op:'example',preset},{op:'mix',preset:'neutral',recipe},{op:'meters',recipe},
+    {op:'inspect',recipe,select:'sfx'},{op:'plan',recipe});
+  for(const select of ['mix','speech','sfx','music']){
+    queries.push({op:'render',id:preset+'-'+select,recipe,select,monitor:select==='mix'});
+  }
+}
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

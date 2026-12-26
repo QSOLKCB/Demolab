@@ -1,4 +1,4 @@
-Demolab · DML-006 · The Conductor
+Demolab · DML-007 · The Mixing Desk
 QSOL-IMC / Trent Slade and contributors
 Apache License 2.0
 
@@ -33,3 +33,6 @@ No SPECTRAL audio, external measurements or live services are used.
 Midnight Intercept uses an original synthetic pursuit trace and short
 stinger phrases. Its four continuous score layers use the existing seeded
 Demolab sequencer. No samples, third-party tracks or recordings are used.
+
+Airlock combines the Demolab synthesizers with two original room profiles.
+The listener model and reverb run locally without external impulse responses.

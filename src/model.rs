@@ -236,7 +236,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     if let Some(n) = r.frames {
         range(n, 1, MAX_FRAMES, "frames")?;
     }
-    if let Some(m)=r.mixer { m.validate()?; }
+    if let Some(m) = r.mixer {
+        m.validate()?;
+    }
     let mut ids = BTreeSet::new();
     let mut frames = 0;
     let mut work = 0u64;
@@ -260,7 +262,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                 "expected -100..=100",
             ));
         }
-        if let Some(s)=c.spatial {s.validate(&p)?;}
+        if let Some(s) = c.spatial {
+            s.validate(&p)?;
+        }
         let mut events = Vec::new();
         let seed = c.seed ^ r.seed.rotate_left(13);
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
@@ -399,8 +403,8 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         frames = frames.max(end);
         tracks.push(Track {
             id: c.id.clone(),
-            bus:c.bus.map_or(bus,crate::Bus::name),
-            spatial:c.spatial,
+            bus: c.bus.map_or(bus, crate::Bus::name),
+            spatial: c.spatial,
             at: c.at,
             frames: len,
             gain: c.gain,
@@ -414,16 +418,20 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     }
     // Normalization can expand defaults on short user-supplied segments.
     // Leave room for the JSON Lines envelope when replaying the export.
-    if (r.mixer.is_some() || r.cues.iter().any(|c| { c.spatial.is_some() || c.bus.is_some() ||
-        matches!(
-            c.sound,
-            Sound::Voice(_)
-                | Sound::Noise(_)
-                | Sound::Tracker(_)
-                | Sound::Spectral(_)
-                | Sound::Conductor(_)
-        )
-    })) && crate::compact(r).len() > MAX_INPUT - 256
+    if (r.mixer.is_some()
+        || r.cues.iter().any(|c| {
+            c.spatial.is_some()
+                || c.bus.is_some()
+                || matches!(
+                    c.sound,
+                    Sound::Voice(_)
+                        | Sound::Noise(_)
+                        | Sound::Tracker(_)
+                        | Sound::Spectral(_)
+                        | Sound::Conductor(_)
+                )
+        }))
+        && crate::compact(r).len() > MAX_INPUT - 256
     {
         return Err(Error::new(
             "budget",
@@ -431,14 +439,18 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             "normalized recipe too large, split the sound bank",
         ));
     }
-    frames+=r.mixer.map_or(0,|m|m.tail_ms*48);
-    if frames>r.frames.unwrap_or(MAX_FRAMES) {
-        return Err(Error::new("overrun","mixer.tail_ms","cue end plus tail exceeds frame budget"));
+    frames += r.mixer.map_or(0, |m| m.tail_ms * 48);
+    if frames > r.frames.unwrap_or(MAX_FRAMES) {
+        return Err(Error::new(
+            "overrun",
+            "mixer.tail_ms",
+            "cue end plus tail exceeds frame budget",
+        ));
     }
     tracks.sort_by(|a, b| a.at.cmp(&b.at).then(a.id.cmp(&b.id)));
     Ok(Plan {
         frames: r.frames.unwrap_or(frames),
-        mixer:r.mixer,
+        mixer: r.mixer,
         tracks,
     })
 }

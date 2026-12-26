@@ -10,7 +10,7 @@ pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
 pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
 mod inspect;
 mod mixer;
-pub use mixer::{mix,mixer_info,Bus,Channel,Compressor,Mixer,Room,Sidechain,Spatial};
+pub use mixer::{mix, mixer_info, Bus, Channel, Compressor, Mixer, Room, Sidechain, Spatial};
 mod model;
 mod score;
 mod spectral;
@@ -72,10 +72,10 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    if matches!(name, "indoor"|"outdoor") {
-        let mut r: Recipe=decode(include_bytes!("../examples/airlock.json"))?;
-        r.name=format!("Airlock · {name}");
-        return mix(&r,name);
+    if matches!(name, "indoor" | "outdoor") {
+        let mut r: Recipe = decode(include_bytes!("../examples/airlock.json"))?;
+        r.name = format!("Airlock · {name}");
+        return mix(&r, name);
     }
     if matches!(name, "chase" | "patrol") {
         let mut r: Recipe = decode(include_bytes!("../examples/chase.json"))?;
@@ -146,7 +146,7 @@ pub fn describe() -> Value {
     "tracker":{"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}},
     "operations":{"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
-        "render":["recipe","select?"],"diff":["recipe","other","select?"]},
+        "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
     "actions":["mixer","mix","meters","conductor","conduct","mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
@@ -176,6 +176,8 @@ pub struct Request {
     pub cell: Option<CellEdit>,
     #[serde(default)]
     pub at: Option<u32>,
+    #[serde(default)]
+    pub monitor: Option<bool>,
 }
 impl Request {
     pub fn new(op: &str) -> Self {
@@ -190,6 +192,7 @@ impl Request {
             count: None,
             cell: None,
             at: None,
+            monitor: None,
         }
     }
     pub fn selection(&self) -> &str {
@@ -206,7 +209,10 @@ impl Request {
         let op = self.op.as_str();
         if !matches!(
             op,
-            "example" | "mix" | "meters" | "mixer"
+            "example"
+                | "mix"
+                | "meters"
+                | "mixer"
                 | "conduct"
                 | "inspect"
                 | "mappings"
@@ -235,7 +241,9 @@ impl Request {
                 self.recipe.is_some(),
                 matches!(
                     op,
-                    "check" | "mix" | "meters"
+                    "check"
+                        | "mix"
+                        | "meters"
                         | "plan"
                         | "render"
                         | "diff"
@@ -251,7 +259,11 @@ impl Request {
             ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
-            ("preset", self.preset.is_some(), matches!(op,"example"|"mix")),
+            (
+                "preset",
+                self.preset.is_some(),
+                matches!(op, "example" | "mix"),
+            ),
         ] {
             if present != required {
                 return Err(Error::new(
@@ -264,6 +276,9 @@ impl Request {
                     },
                 ));
             }
+        }
+        if self.monitor.is_some() && op!="render" {
+            return Err(Error::new("field","monitor","only valid for render"));
         }
         if self.at.is_some() && op != "inspect" {
             return Err(Error::new("field", "at", "only valid for inspect"));
@@ -292,7 +307,9 @@ pub fn failed(id: Option<&str>, err: Error) -> Reply {
 pub fn report(r: &Recipe, p: &Plan) -> Value {
     let mut result = json!({"profile":PROFILE,"frames":p.frames,"rate":RATE,"channels":2,"events":p.event_count(),
         "recipe_sha256":digest(&compact(r)),"plan_sha256":digest(&compact(p))});
-    if let Some(m)=p.mixer {result["mixer_sha256"]=json!(digest(&compact(&m)));}
+    if let Some(m) = p.mixer {
+        result["mixer_sha256"] = json!(digest(&compact(&m)));
+    }
     let lineage:Vec<_>=p.tracks.iter().filter_map(|t| t.spectral.as_ref().map(|v|json!({
         "cue":t.id,"source":v.source.id,"revision":v.source.revision,"mapping":v.mapping,
         "parent_sha256":v.source.parent_sha256,"data_sha256":v.data_sha256,"source_sha256":v.source_sha256,
@@ -335,11 +352,15 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
                 "use distinct, non-overlapping field pointers",
             ));
         }
-        if key=="/mixer" && v.get("mixer").is_none() {v["mixer"]=Value::Null;}
-        if let Some((idx,field))=key.strip_prefix("/cues/").and_then(|s|s.split_once('/')) {
-            if matches!(field,"bus"|"spatial") {
-                if let Some(cue)=v["cues"].get_mut(idx.parse::<usize>().unwrap_or(usize::MAX)) {
-                    if cue.get(field).is_none() {cue[field]=Value::Null;}
+        if key == "/mixer" && v.get("mixer").is_none() {
+            v["mixer"] = Value::Null;
+        }
+        if let Some((idx, field)) = key.strip_prefix("/cues/").and_then(|s| s.split_once('/')) {
+            if matches!(field, "bus" | "spatial") {
+                if let Some(cue) = v["cues"].get_mut(idx.parse::<usize>().unwrap_or(usize::MAX)) {
+                    if cue.get(field).is_none() {
+                        cue[field] = Value::Null;
+                    }
                 }
             }
         }
@@ -358,7 +379,10 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "mixer" => mixer_info(),
-        "mix" => json!(mix(q.recipe.as_ref().unwrap(),q.preset.as_deref().unwrap())?),
+        "mix" => json!(mix(
+            q.recipe.as_ref().unwrap(),
+            q.preset.as_deref().unwrap()
+        )?),
         "mappings" => mappings(),
         "schema" => schema(),
         "cell" => json!(edit_cell(
@@ -404,21 +428,14 @@ pub fn execute(q: &Request) -> Result<Reply> {
                             "choose a frame inside the render",
                         ));
                     }
-                    let audio = if q.op=="meters" || p.mixer.is_some() || p.tracks.iter().any(|t|t.spatial.is_some()) {
-                        let select=q.selection();
-                        if select!="mix" && !BUSES.contains(&select) {
-                            return Err(Error::new("select","select","expected mix, speech, sfx or music"));
-                        }
-                        let (audio,meters)=mixer::process(&p,select);
-                        data["meters"]=meters;
-                        audio
-                    }else{render(&p,q.selection())?};
+                    let (audio,meters)=dsp::render_with_meters(&p,q.selection(),q.op=="meters",q.monitor.unwrap_or(false))?;
+                    if let Some(info)=meters{data["meters"]=info;}
                     let bytes = audio.wav();
                     data["select"] = json!(q.selection());
                     data["wav_sha256"] = json!(digest(&bytes));
                     if q.op == "inspect" {
                         data["spectrum"] = spectrum(&audio, q.at)?;
-                    } else if q.op=="render" {
+                    } else if q.op == "render" {
                         wav = bytes;
                     }
                     data["clipped"] = json!(audio.clipped);

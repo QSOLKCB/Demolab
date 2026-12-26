@@ -440,8 +440,10 @@ fn dispatch() -> Result<u8> {
     let raw = match op {
         "schema" => Some(schema()),
         "mix" => {
-            let preset=f.remove("--preset").ok_or_else(||invalid("--preset","choose neutral, indoor or outdoor"))?;
-            Some(json!(mix(&read_recipe(&words[0])?,&preset)?))
+            let preset = f
+                .remove("--preset")
+                .ok_or_else(|| invalid("--preset", "choose neutral, indoor or outdoor"))?;
+            Some(json!(mix(&read_recipe(&words[0])?, &preset)?))
         }
         "cell" => {
             let recipe = read_recipe(&words[0])?;
