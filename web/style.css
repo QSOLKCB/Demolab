@@ -351,3 +351,82 @@ button:disabled{cursor:default}
   .specCharts .small{font-size:11px;gap:5px}
   #specSource button{grid-column:1/-1}
 }
+
+/* The Conductor */
+#conductor{--t:var(--lime);margin-top:18px}
+#conductor h2{font-size:19px;margin-right:auto}
+.runBar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.runTop{gap:18px}
+#conductor label{display:flex;align-items:center;gap:8px;font-size:13px;color:#c4c8ce;min-width:0}
+#conductor input,#conductor select{background:#111316;padding:5px 8px;font:13px var(--mono);color:var(--ink);height:32px}
+#conductor button{height:32px;padding:0 11px;font-size:13px}
+#conductor .runTop input{width:70px}
+#runRecord{color:#d9fa98;background:#29331e;border-color:#536734}
+#runRecord i{width:9px;height:9px;background:var(--lime);border-radius:50%}
+.runReadout{margin:16px 0 10px;border-top:1px solid var(--edge);padding-top:14px}
+#runState{font:600 12px var(--mono);text-transform:uppercase;letter-spacing:1px;color:var(--lime);background:#262e20;border-radius:4px;padding:5px 9px;overflow-wrap:anywhere}
+#runClock,#runSummary,#runDecision{color:#bbc1c9}
+#runSummary,#runSave,#runImport{margin-left:auto}
+#runGraph{display:grid;grid-template-columns:88px minmax(0,1fr);border-radius:8px;border:1px solid #36383b;overflow:hidden;background:#121416}
+.runNames{display:grid;grid-template-rows:25px repeat(4,36px) 34px;align-items:center;padding-left:13px;font:12px var(--mono);color:var(--soft)}
+.runNames span:nth-child(2){color:var(--b)}
+.runNames span:nth-child(3){color:var(--c)}
+.runNames span:nth-child(4),.runNames span:last-child{color:var(--a)}
+.runNames span:nth-child(5){color:var(--lime)}
+.runSurface{position:relative;overflow:hidden}
+#runCanvas{width:100%;height:203px;display:block;cursor:crosshair}
+#runNeedle{position:absolute;top:0;bottom:0;background:#e3fcae;width:1px;pointer-events:none}
+#runNeedle:before{content:"";position:absolute;left:-3px;top:0;border:4px solid transparent;border-top:6px solid var(--lime)}
+.runTraceHead{margin:16px 0 8px}
+.runTraceHead h3,#performance h3{margin:0;font-size:15px;font-weight:600}
+.runTraceHead .eyebrow{margin:0}
+#conductor .runTraceHead button,#conductor #runSave{height:28px;font-size:12px;padding:0 9px}
+#runInputs{display:flex;gap:5px;overflow:auto;position:relative;padding:3px 0 6px;scrollbar-width:thin;scrollbar-color:#575b64 #151719}
+#runInputs button{flex:1 0 85px;flex-direction:column;align-items:flex-start;height:55px;gap:5px;min-width:0;padding:7px;background:#202226}
+#runInputs button span{font:11px var(--mono);color:var(--soft)}
+#runInputs button b{font-size:12px}
+#runInputs button b.marked{color:#ffc593}
+#runInputs button[aria-pressed=true]{background:#272f20;border-color:#aacf72;box-shadow:inset 0 -2px #bde787}
+#runForm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:16px;margin:9px 0 12px;align-items:end}
+#runForm label{display:grid;gap:5px}
+#runForm input,#runForm select{width:100%}
+#runApply{color:#d7fac2;background:#263324;border-color:#465e45}
+#runMatrix{display:grid;grid-template-columns:minmax(77px,1.3fr) repeat(5,minmax(60px,1fr));gap:7px;align-items:center;overflow:auto;margin-top:13px}
+#runMatrix input{width:100%}
+#runMatrix strong{overflow-wrap:anywhere}
+#performance{max-width:550px}
+#performance .runBar{justify-content:space-between}
+#performance .eyebrow{margin:0}
+#performance p{color:#c8cbd0;line-height:1.45}
+#liveNow{font:15px var(--mono);color:var(--lime);overflow-wrap:anywhere}
+#liveProgress{margin:12px 0 6px;accent-color:var(--lime);height:9px;width:100%}
+#performance h3{color:#ddd;margin:18px 0 9px}
+.livePads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.livePads button{min-height:60px;white-space:normal;overflow-wrap:anywhere;text-transform:capitalize;padding:6px}
+#liveStates button{color:var(--b);background:#1f302e}
+#liveSignals button{color:var(--a);background:#302821}
+.livePads button:active{transform:translateY(2px)}
+#performance #liveMessage{font:13px var(--mono);min-height:36px}
+@media(max-width:920px){
+  .runTop{gap:10px}
+  #conductor .runTop label{display:grid;gap:5px}
+  #runForm{gap:8px}
+}
+@media(max-width:740px){
+  #conductor{padding:14px}
+  #conductor h2{font-size:17px}
+  .runTop{align-items:end;justify-content:space-between}
+  .runTop h2{width:100%}
+  #conductor .runTop input{width:61px}
+  #conductor #runRecord{height:34px}
+  #runGraph{grid-template-columns:60px minmax(0,1fr)}
+  .runNames{font-size:11px;padding-left:4px}
+  #runSummary,#runImport,#runSave{margin-left:0}
+  .runTraceHead{gap:7px}
+  .runTraceHead .eyebrow{flex:1 0 40%}
+  #runForm{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #runForm .runBar{grid-column:1/-1}
+  #runMatrix{grid-template-columns:65px repeat(5,minmax(45px,1fr));gap:3px;font-size:11px}
+  #conductor #runMatrix input{padding:2px;font-size:11px}
+  .livePads{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -36,6 +36,59 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        compare("chase","music")
+        assert page.locator("#runInputs button").count()==12
+        assert "11 decisions" in page.inner_text("#runSummary")
+        page.screenshot(path="conductor.jpg",quality=88,full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
+        page.set_viewport_size({"width":1440,"height":960})
+        def run_plan(r):
+            reply=subprocess.check_output(["target/release/demolab","conduct","-"],input=json.dumps(r).encode())
+            return json.loads(reply)["result"]["schedules"][0]["schedule"]
+        chase=json.loads(Path("examples/chase.json").read_bytes())
+        assert json.loads(save("runSave"))==run_plan(chase)
+        click("pin")
+        page.locator("#runInputs button").nth(2).click()
+        assert "superseded" in page.inner_text("#runDecision")
+        page.select_option("#runGrid","bar")
+        assert "First change" in page.inner_text("#hint")
+        page.fill("#runTick","100")
+        page.fill("#runIntensity","95")
+        page.select_option("#runSignal","hit")
+        click("runInsert")
+        assert page.locator("#runInputs button").count()==13
+        page.fill("#runIntensity","76")
+        click("runApply")
+        trace=json.loads(save("runExport"))
+        assert trace[2]==dict(tick=100,intensity=76,stinger="hit")
+        click("runDelete")
+        assert page.locator("#runInputs button").count()==12
+        page.set_input_files("#traceFile","examples/chase-trace.json")
+        click("undo")
+        click("pin")
+        click("runRecord")
+        expect(page.locator("#performance")).to_be_visible()
+        page.locator("#liveStates button").last.click()
+        expect(page.locator("#liveState")).to_have_text("redline")
+        page.locator("#liveSignals button").first.click()
+        expect(page.locator("#liveMessage")).to_contain_text("spot")
+        click("liveKeep")
+        recorded=json.loads(save("runLock"))
+        recorded_trace=recorded["cues"][0]["sound"]["trace"]
+        assert recorded_trace[0]["intensity"]==75 and recorded_trace[-1]["stinger"]=="spot"
+        assert json.loads(save("runSave"))==run_plan(recorded)
+        out=Path(tmp)/"live-take"
+        subprocess.run(["target/release/demolab","render","-","--out",str(out)],check=True,
+                       input=json.dumps(recorded).encode(),capture_output=True)
+        assert save("export")==(out/"mix.wav").read_bytes()
+        click("runRecord")
+        expect(page.locator("#performance")).to_be_visible()
+        click("liveCancel")
+        assert json.loads(save("runExport"))==recorded_trace
+        print("PASS chase grid, trace edits, live adaptive playback, stingers and frozen replay parity")
+        page.select_option("#scene","orbit")
         compare("orbit","music")
         assert page.locator("#specLanes .specLane").count()==4
         assert "Peak" in page.inner_text("#specStats")
@@ -285,7 +338,7 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/Demolab/"
                 assert online.goto(url).status==200
                 online.wait_for_selector("main:not([inert])",timeout=8000)
-                assert online.input_value("#scene")=="orbit"
+                assert online.input_value("#scene")=="chase"
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)
