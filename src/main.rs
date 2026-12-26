@@ -367,10 +367,11 @@ fn dispatch() -> Result<u8> {
         }
     }
     let count = match op {
-        "pack" | "bank" | "unpack" | "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" | "conduct"
-        | "conductor" | "mix" | "meters" => 1,
-        "cartridge" | "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" | "mixer" => 0,
+        "pack" | "bank" | "unpack" | "check" | "plan" | "render" | "verify" | "new" | "speech"
+        | "sfx" | "voice" | "cry" | "freeze" | "noise" | "variants" | "tracker" | "spectral"
+        | "inspect" | "conduct" | "conductor" | "mix" | "meters" => 1,
+        "cartridge" | "api" | "schema" | "describe" | "music" | "voices" | "patches"
+        | "mappings" | "mixer" => 0,
         "diff" | "replay" => 2,
         "set" => 3,
         "cell" => 5,
@@ -385,30 +386,44 @@ fn dispatch() -> Result<u8> {
     let mut q = Request::new(op);
     let out = f.remove("--out");
     let stems = f.remove("--stems").is_some();
-    if matches!(op,"pack"|"bank"|"unpack"|"replay") {
-        if stems {return Err(invalid("--stems","not supported for cartridges"));}
-        let block=if op=="replay"{take_num(&mut f,"--block",512)?}else{512};
+    if matches!(op, "pack" | "bank" | "unpack" | "replay") {
+        if stems {
+            return Err(invalid("--stems", "not supported for cartridges"));
+        }
+        let block = if op == "replay" {
+            take_num(&mut f, "--block", 512)?
+        } else {
+            512
+        };
         no_extras(&f)?;
-        let result=match op{
-            "pack"=>{
-                let path=out.ok_or_else(||invalid("--out","provide a new bank path"))?;
-                let bank=cartridge::Bank::compile(read_json(&words[0])?)?;
-                files::new_file(Path::new(&path),bank.bytes())?;
+        let result = match op {
+            "pack" => {
+                let path = out.ok_or_else(|| invalid("--out", "provide a new bank path"))?;
+                let bank = cartridge::Bank::compile(read_json(&words[0])?)?;
+                files::new_file(Path::new(&path), bank.bytes())?;
                 success(bank.report())
             }
-            "replay"=>{
-                let bank=cartridge::Bank::load(&files::read(Path::new(&words[0]),MAX_INPUT)?)?;
-                let (info,wav)=cartridge::replay(bank,&read_json(&words[1])?,block as usize)?;
-                if let Some(path)=out{files::new_file(Path::new(&path),&wav)?;}
+            "replay" => {
+                let bank = cartridge::Bank::load(&files::read(Path::new(&words[0]), MAX_INPUT)?)?;
+                let (info, wav) = cartridge::replay(bank, &read_json(&words[1])?, block as usize)?;
+                if let Some(path) = out {
+                    files::new_file(Path::new(&path), &wav)?;
+                }
                 success(info)
             }
-            _=>{
-                if out.is_some(){return Err(invalid("--out","only pack and replay write files"));}
-                let bank=cartridge::Bank::load(&files::read(Path::new(&words[0]),MAX_INPUT)?)?;
-                if op=="unpack"{json!(bank.manifest())}else{success(bank.report())}
+            _ => {
+                if out.is_some() {
+                    return Err(invalid("--out", "only pack and replay write files"));
+                }
+                let bank = cartridge::Bank::load(&files::read(Path::new(&words[0]), MAX_INPUT)?)?;
+                if op == "unpack" {
+                    json!(bank.manifest())
+                } else {
+                    success(bank.report())
+                }
             }
         };
-        print_json(&result).map_err(|e|Error::new("io","stdout",e.to_string()))?;
+        print_json(&result).map_err(|e| Error::new("io", "stdout", e.to_string()))?;
         return Ok(0);
     }
     if out.is_some()
