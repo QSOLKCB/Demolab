@@ -215,9 +215,14 @@ pub(crate) fn synth_track(track: &crate::model::Track, bus: &mut [i32]) {
 /// A stem retains its timing and headroom. Clipped stem samples are counted
 /// even when cancellation would hide them in the master.
 pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
-    Ok(render_with_meters(plan,select,false,false)?.0)
+    Ok(render_with_meters(plan, select, false, false)?.0)
 }
-pub(crate) fn render_with_meters(plan:&Plan,select:&str,meters:bool,monitor:bool)->Result<(Audio,Option<serde_json::Value>)> {
+pub(crate) fn render_with_meters(
+    plan: &Plan,
+    select: &str,
+    meters: bool,
+    monitor: bool,
+) -> Result<(Audio, Option<serde_json::Value>)> {
     if select != "mix" && !BUSES.contains(&select) {
         return Err(Error::new(
             "select",
@@ -225,9 +230,10 @@ pub(crate) fn render_with_meters(plan:&Plan,select:&str,meters:bool,monitor:bool
             "expected mix, speech, sfx or music",
         ));
     }
-    if meters || monitor || plan.mixer.is_some() || plan.tracks.iter().any(|t| t.spatial.is_some()) {
-        let (audio,info)=crate::mixer::process(plan,select,monitor);
-        return Ok((audio,Some(info)));
+    if meters || monitor || plan.mixer.is_some() || plan.tracks.iter().any(|t| t.spatial.is_some())
+    {
+        let (audio, info) = crate::mixer::process(plan, select, monitor);
+        return Ok((audio, Some(info)));
     }
     let n = plan.frames as usize * 2;
     let mut master = vec![0i32; n];
@@ -261,7 +267,14 @@ pub(crate) fn render_with_meters(plan:&Plan,select:&str,meters:bool,monitor:bool
             y as i16
         })
         .collect();
-    Ok((Audio {samples,peak,clipped},None))
+    Ok((
+        Audio {
+            samples,
+            peak,
+            clipped,
+        },
+        None,
+    ))
 }
 impl Audio {
     pub fn wav(&self) -> Vec<u8> {

@@ -277,8 +277,8 @@ impl Request {
                 ));
             }
         }
-        if self.monitor.is_some() && op!="render" {
-            return Err(Error::new("field","monitor","only valid for render"));
+        if self.monitor.is_some() && op != "render" {
+            return Err(Error::new("field", "monitor", "only valid for render"));
         }
         if self.at.is_some() && op != "inspect" {
             return Err(Error::new("field", "at", "only valid for inspect"));
@@ -428,8 +428,15 @@ pub fn execute(q: &Request) -> Result<Reply> {
                             "choose a frame inside the render",
                         ));
                     }
-                    let (audio,meters)=dsp::render_with_meters(&p,q.selection(),q.op=="meters",q.monitor.unwrap_or(false))?;
-                    if let Some(info)=meters{data["meters"]=info;}
+                    let (audio, meters) = dsp::render_with_meters(
+                        &p,
+                        q.selection(),
+                        q.op == "meters",
+                        q.monitor.unwrap_or(false),
+                    )?;
+                    if let Some(info) = meters {
+                        data["meters"] = info;
+                    }
                     let bytes = audio.wav();
                     data["select"] = json!(q.selection());
                     data["wav_sha256"] = json!(digest(&bytes));

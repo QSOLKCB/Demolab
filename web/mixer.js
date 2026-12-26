@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: Apache-2.0
+// The desk edits recipes. Only the shared Rust engine measures or processes PCM.
+let emitterId, eqPair, eqCache=[];
+const deskPanels=new Set();
+const deskDb=value=>value?(20*Math.log10(value/32768)).toFixed(1):'−∞';
+const newNode=(tag,parent,cls='')=>{
+  const node=document.createElement(tag);
+  node.className=cls;parent.append(node);
+  return node;
+};
+function deskInput(parent,id,caption,value,min,max,apply,unit){
+  const label=newNode('label',parent);
+  const line=newNode('span',label);
+  line.textContent=caption;
+  const slider=unit!==undefined;
+  const out=slider?newNode('output',line):null;
+  const input=newNode('input',label);
+  input.id=id;input.type=slider?'range':'number';input.min=min;input.max=max;input.value=value;
+  input.setAttribute('aria-label',caption);
+  if(slider){
+    input.oninput=()=>{
+      out.textContent=input.value+unit;
+      input.style.setProperty('--p',100*(input.value-min)/(max-min)+'%');
+    };
+    input.oninput();
+  }
+  input.onchange=()=>{
+    if(input.value===''||!input.checkValidity()){
+      input.value=value;input.oninput?.();
+      setHint(caption+' accepts integers from '+min+' to '+max+'.',true);
+      return;
+    }
+    apply(Number(input.value));
+  };
+  return input;
+}
+function deskGroup(parent,key,title){
+  const details=newNode('details',parent);
+  const summary=newNode('summary',details);summary.textContent=title;
+  details.open=deskPanels.has(key);
+  details.ontoggle=()=>{
+    if(details.isConnected)details.open?deskPanels.add(key):deskPanels.delete(key);
+  };
+  return newNode('div',details,'deskInputs');
+}
+function buildStrip(parent,bus,i,m,meters){
+  const ch=m[bus],meter=meters[bus],key=m.sidechain.key===bus;
+  const card=newNode('div',parent,'mixChannel');
+  card.style.setProperty('--t',colours[i]);
+  const head=newNode('div',card,'deskTop');
+  newNode('h3',head).innerHTML=art(icons[i])+labels[i];
+  const status=newNode('span',head,'mixBadge');
+  status.textContent=key?'KEY':meter.duck_pct?'−'+meter.duck_pct+'% DUCK':'BUS '+(i+1);
+  const mute=newNode('button',head);
+  mute.id='mute-'+bus;mute.textContent='Mute';mute.setAttribute('aria-pressed',ch.mute);
+  mute.setAttribute('aria-label','Mute '+bus);
+  const edit=fn=>change(r=>fn(r.mixer[bus]));
+  mute.onclick=()=>edit(c=>c.mute=!c.mute);
+  const levels=newNode('div',card,'mixLevel');
+  for(let j=0;j<2;j++){
+    const track=newNode('div',levels);
+    const bar=newNode('b',track);
+    const level=meter.peak[j];
+    bar.style.width=Math.max(0,Math.min(100,100+Number(deskDb(level))*100/54||0))+'%';
+    track.title='LR'[j]+' peak '+deskDb(level)+' dBFS · RMS '+deskDb(meter.rms[j])+' dBFS';
+  }
+  const caption=newNode('div',card,'mixCaption');
+  newNode('span',caption).textContent=deskDb(Math.max(...meter.peak))+' dBFS';
+  newNode('span',caption).textContent=meter.clipped?meter.clipped+' clips':'Comp −'+meter.compression_pct+'%';
+  const face=newNode('div',card,'mixFace');
+  for(const [field,name,min,max,unit] of [['gain','Gain',0,200,'%'],['pan','Pan',-100,100,''],['duck','Duck',0,100,'%'],['send','Room',0,100,'%']]){
+    const el=deskInput(face,'bus-'+bus+'-'+field,name,ch[field],min,max,v=>edit(c=>c[field]=v),unit);
+    if(key&&field==='duck'){el.disabled=true;el.parentElement.title='The sidechain key never ducks itself';el.parentElement.classList.add('inactive')}
+  }
+  const extra=deskGroup(card,bus,'Filters & compression');
+  for(const [k,label] of [['highpass_hz','HP Hz'],['lowpass_hz','LP Hz']]){
+    deskInput(extra,bus+'-'+k,label,ch[k],0,20000,v=>edit(c=>c[k]=v)).title='0 bypasses the filter · 20–20000 Hz';
+  }
+  for(const [k,label,lo,hi] of [['threshold','Threshold',1,32767],['ratio','Ratio',1,20],['attack_ms','Attack ms',0,500],['release_ms','Release ms',0,3000]]){
+    deskInput(extra,bus+'-'+k,label,ch.compressor[k],lo,hi,v=>edit(c=>c.compressor[k]=v));
+  }
+}
+function masterSection(m,meters){
+  const parent=$('masterControls');parent.replaceChildren();
+  const sc=m.sidechain;
+  const group=deskGroup(parent,'sc','Sidechain · '+labels[lanes.indexOf(sc.key)]+' key · '+(meters.keyed_frames/rate).toFixed(2)+' s active');
+  const label=newNode('label',group);
+  newNode('span',label).textContent='Key bus';
+  const key=newNode('select',label);key.id='keyBus';
+  lanes.forEach((s,i)=>key.add(new Option(labels[i],s)));
+  key.value=sc.key;
+  key.onchange=()=>change(r=>r.mixer.sidechain.key=key.value);
+  for(const [k,name,lo,hi] of [['threshold','Threshold',1,32767],['attack_ms','Attack ms',0,500],['hold_ms','Hold ms',0,2000],['release_ms','Release ms',0,3000]]){
+    deskInput(group,'sc-'+k,name,sc[k],lo,hi,v=>change(r=>r.mixer.sidechain[k]=v));
+  }
+  const room=deskGroup(parent,'room','Room · '+m.room.size_ms+' ms  /  Tail · '+m.tail_ms+' ms  /  Limiter · '+(m.ceiling?'−'+meters.limiter_reduction_pct+'%':'off'));
+  for(const [k,name,lo,hi] of [['size_ms','Size ms',15,90],['feedback','Feedback %',0,90],['damping','Damping %',0,100]]){
+    deskInput(room,'room-'+k,name,m.room[k],lo,hi,v=>change(r=>r.mixer.room[k]=v));
+  }
+  deskInput(room,'tail','Tail ms',m.tail_ms,0,3000,v=>change(r=>r.mixer.tail_ms=v));
+  deskInput(room,'ceiling','Ceiling',m.ceiling,0,32767,v=>change(r=>r.mixer.ceiling=v)).title='0 disables limiting · 1000–32767 PCM';
+}
+
+function drawMixer(){
+  const m=current.recipe.mixer;
+  $('openMixer').hidden=!!m;
+  $('desk').hidden=!m;
+  if(!m)return;
+  const meters=current.meters;
+  $('deskReadout').textContent='Master '+deskDb(Math.max(...meters.mix.peak))+' dBFS';
+  $('saveMeters').onclick=()=>{
+    const {wav,...report}=invoke({op:'meters',recipe:current.recipe});
+    download(pretty(report),'application/json','.meters.json');
+  };
+  const parent=$('busStrips');parent.replaceChildren();
+  lanes.forEach((bus,i)=>buildStrip(parent,bus,i,m,meters));
+  for(const b of $('roomPresets').children){
+    const match=b.value==='neutral'?invoke({op:'mixer'}).defaults:presets.get(b.value).mixer;
+    b.setAttribute('aria-pressed',JSON.stringify(m)===JSON.stringify(match));
+  }
+  masterSection(m,meters);
+  drawEmitter();
+  measureEQ();
+}
+function setupMixer(){
+  $('openMixer').onclick=()=>change(r=>r.mixer=invoke({op:'mixer'}).defaults);
+  for(const preset of ['neutral','indoor','outdoor']){
+    const button=newNode('button',$('roomPresets'));
+    button.value=preset;button.textContent=titleCase(preset);
+    button.title='Replace bus and room settings with '+preset+' defaults';
+    button.onclick=()=>change(r=>{
+      r.mixer=preset==='neutral'?invoke({op:'mixer'}).defaults:structuredClone(presets.get(preset).mixer);
+    });
+  }
+  lanes.forEach((s,i)=>{
+    $('eqBus').add(new Option(labels[i],s));
+    $('route').add(new Option(labels[i],s));
+  });
+  $('route').add(new Option('Auto','auto'),0);
+  $('eqBus').value='music';$('eqBus').onchange=measureEQ;
+  $('eqFlat').onclick=()=>change(r=>r.mixer[$('eqBus').value].eq_db=[0,0,0]);
+  $('eqReport').onclick=()=>download(pretty(eqPair),'application/json','.eq.json');
+  $('emitter').onchange=()=>{emitterId=$('emitter').value;drawEmitter()};
+  window.addEventListener('resize',()=>{
+    if(!current?.recipe.mixer)return;
+    paintEQ(current.recipe.mixer[$('eqBus').value].eq_db);
+    drawEmitter();
+  });
+}
+
+// Cache only a few reports. A change to another channel can still affect
+// ducking or limiting, so the key includes the entire normalized recipe.
+function measureEQ(){
+  const select=$('eqBus').value;
+  const after=current.recipe,before=structuredClone(after);
+  before.mixer[select].eq_db=[0,0,0];
+  function inspect(recipe){
+    const key=select+JSON.stringify(recipe);
+    const hit=eqCache.find(e=>e.key===key);
+    if(hit)return hit.report;
+    const {wav,...report}=invoke({op:'inspect',recipe,select});
+    eqCache=[{key,report},...eqCache.slice(0,5)];
+    return report;
+  }
+  eqPair={select,before:inspect(before),after:inspect(after)};
+  const db=after.mixer[select].eq_db;
+  const parent=$('eqInputs');parent.replaceChildren();
+  ['Low dB','Mid dB','High dB'].forEach((name,i)=>
+    deskInput(parent,'eq-'+i,name,db[i],-12,12,v=>change(r=>r.mixer[select].eq_db[i]=v)));
+  paintEQ(db);
+}
+function gesture(canvas,begin,move,finish,cancel){
+  let active=null;
+  canvas.onpointerdown=e=>{
+    if(e.button!==0||active!==null)return;
+    active=e.pointerId;
+    canvas.setPointerCapture(active);begin(e);move(e);
+  };
+  canvas.onpointermove=e=>{if(e.pointerId===active)move(e)};
+  canvas.onpointercancel=e=>{if(e.pointerId===active){active=null;cancel()}};
+  canvas.onpointerup=e=>{
+    if(e.pointerId!==active)return;
+    active=null;move(e);finish();
+  };
+}
+function paintEQ(db){
+  const {ctx,el,w,h}=specCanvas('eqView');
+  const flat=eqPair.before.spectrum.power_q20,processed=eqPair.after.spectrum.power_q20;
+  const top=Math.max(1,...flat,...processed);
+  const x=hz=>8+Math.log2(hz*4096/rate)*(w-43)/11;
+  const y=gain=>16+(12-gain)*(h-48)/24;
+  const anchors=[90,950,9500].map(x);
+  const curve=gains=>{
+    ctx.fillStyle='#111316';ctx.fillRect(0,0,w,h);
+    for(const gain of [-12,-6,0,6,12]){
+      ctx.fillStyle=gain?'#26292c':'#41444b';ctx.fillRect(0,y(gain),w-32,1);
+      ctx.fillStyle='#a6acb4';ctx.fillText((gain>0?'+':'')+gain,w-26,y(gain)+4);
+    }
+    for(const hz of [30,100,400,1600,6400,16000]){
+      ctx.fillStyle='#26292c';ctx.fillRect(x(hz),8,1,h-36);
+      ctx.fillStyle='#acafb4';ctx.fillText(hz<1000?hz:hz/1000+'k',x(hz)-10,h-8);
+    }
+    for(const [power,col] of [[flat,'#858c99'],[processed,'#68d9c4']]){
+      ctx.beginPath();ctx.moveTo(8,h-30);
+      for(let k=1;k<power.length;k++){
+        const d=power[k]?Math.max(-72,10*Math.log10(power[k]/top)):-72;
+        ctx.lineTo(x(k*rate/4096),12-d*(h-42)/72);
+      }
+      ctx.strokeStyle=col;ctx.lineWidth=1.15;ctx.stroke();
+      ctx.lineTo(w-35,h-30);ctx.fillStyle=col+'17';ctx.fill();
+    }
+    ctx.lineWidth=2;ctx.strokeStyle='#d4fa85';
+    ctx.beginPath();ctx.moveTo(8,y(gains[0]));
+    anchors.forEach((a,i)=>{
+      if(i){
+        const mid=(anchors[i-1]+a)/2;
+        ctx.bezierCurveTo(mid,y(gains[i-1]),mid,y(gains[i]),a,y(gains[i]));
+      }else ctx.lineTo(a,y(gains[i]));
+    });
+    ctx.lineTo(w-35,y(gains[2]));ctx.stroke();
+    anchors.forEach((a,i)=>{
+      ctx.fillStyle='#d4fa85';ctx.beginPath();ctx.arc(a,y(gains[i]),5,0,Math.PI*2);ctx.fill();
+    });
+  };
+  curve(db);
+  const next=[...db];
+  let band;
+  gesture(el,e=>{band=anchors.reduce((k,a,i)=>Math.abs(a-e.offsetX)<Math.abs(anchors[k]-e.offsetX)?i:k,0)},
+    e=>{
+      next[band]=Math.max(-12,Math.min(12,Math.round(12-(e.offsetY-16)*24/(h-48))));
+      $('eq-'+band).value=next[band];curve(next);
+    },()=>change(r=>r.mixer[eqPair.select].eq_db=next),measureEQ);
+}
+
+function drawEmitter(){
+  const cues=current.recipe.cues;
+  const cue=cues.find(c=>c.id===emitterId)||cues.find(c=>c.spatial)||cues[0];
+  emitterId=cue.id;
+  const edit=fn=>change(r=>fn(r.cues.find(c=>c.id===cue.id)));
+  $('emitter').replaceChildren(...cues.map(c=>new Option(c.id,c.id)));
+  $('emitter').value=cue.id;
+  $('route').value=cue.bus||'auto';
+  $('route').onchange=()=>edit(c=>{
+    if($('route').value==='auto')delete c.bus;else c.bus=$('route').value;
+  });
+  const s=cue.spatial;
+  $('position').setAttribute('aria-pressed',!!s);
+  $('position').onclick=()=>edit(c=>{
+    if(s)delete c.spatial;else c.spatial={x_cm:0,z_cm:100};
+  });
+  $('moveCue').setAttribute('aria-pressed',!!s?.to);
+  $('moveCue').disabled=!s;
+  $('moveCue').onclick=()=>edit(c=>{
+    if(s.to)delete c.spatial.to;else c.spatial.to=[s.x_cm>0?-150:150,s.z_cm];
+  });
+  const parent=$('mapInputs');parent.replaceChildren();
+  const {ctx,el,w,h}=specCanvas('mapView');
+  const start=s?[s.x_cm,s.z_cm]:[0,0];
+  const points=s?.to?[start,[...s.to]]:[start];
+  const scale=Math.max(200,...points.flat().map(x=>Math.abs(x)));
+  const k=Math.min(w-50,h-52)/(2*scale);
+  const xy=([x,z])=>[w/2+x*k,h/2-z*k];
+  const path=()=>{
+    ctx.fillStyle='#111316';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='#30353a';ctx.lineWidth=1;
+    for(const factor of [.5,1,1.5,2]){
+      ctx.beginPath();ctx.arc(w/2,h/2,k*scale*factor,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle='#31373b';ctx.fillRect(w/2,0,1,h);ctx.fillRect(0,h/2,w,1);
+    ctx.fillStyle='#aeb7c4';ctx.fillText('FRONT',w/2-16,14);
+    ctx.fillText('REAR',w/2-12,h-7);ctx.fillText('L',10,h/2-6);ctx.fillText('R',w-18,h/2-6);
+    ctx.fillStyle='#eee';ctx.beginPath();ctx.moveTo(w/2,h/2-9);ctx.lineTo(w/2-6,h/2+6);ctx.lineTo(w/2,h/2+3);ctx.lineTo(w/2+6,h/2+6);ctx.fill();
+    if(!s){ctx.fillText('Enable Spatial to place this cue',12,30);return}
+    if(points.length>1){
+      ctx.beginPath();ctx.setLineDash([5,4]);ctx.moveTo(...xy(points[0]));ctx.lineTo(...xy(points[1]));
+      ctx.strokeStyle='#77e4d2';ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([]);
+    }
+    points.forEach((pt,i)=>{
+      const [x,y]=xy(pt);
+      ctx.fillStyle=i?'#ffad74':'#6fe6ce';ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();
+      ctx.fillText(i?'END':'START',Math.min(w-36,Math.max(3,x-12)),y-12);
+    });
+  };
+  path();
+  $('mapScale').textContent='Ring '+(scale/200).toFixed(2)+' m';
+  el.style.cursor=s?'crosshair':'default';
+  if(!s){el.onpointerdown=el.onpointermove=el.onpointerup=el.onpointercancel=null;return}
+  points.forEach((pt,i)=>pt.forEach((v,j)=>{
+    const key=j?'z_cm':'x_cm';
+    deskInput(parent,'pos-'+i+j,(i?'End ':'')+(j?'Z':'X')+' cm',v,-10000,10000,n=>edit(c=>{
+      if(i)c.spatial.to[j]=n;else c.spatial[key]=n;
+    }));
+  }));
+  deskInput(parent,'occlusion','Block %',s.occlusion,0,100,v=>edit(c=>c.spatial.occlusion=v));
+  let index;
+  gesture(el,e=>{
+    const dist=p=>{const [x,y]=xy(p);return Math.hypot(x-e.offsetX,y-e.offsetY)};
+    index=points.length===2&&dist(points[1])<dist(points[0])?1:0;
+  },e=>{
+    points[index]=[(e.offsetX-w/2)/k,(h/2-e.offsetY)/k].map((v,j)=>{
+      const n=Math.max(-10000,Math.min(10000,Math.round(v)));
+      $('pos-'+index+j).value=n;
+      return n;
+    });
+    path();
+  },()=>edit(c=>{
+    if(index)c.spatial.to=points[1];
+    else [c.spatial.x_cm,c.spatial.z_cm]=points[0];
+  }),drawEmitter);
+}

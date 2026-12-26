@@ -36,6 +36,56 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        def native_recipe(recipe, bus="mix"):
+            path=Path(tmp)/("desk-"+bus)
+            subprocess.run(["target/release/demolab","render","-","--select",bus,"--out",str(path)],
+                           input=json.dumps(recipe).encode(),check=True,capture_output=True)
+            return (path/f"{bus}.wav").read_bytes()
+        indoor=json.loads(subprocess.check_output(["target/release/demolab","new","indoor"]))
+        assert page.input_value("#scene")=="indoor"
+        assert save("export")==native_recipe(indoor)
+        page.screenshot(path="mixer.jpg",full_page=True,quality=88,clip={"x":0,"y":0,"width":1440,"height":1360})
+        page.set_viewport_size({"width":390,"height":844})
+        page.screenshot(path="mobile.jpg",full_page=True,quality=80,clip={"x":0,"y":0,"width":390,"height":2400})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        assert json.loads(save("saveMeters"))["meters"]["music"]["duck_pct"]==68
+        click("pin")
+        page.locator("#roomPresets [value=outdoor]").click()
+        assert "First change" in page.inner_text("#hint")
+        click("undo")
+        click("pin")
+        def drag_plot(canvas,x,y,u,v):
+            view=page.locator("#"+canvas)
+            view.scroll_into_view_if_needed()
+            box=view.bounding_box()
+            page.mouse.move(box["x"]+box["width"]*x,box["y"]+box["height"]*y)
+            page.mouse.down()
+            page.mouse.move(box["x"]+box["width"]*u,box["y"]+box["height"]*v,steps=4)
+            page.mouse.up()
+        drag_plot("eqView",.52,.55,.52,.24)
+        assert int(page.input_value("#eq-1"))>=5
+        pair=json.loads(save("eqReport"))
+        assert pair["before"]["wav_sha256"]!=pair["after"]["wav_sha256"]
+        assert pair["before"]["spectrum"]["power_q20"]!=pair["after"]["spectrum"]["power_q20"]
+        drag_plot("mapView",.38,.40,.44,.62)
+        assert int(page.input_value("#pos-00"))!=-300
+        page.select_option("#route","music")
+        click("mute-sfx")
+        assert json.loads(save("saveMeters"))["meters"]["sfx"]["peak"]==[0,0]
+        click("mute-sfx")
+        click("solo2")
+        click("edit")
+        changed=json.loads(page.input_value("#code"))
+        page.locator("#editor [data-close]").click()
+        assert changed["cues"][0]["bus"]=="music"
+        assert save("export")==native_recipe(changed,"music")
+        page.select_option("#scene","relay")
+        click("openMixer")
+        assert page.is_visible("#desk")
+        assert page.input_value("#bus-speech-gain")=="100"
+        print("PASS Airlock mix, profile A/B, drag EQ, FFT pair, spatial motion, routing and solo WAV parity")
+        page.select_option("#scene","chase")
         compare("chase","music")
         assert page.locator("#runInputs button").count()==12
         assert "11 decisions" in page.inner_text("#runSummary")
@@ -345,7 +395,7 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/Demolab/"
                 assert online.goto(url).status==200
                 online.wait_for_selector("main:not([inert])",timeout=8000)
-                assert online.input_value("#scene")=="chase"
+                assert online.input_value("#scene")=="indoor"
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)

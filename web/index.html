@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Conductor</title>
+<title>Demolab · The Mixing Desk</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-006 &nbsp; / &nbsp; The Conductor</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-007 &nbsp; / &nbsp; The Mixing Desk</span></div>
 <div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
 <div class="transport">
@@ -21,7 +21,31 @@
 <button class="primary" id="play">Play mix</button></div></div>
 <section class="console" aria-label="Audio timeline">
 <div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
-<div class="status"><div class="row"><button id="spectrumToggle" aria-pressed="false">Spectrum</button><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
+<div class="status"><div class="row"><button id="openMixer">Mixer</button><button id="spectrumToggle" aria-pressed="false">Spectrum</button><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
+</section>
+<section class="strip" id="desk" aria-label="Mixing desk" hidden>
+  <div class="deskTop">
+    <h2><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v5m0 5v8m7-18v11m0 5v2m7-18v3m0 5v10"/><rect x="2" y="8" width="6" height="5" rx="1"/><rect x="9" y="14" width="6" height="5" rx="1"/><rect x="16" y="6" width="6" height="5" rx="1"/></svg>Mixing desk</h2>
+    <div class="deskTabs" id="roomPresets" aria-label="Replace desk settings"></div>
+    <span class="small" id="deskReadout"></span>
+    <button id="saveMeters">Meters JSON</button>
+  </div>
+  <div id="busStrips"></div>
+  <div id="masterControls"></div>
+  <div class="deskPlots">
+    <div>
+      <div class="deskTop"><h3>Bus EQ</h3><select id="eqBus" aria-label="EQ bus"></select><button id="eqFlat">Reset EQ</button><button id="eqReport">FFT pair</button></div>
+      <div class="plotKey"><span>Flat</span><span>Processed</span><span>Drag gain • ±12 dB</span></div>
+      <canvas id="eqView" aria-label="Bus spectrum before and after EQ. Drag a point or use the gain fields below."></canvas>
+      <div id="eqInputs" class="deskInputs"></div>
+    </div>
+    <div>
+      <div class="deskTop"><h3>Listener</h3><select id="emitter" aria-label="Position cue"></select><select id="route" aria-label="Route to bus"></select></div>
+      <div class="plotKey"><span id="mapScale"></span><button id="position" aria-pressed="false">Spatial</button><button id="moveCue" aria-pressed="false">Motion</button></div>
+      <canvas id="mapView" aria-label="Listener map in centimetres. Drag a position or use the coordinates below."></canvas>
+      <div id="mapInputs" class="deskInputs"></div>
+    </div>
+  </div>
 </section>
 <section id="conductor" class="strip" aria-label="The Conductor" hidden>
   <div class="runBar runTop">
@@ -230,7 +254,7 @@
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Conductor.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Mixing-Desk.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
 <p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved patterns, note timing, layers and phones. Open JSON takes an editable recipe.</p>
@@ -239,7 +263,9 @@
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Conductor</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Mixing Desk</h2><button class="flat" data-close>Close</button></div>
+<p>Airlock plays the same cues indoors and outdoors. Pin A, switch the room preset and compare. Mixer adds neutral bus controls to any other scene. Each strip has a gain fader, balance, duck amount and room send. Filters and compression sit below. Solo keeps the other buses in the sidechain and limiter.</p>
+<p>Drag the three EQ handles to adjust the low, mid and high bands. The two spectra measure the selected stem with its EQ flat and with your edits. Drag the start and end points on the listener map to move a cue. Front is up, right is positive X. Motion uses stereo level, delay and filtering.</p>
 <p>Midnight intercept turns 60 Hz gameplay inputs into four continuous music layers. Select a tick to see where it lands, then edit the intensity or stinger. Insert adds the entered tick. Apply replaces the selected one. A blank intensity holds the preceding value.</p>
 <p>Perform live starts a fresh run. State and stinger pads schedule changes on the chosen grid. Keep take replaces the selected cue’s trace. Save trace exports just the inputs. Save frozen includes the checked decisions. Pin A before performing to retain the original.</p>
 <p>Ion trail maps synthetic reactor readings onto a minor pentatonic scale. Pin A and change the mapping to compare the same data. Select Edit data to paste integer values. Applying a new source records its parent hash. Change a lane seed or set its density to zero to mute it. Save frozen keeps a checked copy of the generated notes.</p>
@@ -263,6 +289,7 @@ __FOUNDRY__
 __CONDUCTOR__
 __SPECTRAL__
 __TRACKER__
+__MIXER__
 __DESK__
 </script>
 </html>

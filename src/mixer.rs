@@ -358,8 +358,8 @@ impl Tap {
         let out = self.ring[self.head];
         for i in 0..2 {
             let v = out[if cross { 1 - i } else { i }];
-            let d=i64::from(room.damping);
-            self.damp[i]=(v*(110-d)+self.damp[i]*d)/110;
+            let d = i64::from(room.damping);
+            self.damp[i] = (v * (110 - d) + self.damp[i] * d) / 110;
             self.ring[self.head][i] = input[i] + self.damp[i] * i64::from(room.feedback) / 100;
         }
         self.head += 1;
@@ -487,7 +487,7 @@ fn percent(q: i64) -> i64 {
     (q * 100 + UNITY / 2) / UNITY
 }
 
-pub(crate) fn process(plan: &Plan, select: &str, monitor:bool) -> (Audio, Value) {
+pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value) {
     let cfg = plan.mixer.unwrap_or_default();
     let sc = cfg.sidechain;
     let key = sc.key as usize;
@@ -512,8 +512,8 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor:bool) -> (Audio, Value)
     let mut meters = BUSES.map(|_| Meter::default());
     let mut master = Meter::default();
     // One DSP pass also supplies compact stereo extrema for timeline previews.
-    let bins=if monitor {n.min(1024)}else{0};
-    let mut envelope=BUSES.map(|_|vec![[i16::MAX,i16::MIN];bins]);
+    let bins = if monitor { n.min(1024) } else { 0 };
+    let mut envelope = BUSES.map(|_| vec![[i16::MAX, i16::MIN]; bins]);
     let mut samples = Vec::with_capacity(2 * n);
     let (mut hold, mut env, mut limiter, mut max_limit) = (0, 0, 0, 0);
     let ceiling = i64::from(cfg.ceiling);
@@ -561,9 +561,9 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor:bool) -> (Audio, Value)
         for i in 0..3 {
             v[i] = meters[i].print(v[i].map(|x| x * (UNITY - limiter) / UNITY));
             if monitor {
-                let pair=&mut envelope[i][t*bins/n];
-                pair[0]=pair[0].min(v[i][0].min(v[i][1]) as i16);
-                pair[1]=pair[1].max(v[i][0].max(v[i][1]) as i16);
+                let pair = &mut envelope[i][t * bins / n];
+                pair[0] = pair[0].min(v[i][0].min(v[i][1]) as i16);
+                pair[1] = pair[1].max(v[i][0].max(v[i][1]) as i16);
             }
             for (x, y) in sum.iter_mut().zip(v[i]) {
                 *x += y;
@@ -578,7 +578,9 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor:bool) -> (Audio, Value)
         m["input_peak"] = json!(s.input_peak);
         m["compression_pct"] = json!(percent(s.max_compression));
         m["duck_pct"] = json!(percent(s.max_duck));
-        if monitor {m["envelope"]=json!(envelope[i]);}
+        if monitor {
+            m["envelope"] = json!(envelope[i]);
+        }
         info[BUSES[i]] = m;
     }
     let m = selected.map_or(&master, |i| &meters[i]);
