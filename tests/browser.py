@@ -3,6 +3,8 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 import hashlib
+import io
+import zipfile
 import json
 from pathlib import Path
 import shutil
@@ -34,6 +36,55 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        compare("foundry")
+        page.screenshot(path="foundry.jpg",quality=86,full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
+        page.set_viewport_size({"width":1440,"height":960})
+        assert page.input_value("#noisePatch")=="blaster"
+        page.locator("#layers button").nth(1).click()
+        click("pin")
+        page.fill("#layerHz","1550")
+        page.locator("#layerHz").press("Tab")
+        assert "First change" in page.inner_text("#hint")
+        click("duplicate")
+        assert page.locator("#layers button").count()==4
+        click("removeLayer")
+        click("hearLayer")
+        expect(page.locator("#now")).not_to_have_text("0.000")
+        click("resetLayers")
+        assert "Identical" in page.inner_text("#hint")
+        click("pin")
+        page.select_option("#scene","steps")
+        compare("steps")
+        page.select_option("#surface","metal")
+        click("nextTake")
+        assert page.input_value("#variation")=="1"
+        bank=save("bank")
+        assert bank==save("bank")
+        with zipfile.ZipFile(io.BytesIO(bank)) as z:
+            assert z.testzip() is None and len(z.namelist())==5
+            jobs=z.read("jobs.jsonl")
+            out=Path(tmp)/"foundry-bank"
+            subprocess.run(["target/release/demolab","api","--out",str(out)],input=jobs,check=True,capture_output=True)
+            for i,job in enumerate(jobs.splitlines(),1):
+                name=json.loads(job)["id"]
+                assert name==f"footstep-metal-v{i:04}"
+                assert z.read(name+".wav")== (out/name/"mix.wav").read_bytes()
+            assert save("saveNoise")==z.read("footstep-metal-v0001.wav")
+        page.select_option("#scene","engine")
+        compare("engine")
+        click("pin")
+        page.locator("#throttle").press("ArrowRight")
+        assert page.input_value("#throttle")=="41"
+        assert "First change" in page.inner_text("#hint")
+        click("pin")
+        assert page.locator("#gate").is_hidden()
+        click("verify")
+        assert "Identical" in page.inner_text("#verified")
+        page.select_option("#scene","rollcall")
+        print("PASS Noise Foundry layers, changes, throttle, reproducible ZIP and CLI WAV parity")
         compare("rollcall")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -137,7 +188,7 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/Demolab/"
                 assert online.goto(url).status==200
                 online.wait_for_selector("main:not([inert])",timeout=8000)
-                assert online.input_value("#scene")=="rollcall"
+                assert online.input_value("#scene")=="foundry"
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)

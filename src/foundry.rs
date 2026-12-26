@@ -321,16 +321,28 @@ pub(crate) fn sequence(
         if !(1..=100 - l.start_pct).contains(&l.span_pct) {
             return Err(err("span_pct", "layer exceeds cue"));
         }
-        if l.attack_pct>99 || (!looped && l.attack_pct==0) || (looped && l.attack_pct!=0) {
-            return Err(err("attack_pct","use 0 for loops or 1–99 for one-shots"));
+        if l.attack_pct > 99 || (!looped && l.attack_pct == 0) || (looped && l.attack_pct != 0) {
+            return Err(err("attack_pct", "use 0 for loops or 1–99 for one-shots"));
         }
-        if l.release_pct > 100-l.attack_pct || (!looped && l.release_pct==0) || (looped && l.release_pct!=0) {
-            return Err(err("release_pct","use 0 for loops or 1–99 for one-shots, attack + release at most 100"));
+        if l.release_pct > 100 - l.attack_pct
+            || (!looped && l.release_pct == 0)
+            || (looped && l.release_pct != 0)
+        {
+            return Err(err(
+                "release_pct",
+                "use 0 for loops or 1–99 for one-shots, attack + release at most 100",
+            ));
         }
         if looped {
-            if l.start_pct!=0{return Err(err("start_pct","loop layers must start at zero"));}
-            if l.span_pct!=100{return Err(err("span_pct","loop layers must cover the whole cue"));}
-            if l.end_hz.unwrap_or(l.hz)!=l.hz{return Err(err("end_hz","loop layers need a constant rate"));}
+            if l.start_pct != 0 {
+                return Err(err("start_pct", "loop layers must start at zero"));
+            }
+            if l.span_pct != 100 {
+                return Err(err("span_pct", "loop layers must cover the whole cue"));
+            }
+            if l.end_hz.unwrap_or(l.hz) != l.hz {
+                return Err(err("end_hz", "loop layers need a constant rate"));
+            }
         }
         let offset = total * l.start_pct / 100;
         let frames = total * (l.start_pct + l.span_pct) / 100 - offset;
@@ -493,18 +505,35 @@ pub fn variants(r: &Recipe, count: u32) -> Result<Vec<Value>> {
 mod tests {
     use super::*;
     #[test]
-    fn every_periodic_layer_repeats_at_the_boundary_without_a_fade(){
-        for patch in [NoisePatch::Engine,NoisePatch::Machinery,NoisePatch::Rain,NoisePatch::Wind] {
-            for duration in [250,1337,12000] {
-                let sound=Noise{patch,duration_ms:Some(duration),surface:None,throttle:None,variation:17,layers:vec![]};
-                let mut events=Vec::new();
-                let n=sequence(&sound,"sound",0,91,&mut events).unwrap();
-                for e in events{
-                    let Source::Layer(layer)=e.source else{panic!()};
+    fn every_periodic_layer_repeats_at_the_boundary_without_a_fade() {
+        for patch in [
+            NoisePatch::Engine,
+            NoisePatch::Machinery,
+            NoisePatch::Rain,
+            NoisePatch::Wind,
+        ] {
+            for duration in [250, 1337, 12000] {
+                let sound = Noise {
+                    patch,
+                    duration_ms: Some(duration),
+                    surface: None,
+                    throttle: None,
+                    variation: 17,
+                    layers: vec![],
+                };
+                let mut events = Vec::new();
+                let n = sequence(&sound, "sound", 0, 91, &mut events).unwrap();
+                for e in events {
+                    let Source::Layer(layer) = e.source else {
+                        panic!()
+                    };
                     for t in 0..128 {
-                        assert_eq!(layer.sample(t,n,&mut 0),layer.sample(n+t,n,&mut 0));
+                        assert_eq!(layer.sample(t, n, &mut 0), layer.sample(n + t, n, &mut 0));
                     }
-                    assert_eq!(layer.sample(n-1,n,&mut 0),layer.sample(2*n-1,n,&mut 0));
+                    assert_eq!(
+                        layer.sample(n - 1, n, &mut 0),
+                        layer.sample(2 * n - 1, n, &mut 0)
+                    );
                 }
             }
         }

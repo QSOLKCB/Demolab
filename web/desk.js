@@ -73,9 +73,10 @@ function drawControls() {
   const focus=document.activeElement?.id;
   $('rack').replaceChildren();
   lanes.forEach((bus,i)=>{
-    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus||(i===0&&c.sound.kind==='voice'));
+    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus||(i===0&&c.sound.kind==='voice')||(i===1&&c.sound.kind==='noise'));
     const cue=cues.find(c=>c.id===chosen[bus])||cues[0];
     if(i===0)drawFactory(cue);
+    if(i===1)drawFoundry(cue);
     const strip=document.createElement('div');
     strip.className='strip';
     strip.style.setProperty('--t',colours[i]);
@@ -85,7 +86,7 @@ function drawControls() {
     add.textContent='+';
     add.setAttribute('aria-label','Add '+labels[i]);
     add.onclick=()=>change(r=>{
-      const fresh=structuredClone(i===0?presets.get('rollcall').cues[0]:presets.get('relay').cues.find(c=>c.sound.kind===bus));
+      const fresh=structuredClone(i===0?presets.get('rollcall').cues[0]:i===1?presets.get('foundry').cues[0]:presets.get('relay').cues.find(c=>c.sound.kind===bus));
       let n=1;
       while(r.cues.some(c=>c.id===bus+n))n++;
       fresh.id=bus+n;
@@ -110,7 +111,7 @@ function drawControls() {
       empty.append(caption);
       for(const [label,sound] of [
         [['Voice',{kind:'voice',text:'Relay online!'}],['Cry',{kind:'voice',delivery:'fall'}]],
-        ['pickup','lock','siren'].map(patch=>[titleCase(patch),{kind:'sfx',patch}]),
+        [['Foundry',{kind:'noise',patch:'blaster'}],['Pickup',{kind:'sfx',patch:'pickup'}],['Siren',{kind:'sfx',patch:'siren'}]],
         ['demoscene','drift'].map(style=>[titleCase(style),{kind:'music',style}])
       ][i]){
         const button=document.createElement('button');
@@ -155,7 +156,12 @@ function drawControls() {
         edit(c=>{(sound?c.sound:c)[key]=typeof v==='number'?Number(node.value):node.value});
       };
     }
-    if(cue.sound.kind==='voice'){
+    if(cue.sound.kind==='noise'){
+      const label=document.createElement('p');
+      label.className='cue-info';
+      label.textContent=titleCase(cue.sound.patch)+' · Variation '+cue.sound.variation;
+      strip.append(label);
+    }else if(cue.sound.kind==='voice'){
       const label=document.createElement('p');
       label.className='cue-info';
       label.textContent=titleCase(cue.sound.character)+' · '+(cue.sound.text||titleCase(cue.sound.delivery));
@@ -213,7 +219,7 @@ function commit(b) {
   $('custom').textContent=entry?'Custom':b.recipe.name+' · Edited';
   $('scene').value=entry?entry[0]:'custom';
   for(const [i,k] of lanes.entries()){
-    $('track'+i).hidden=i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice')&&b.solo!==k;
+    $('track'+i).hidden=b.solo!==k&&((i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice'))||(i!==1&&b.recipe.cues.every(c=>c.sound.kind==='noise')));
     $('solo'+i).setAttribute('aria-pressed',k===b.solo);
     $('track'+i).classList.toggle('dim',b.solo!=='mix'&&b.solo!==k);
   }
@@ -378,8 +384,9 @@ try {
   custom.disabled=true;custom.id='custom';$('scene').add(custom);
   $('offline').hidden=!['http:','https:'].includes(location.protocol);
   setupFactory();
+  setupFoundry();
   bind();
-  commit(render(presets.get('rollcall')));
+  commit(render(presets.get('foundry')));
   document.querySelector('main').inert=false;
 }catch(err){
   setHint('Startup failed. '+err.message,true);
