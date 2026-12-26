@@ -1,4 +1,4 @@
-Demolab · DML-003 · The Noise Foundry
+Demolab · DML-004 · The Demoscene
 QSOL-IMC / Trent Slade and contributors
 Apache License 2.0
 
@@ -20,3 +20,7 @@ The JavaScript synthesis code and prototype WAVs are excluded.
 
 The Noise Foundry uses original integer oscillators, seeded interpolated
 noise and periodic layer patches. No external sound samples are bundled.
+
+Night Relay is an original tracker score for Demolab. The instrument
+bank uses hand-authored wavetables and seeded percussion. The title,
+stage and boss arrangements share that bank. No recording is embedded.

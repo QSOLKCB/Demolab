@@ -36,6 +36,63 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        compare("suite","music")
+        page.screenshot(path="tracker.jpg",quality=86,full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
+        page.set_viewport_size({"width":1440,"height":960})
+        assert page.locator("#chain button").count()==10
+        click("play")
+        expect(page.locator("#chain button.running").first).to_be_visible()
+        click("play")
+        click("pin")
+        page.locator("#grid button").first.click()
+        page.select_option("#note","72")
+        click("writeCell")
+        assert "First change" in page.inner_text("#hint")
+        click("clearCell")
+        assert page.locator("#clearCell").is_disabled()
+        click("undo")
+        click("pin")
+        page.locator("#chain button").nth(2).click()
+        assert page.input_value("#transition")=="crossfade"
+        page.select_option("#transition","gap")
+        assert page.input_value("#transitionRows")=="1"
+        click("clonePattern")
+        assert page.input_value("#pattern")=="pattern1"
+        assert page.locator("#chain button").count()==11
+        click("removeOrder")
+        page.select_option("#instrument","bass")
+        click("copyInstrument")
+        assert page.input_value("#instrument")=="synth1"
+        page.locator("#tableWave").click(position={"x":8,"y":12})
+        assert int(page.input_value("#waveValue"))>0
+        page.fill("#waveValue","-80")
+        page.locator("#waveValue").press("Tab")
+        assert page.input_value("#waveValue")=="-80"
+        page.select_option("#note","43")
+        click("writeCell")
+        assert page.locator("#clearCell").is_enabled()
+        click("patternPlay")
+        expect(page.locator("#now")).not_to_have_text("0.000")
+        click("play")
+        pattern=save("patternExport")
+        click("edit")
+        song=json.loads(save("save"))
+        assert song["cues"][0]["sound"]["instruments"][-1]["wave"][0]==-80
+        page.locator("#editor [data-close]").click()
+        def check_song(r,name,expected):
+            out=Path(tmp)/name
+            subprocess.run(["target/release/demolab","render","-","--out",str(out)],
+                           input=json.dumps(r).encode(),check=True,capture_output=True)
+            assert expected==(out/"mix.wav").read_bytes()
+        check_song(song,"edited-score",save("export"))
+        order=song["cues"][0]["sound"]["order"]
+        song["cues"][0]["sound"]["order"]=[dict(order[3],transition="cut",transition_rows=0,repeat=1)]
+        check_song(song,"pattern",pattern)
+        print("PASS tracker cells, pattern cloning, transitions, custom wavetable and WAV parity")
+        page.select_option("#scene","foundry")
         compare("foundry")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -186,7 +243,7 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/Demolab/"
                 assert online.goto(url).status==200
                 online.wait_for_selector("main:not([inert])",timeout=8000)
-                assert online.input_value("#scene")=="foundry"
+                assert online.input_value("#scene")=="suite"
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)

@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Noise Foundry</title>
+<title>Demolab · The Demoscene</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-003 &nbsp; / &nbsp; The Noise Foundry</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-004 &nbsp; / &nbsp; The Demoscene</span></div>
 <div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
 <div class="transport">
@@ -22,6 +22,54 @@
 <section class="console" aria-label="Audio timeline">
 <div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
 <div class="status"><div class="row"><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
+</section>
+<section id="tracker" class="strip" hidden aria-label="Demoscene tracker">
+  <div class="tr-row tr-head">
+    <h2><svg class="icon" viewBox="0 0 24 24"><path d="M3 5h7m4 0h7M3 10h4m5 0h5M3 15h10m5 0h3M3 20h3m4 0h11"/></svg>Pattern order</h2>
+    <label class="tempo">BPM <input id="trackerBpm" type="number" min="60" max="220"></label>
+    <span id="tr-position" class="small"></span>
+    <div class="row"><button id="patternPlay">Play pattern</button><button id="patternExport">Pattern WAV</button></div>
+  </div>
+  <div id="chain" aria-label="Pattern order"></div>
+  <div class="order-form">
+    <label>Pattern<select id="pattern"></select></label>
+    <label>Plays<input type="number" id="repeats" min="1" max="16"></label>
+    <label>Semitones<input type="number" id="transpose" min="-24" max="24"></label>
+    <label>Transition<select id="transition"><option value="cut">Cut</option><option value="crossfade">Crossfade</option><option value="gap">Gap</option></select></label>
+    <label>Rows<input id="transitionRows" type="number" min="0" max="64"></label>
+    <div class="row"><button id="addOrder" title="Insert another reference after this entry">Repeat</button><button id="clonePattern" title="Insert an independently editable copy">Clone</button><button id="removeOrder" title="Remove this order entry">Remove</button></div>
+  </div>
+  <div class="tr-columns">
+    <div class="tr-seq">
+      <div class="tr-row"><span class="eyebrow" id="patternName"></span><span class="small">4 rows / beat</span></div>
+      <div id="tr-scroll"><table id="grid" aria-label="Pattern editor"></table></div>
+      <div class="tr-note">
+        <label>Note<select id="note"></select></label>
+        <label>Length<input id="noteRows" type="number" min="1" max="64"></label>
+        <label>Velocity<input id="velocity" type="number" min="0" max="100"></label>
+        <button id="writeCell">Set note</button><button id="clearCell">Clear</button>
+      </div>
+    </div>
+    <div class="tr-voice">
+      <div class="tr-row"><span class="eyebrow">Instrument</span><select id="instrument" aria-label="Instrument"></select><button id="copyInstrument" title="Duplicate this instrument in an empty column">Duplicate</button></div>
+      <div id="waveBox">
+        <svg id="tableWave" viewBox="0 0 384 122" preserveAspectRatio="none" aria-label="Draw a wavetable with 16 samples"></svg>
+      </div>
+      <div class="tr-row samples"><span class="small">Drag to draw</span><label>Point <select id="waveIndex"></select></label><label>Value <input id="waveValue" type="number" min="-127" max="127"></label></div>
+      <div class="tr-synth">
+        <label>Attack · ms<input id="envAttack" type="number" min="0" max="2000"></label>
+        <label>Decay · ms<input id="envDecay" type="number" min="0" max="2000"></label>
+        <label>Sustain · %<input id="envSustain" type="number" min="0" max="100"></label>
+        <label>Release · ms<input id="envRelease" type="number" min="0" max="2000"></label>
+        <label>Level · %<input id="synthLevel" type="number" min="0" max="100"></label>
+        <label>Pan<input id="synthPan" type="number" min="-100" max="100"></label>
+        <label>Noise · %<input id="synthNoise" type="number" min="0" max="100"></label>
+        <label>Sweep · %<input id="synthSweep" type="number" min="0" max="400"></label>
+      </div>
+      <div class="tr-row"><label class="check"><input type="checkbox" id="fixedPitch"> Fixed pitch</label><button id="hearInstrument">Play instrument</button></div>
+      <div class="small" id="tr-message" role="status"></div>
+    </div>
+  </div>
 </section>
 <section id="foundry" class="strip" aria-label="Noise Foundry" hidden>
 <div class="nf-row">
@@ -111,23 +159,25 @@
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Noise-Foundry.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Demoscene.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
-<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved layers, notes and phones. Open JSON takes an editable recipe.</p>
+<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved patterns, note timing, layers and phones. Open JSON takes an editable recipe.</p>
 <textarea id="code" spellcheck="false" aria-label="Recipe JSON"></textarea>
 <div class="error" id="invalid" role="alert"></div>
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Noise Foundry</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Demoscene</h2><button class="flat" data-close>Close</button></div>
+<p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns.</p>
+<p>Play pattern and Pattern WAV isolate one pass at the selected transposition. Play mix follows the entire order, including gaps and crossfades. Use the scene menu for standalone title, stage and boss arrangements.</p>
 <p>Select an effect and click a layer to edit it. Choose Engine, change Throttle and enable Loop to hear a running motor. Bank ZIP saves consecutive variations and a jobs.jsonl file for the CLI. Switching patches or resetting layers discards manual layer edits.</p>
 <p>Select a voice, change the line and use Compare all four to start a new cast from that take. Click a phone to adjust its timing, stress or pitch bend. Editing a phone freezes the timeline. Reset to script regenerates it. A dash represents a pause.</p>
 <p>Choose a scene, press Play mix and click the timeline to seek. Solo a bus to export a single stem, with silence preserved for alignment. Use the cue menu on each strip to edit individual sounds.</p>
 <p>Pin A stores one mix for comparison. Try switching off Arp or changing speech pitch. Verify replay renders the current recipe again in Rust and compares the WAV bytes. The speech model approximates short English callouts. The three stems sum with clipping to signed 16-bit stereo.</p>
 <p>Edits live in memory. Choose Recipe and Save JSON to keep them. Device resampling may change playback.</p>
 <div class="small">Selected WAV · SHA-256</div><p class="small" id="digest"></p>
-<p><a href="https://github.com/QSOLKCB/Demolab" target="_blank" rel="noopener">GitHub repository</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/VOICE.md" target="_blank" rel="noopener">Voice guide</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/NOISE.md" target="_blank" rel="noopener">Foundry guide</a></p>
+<p><a href="https://github.com/QSOLKCB/Demolab" target="_blank" rel="noopener">GitHub repository</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/VOICE.md" target="_blank" rel="noopener">Voice guide</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/NOISE.md" target="_blank" rel="noopener">Foundry guide</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/TRACKER.md" target="_blank" rel="noopener">Tracker guide</a></p>
 <details><summary>Source and licence</summary><pre>__NOTICE__</pre></details>
 </dialog>
 <script type="module">
@@ -135,6 +185,7 @@ __ENGINE__
 const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
 __FACTORY__
 __FOUNDRY__
+__TRACKER__
 __DESK__
 </script>
 </html>
