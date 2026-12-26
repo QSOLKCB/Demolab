@@ -1,0 +1,32 @@
+"""Bundle the frozen Rust/WASM build as one directly openable, offline document."""
+import base64
+import html
+from pathlib import Path
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
+TARGET = "wasm32-unknown-unknown"
+
+def build():
+    subprocess.run(["cargo", "build", "--frozen", "--lib", "--release", "--target", TARGET],
+                   cwd=ROOT, check=True)
+    wasm = ROOT / "target" / TARGET / "release" / "demolab_core.wasm"
+    page = (WEB / "index.html").read_text(encoding="utf-8")
+    for marker, value in {
+        "__STYLE__": (WEB / "style.css").read_text(encoding="utf-8"),
+        "__ENGINE__": (WEB / "engine.js").read_text(encoding="utf-8"),
+        "__DESK__": (WEB / "desk.js").read_text(encoding="utf-8"),
+        "__NOTICE__": html.escape((ROOT / "NOTICE").read_text(encoding="utf-8") +
+                                  (ROOT / "LICENSE").read_text(encoding="utf-8")),
+        "__WASM__": base64.b64encode(wasm.read_bytes()).decode("ascii"),
+    }.items():
+        assert page.count(marker) == 1
+        page = page.replace(marker, value)
+    dest = ROOT / "dist" / "index.html"
+    dest.parent.mkdir(exist_ok=True)
+    dest.write_text(page, encoding="utf-8")
+    print(f"{dest} · {dest.stat().st_size} bytes")
+
+if __name__ == "__main__":
+    build()

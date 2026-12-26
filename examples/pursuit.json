@@ -1,0 +1,45 @@
+{
+  "format": "demolab.v1",
+  "name": "Highway pursuit",
+  "seed": 0,
+  "cues": [
+    {
+      "id": "score",
+      "gain": 52,
+      "seed": 1977,
+      "sound": {
+        "kind": "music",
+        "style": "demoscene",
+        "bpm": 160,
+        "bars": 4,
+        "root": 36,
+        "parts": 15
+      }
+    },
+    {
+      "id": "radio",
+      "at": 31200,
+      "gain": 66,
+      "seed": 42,
+      "sound": {
+        "kind": "speech",
+        "text": "Warning. Move!",
+        "pitch": 93,
+        "speed": 102
+      }
+    },
+    {
+      "id": "signal",
+      "at": 96000,
+      "pan": -15,
+      "gain": 60,
+      "seed": 652,
+      "sound": {
+        "kind": "sfx",
+        "patch": "siren",
+        "duration_ms": 2000,
+        "tone": 100
+      }
+    }
+  ]
+}

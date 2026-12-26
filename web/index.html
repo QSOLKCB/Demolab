@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
+<title>Demolab · The Sound Engine</title>
+<style>__STYLE__</style>
+<main inert>
+<header>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-001 &nbsp; / &nbsp; The Sound Engine</span></div>
+<div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
+<button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
+<div class="transport">
+<div><div class="eyebrow"><i></i>Rust + WASM &nbsp; / &nbsp; Offline</div>
+<div class="title"><select id="scene" aria-label="Scene preset"></select><svg class="icon" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></div></div>
+<div class="buttons"><div class="time"><b id="now">0.000</b> <span>/ <span id="length">8.000</span> s</span></div>
+<button id="loop" aria-label="Loop playback" title="Loop playback" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m15 2 4 4-4 4M19 6H7a4 4 0 0 0-4 4v2m6 10-4-4 4-4m-4 4h12a4 4 0 0 0 4-4v-2"/></svg></button>
+<button class="primary" id="play">Play mix</button></div></div>
+<section class="console" aria-label="Audio timeline">
+<div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
+<div class="status"><div class="row"><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
+</section>
+<section class="rack" id="rack" aria-label="Channel controls"></section>
+<div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><button class="flat" id="about">About &amp; source</button></div></div>
+</main>
+<dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
+<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Apply to hear the edit. Save plan exports the resolved notes and phones. Open JSON takes an editable recipe.</p>
+<textarea id="code" spellcheck="false" aria-label="Recipe JSON"></textarea>
+<div class="error" id="invalid" role="alert"></div>
+<div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
+<input type="file" id="file" hidden accept=".json,application/json">
+</dialog>
+<dialog id="info"><div class="label"><h2>The Sound Engine</h2><button class="flat" data-close>Close</button></div>
+<p>Choose a scene, press Play mix and click the timeline to seek. Solo a bus to export a single stem, with silence preserved for alignment. Use the cue menu on each strip to edit individual sounds.</p>
+<p>Pin A stores one mix for comparison. Try switching off Arp or changing speech pitch. Verify replay renders the current recipe again in Rust and compares the WAV bytes. The speech model approximates short English callouts. The three stems sum with clipping to signed 16-bit stereo.</p>
+<p>Edits live in memory. Choose Recipe and Save JSON to keep them. Device resampling may change playback.</p>
+<div class="small">Selected WAV · SHA-256</div><p class="small" id="digest"></p>
+<details><summary>Source and licence</summary><pre>__NOTICE__</pre></details>
+</dialog>
+<script type="module">
+__ENGINE__
+const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
+__DESK__
+</script>
+</html>

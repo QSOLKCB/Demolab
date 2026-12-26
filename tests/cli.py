@@ -1,0 +1,57 @@
+"""Black-box CLI and JSON Lines tests. No project dependencies."""
+import copy
+import json
+import subprocess
+import tempfile
+from pathlib import Path
+
+def call(*args, data=b"", code=0):
+    p = subprocess.run(["target/release/demolab", *args], input=data, capture_output=True)
+    assert p.returncode == code, (args, p.stdout[:400], p.stderr)
+    return json.loads(p.stdout)
+
+def batch(data, root, code=0):
+    p = subprocess.run(["target/release/demolab", "api", "--out", root], input=data, capture_output=True)
+    assert p.returncode == code, (p.stdout[:400],p.stderr)
+    return [json.loads(line) for line in p.stdout.splitlines()]
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    r = call("new", "relay")
+    assert call("schema") == call("describe")["result"]["schema"]
+    assert call("check","-",data=json.dumps(r).encode())["result"]["recipe"] == r
+    before = Path("examples/relay.json")
+    edited = call("set",before,"/cues/1/sound/pitch","120")
+    assert call("diff",before,"-",data=json.dumps(edited).encode())["result"]["first_frame"] >= 31200
+    assert call("diff",before,before)["result"]["identical_pcm"]
+    assert call("set",before,"/cues/0/gaim","42",code=2)["error"]["code"] == "pointer"
+    assert call("music","--bpm","0",code=2)["error"]["path"]=="cues[0].sound.bpm"
+    assert call("speech","Ready.","--voice","industrial")["cues"][0]["sound"]["pitch"]==83
+    assert call("sfx","laser","--seed","99")["seed"]==99
+    assert call("render",before,"--out",root/"mix","--stems")["result"]["clipped"]==0
+    assert call("verify",root/"mix"/"receipt.json")["result"]["verified"]
+    assert not call("render",before,"--out",root/"mix",code=1)["ok"]
+    path=root/"mix"/"sfx.wav"
+    wav=bytearray(path.read_bytes())
+    wav[44+4*400+2]^=1
+    path.write_bytes(wav)
+    err=call("verify",root/"mix",code=1)["error"]
+    assert "frame 400, channel 1" in err["message"] and err["path"]=="sfx.wav"
+    good=Path("examples/bank.jsonl").read_bytes()
+    assert all(row["ok"] for row in batch(good,root/"bank"))
+    for case in ("confirm","warning","battle"):
+        assert call("verify",root/"bank"/case)["ok"]
+    invalid=copy.deepcopy(r)
+    invalid["cues"][0]["sound"]["unexpected"]=1
+    bad=json.dumps({"id":"bad","op":"render","recipe":invalid}).encode()
+    edit=json.dumps({"op":"edit","recipe":r,"changes":{"/cues/1/sound/pitch":120}}).encode()
+    unsafe=good.splitlines()[0].replace(b'confirm',b'../escape')
+    lines=b'\n'.join([bad, b'x'*100000,unsafe,edit,good.splitlines()[0]])
+    replies=batch(lines,root/"again",3)
+    assert [r["ok"] for r in replies]==[False,False,False,True,True]
+    assert replies[0]["id"]=="bad" and replies[1]["error"]["code"]=="budget"
+    assert replies[3]["result"]==edited
+    assert not (root/"escape").exists()
+    assert not (root/"again"/"bad").exists()
+    assert not batch(good.splitlines()[0],root/"again",3)[0]["ok"]
+    print("PASS CLI recipes, edits, diff, stems, tamper detection, batch recovery and safe paths")
