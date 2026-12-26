@@ -1,4 +1,6 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
+pub mod cartridge;
+mod game_abi;
 mod conductor;
 pub use conductor::{
     conductor_info, Conductor, Decision, FrozenRun, GameInput, Grid, Levels, Run, Stage, Stinger,
@@ -141,14 +143,14 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":{"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}},
-    "operations":{"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    "operations":{"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["mixer","mix","meters","conductor","conduct","mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -178,6 +180,12 @@ pub struct Request {
     pub at: Option<u32>,
     #[serde(default)]
     pub monitor: Option<bool>,
+    #[serde(default)]
+    pub manifest: Option<cartridge::Manifest>,
+    #[serde(default)]
+    pub log: Option<cartridge::EventLog>,
+    #[serde(default)]
+    pub block: Option<usize>,
 }
 impl Request {
     pub fn new(op: &str) -> Self {
@@ -193,6 +201,7 @@ impl Request {
             cell: None,
             at: None,
             monitor: None,
+            manifest:None,log:None,block:None,
         }
     }
     pub fn selection(&self) -> &str {
@@ -209,7 +218,7 @@ impl Request {
         let op = self.op.as_str();
         if !matches!(
             op,
-            "example"
+            "example" | "cartridge" | "pack" | "replay"
                 | "mix"
                 | "meters"
                 | "mixer"
@@ -255,6 +264,8 @@ impl Request {
                         | "inspect"
                 ),
             ),
+            ("manifest",self.manifest.is_some(),matches!(op,"pack"|"replay")),
+            ("log",self.log.is_some(),op=="replay"),
             ("cell", self.cell.is_some(), op == "cell"),
             ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
@@ -277,6 +288,7 @@ impl Request {
                 ));
             }
         }
+        if self.block.is_some() && op!="replay" {return Err(Error::new("field","block","only valid for replay"));}
         if self.monitor.is_some() && op != "render" {
             return Err(Error::new("field", "monitor", "only valid for render"));
         }
@@ -378,6 +390,14 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let mut wav = Vec::new();
     let result = match q.op.as_str() {
         "describe" => describe(),
+        "cartridge"=>cartridge::info(),
+        "pack"=>cartridge::pack(q.manifest.clone().unwrap())?,
+        "replay"=>{
+            let bank=cartridge::Bank::compile(q.manifest.clone().unwrap())?;
+            let (info,bytes)=cartridge::replay(bank,q.log.as_ref().unwrap(),q.block.unwrap_or(512))?;
+            wav=bytes;
+            info
+        },
         "mixer" => mixer_info(),
         "mix" => json!(mix(
             q.recipe.as_ref().unwrap(),
