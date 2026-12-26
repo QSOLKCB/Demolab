@@ -126,9 +126,23 @@ pub struct Audio {
     pub peak: u32,
     pub clipped: u32,
 }
-fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32],timeline:Option<&crate::tracker::Timeline>) {
-    if let Source::TrackerNote(note)=&e.source {
-        return crate::tracker::render_note(note,timeline.expect("compiled tracker timeline"),e,gain,pan,out);
+fn event_into(
+    e: &Event,
+    seed: u32,
+    gain: u32,
+    pan: i32,
+    out: &mut [i32],
+    timeline: Option<&crate::tracker::Timeline>,
+) {
+    if let Source::TrackerNote(note) = &e.source {
+        return crate::tracker::render_note(
+            note,
+            timeline.expect("compiled tracker timeline"),
+            e,
+            gain,
+            pan,
+            out,
+        );
     }
     let mut rng = Stream(seed);
     let mut throat = crate::factory::Throat::default();
@@ -154,7 +168,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32],timelin
     for t in 0..n {
         let noise = rng.noise();
         let (s, offset) = match e.source {
-            Source::TrackerNote(_)=>unreachable!(),
+            Source::TrackerNote(_) => unreachable!(),
             Source::Layer(ref l) => (l.sample(t, n, &mut layer_phase), l.pan),
             Source::Vocal(v) => (throat.sample(v, t, n, noise), 0),
             Source::Note { instrument, midi } => note(instrument, midi, t, n, noise, &mut phase),
@@ -206,7 +220,14 @@ pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
                     _ => 0,
                 };
                 let seed = track.seed ^ (e.at - track.at).wrapping_mul(0x9e3779b9) ^ salt;
-                event_into(e, seed, track.gain, track.pan, &mut bus,track.tracker.as_ref());
+                event_into(
+                    e,
+                    seed,
+                    track.gain,
+                    track.pan,
+                    &mut bus,
+                    track.tracker.as_ref(),
+                );
             }
         }
         for (x, y) in master.iter_mut().zip(bus.iter()) {

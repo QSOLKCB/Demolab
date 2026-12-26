@@ -79,11 +79,13 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
-    if op=="tracker" {
-        let mut recipe=example(&words[0])?;
-        let Sound::Tracker(t)=&mut recipe.cues[0].sound else{return Err(invalid("preset","choose suite, title, stage or boss"));};
-        t.bpm=take_num(f,"--bpm",t.bpm)?;
-        recipe.seed=take_num(f,"--seed",recipe.seed)?;
+    if op == "tracker" {
+        let mut recipe = example(&words[0])?;
+        let Sound::Tracker(t) = &mut recipe.cues[0].sound else {
+            return Err(invalid("preset", "choose suite, title, stage or boss"));
+        };
+        t.bpm = take_num(f, "--bpm", t.bpm)?;
+        recipe.seed = take_num(f, "--seed", recipe.seed)?;
         return Ok(recipe);
     }
     let seed = take_num(f, "--seed", 0)?;
@@ -299,7 +301,7 @@ fn dispatch() -> Result<u8> {
         "api" | "schema" | "describe" | "music" | "voices" | "patches" => 0,
         "diff" => 2,
         "set" => 3,
-        "cell"=>5,
+        "cell" => 5,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
     };
     if words.len() != count {
@@ -314,7 +316,16 @@ fn dispatch() -> Result<u8> {
     if out.is_some()
         && !matches!(
             op,
-            "api" | "render" | "tracker" | "noise" | "variants" | "music" | "speech" | "sfx" | "voice" | "cry"
+            "api"
+                | "render"
+                | "tracker"
+                | "noise"
+                | "variants"
+                | "music"
+                | "speech"
+                | "sfx"
+                | "voice"
+                | "cry"
         )
     {
         return Err(invalid("--out", "only for audio exports"));
@@ -355,20 +366,44 @@ fn dispatch() -> Result<u8> {
     }
     let raw = match op {
         "schema" => Some(schema()),
-        "cell"=>{
-            let recipe=read_recipe(&words[0])?;
-            let cue=if let Some(id)=f.remove("--cue"){id}else{
-                let mut scores=recipe.cues.iter().filter(|c|matches!(c.sound, Sound::Tracker(_)));
-                let first=scores.next().ok_or_else(||invalid("cue","no tracker cue"))?;
-                if scores.next().is_some(){return Err(invalid("--cue","select a tracker cue by ID"));}
+        "cell" => {
+            let recipe = read_recipe(&words[0])?;
+            let cue = if let Some(id) = f.remove("--cue") {
+                id
+            } else {
+                let mut scores = recipe
+                    .cues
+                    .iter()
+                    .filter(|c| matches!(c.sound, Sound::Tracker(_)));
+                let first = scores
+                    .next()
+                    .ok_or_else(|| invalid("cue", "no tracker cue"))?;
+                if scores.next().is_some() {
+                    return Err(invalid("--cue", "select a tracker cue by ID"));
+                }
                 first.id.clone()
             };
-            let note=if words[4]=="off"{CellValue::Clear(Clear::Off)}else{
-                CellValue::Note(NoteValue{midi:words[4].parse().map_err(|_|invalid("midi","expected MIDI pitch or off"))?,
-                    length:take_num(&mut f,"--length",1)?,velocity:take_num(&mut f,"--velocity",100)?})
+            let note = if words[4] == "off" {
+                CellValue::Clear(Clear::Off)
+            } else {
+                CellValue::Note(NoteValue {
+                    midi: words[4]
+                        .parse()
+                        .map_err(|_| invalid("midi", "expected MIDI pitch or off"))?,
+                    length: take_num(&mut f, "--length", 1)?,
+                    velocity: take_num(&mut f, "--velocity", 100)?,
+                })
             };
-            let cell=CellEdit{cue,pattern:words[1].clone(),row:words[2].parse().map_err(|_|invalid("row","expected a row number"))?,instrument:words[3].clone(),note};
-            Some(json!(edit_cell(&recipe,&cell)?))
+            let cell = CellEdit {
+                cue,
+                pattern: words[1].clone(),
+                row: words[2]
+                    .parse()
+                    .map_err(|_| invalid("row", "expected a row number"))?,
+                instrument: words[3].clone(),
+                note,
+            };
+            Some(json!(edit_cell(&recipe, &cell)?))
         }
         "freeze" => Some(json!(freeze(&read_recipe(&words[0])?)?)),
         "new" => Some(json!(example(&words[0])?)),

@@ -7,7 +7,10 @@ pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
 mod model;
 mod score;
 mod tracker;
-pub use tracker::{edit_cell,Cell,CellEdit,CellValue,Clear,NoteValue,Pattern,Section,Synth,Tracker,Transition};
+pub use tracker::{
+    edit_cell, Cell, CellEdit, CellValue, Clear, NoteValue, Pattern, Section, Synth, Tracker,
+    Transition,
+};
 mod voice;
 #[cfg(target_arch = "wasm32")]
 mod wasm;
@@ -59,14 +62,22 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    if matches!(name,"suite"|"title"|"stage"|"boss") {
-        let mut r:Recipe=decode(include_bytes!("../examples/suite.json"))?;
-        if name!="suite" {
-            let Sound::Tracker(t)=&mut r.cues[0].sound else{unreachable!()};
+    if matches!(name, "suite" | "title" | "stage" | "boss") {
+        let mut r: Recipe = decode(include_bytes!("../examples/suite.json"))?;
+        if name != "suite" {
+            let Sound::Tracker(t) = &mut r.cues[0].sound else {
+                unreachable!()
+            };
             t.order.retain(|entry| entry.pattern.starts_with(name));
-            t.order[0].transition=Transition::Cut;
-            t.order[0].transition_rows=0;
-            r.name=match name {"title"=>"Night relay · Title","stage"=>"Night relay · Stage","boss"=>"Night relay · Boss",_=>unreachable!()}.into();
+            t.order[0].transition = Transition::Cut;
+            t.order[0].transition_rows = 0;
+            r.name = match name {
+                "title" => "Night relay · Title",
+                "stage" => "Night relay · Stage",
+                "boss" => "Night relay · Boss",
+                _ => unreachable!(),
+            }
+            .into();
         }
         return Ok(r);
     }
@@ -126,7 +137,8 @@ pub struct Request {
     pub select: Option<String>,
     #[serde(default)]
     pub count: Option<u32>,
-    #[serde(default)]pub cell:Option<CellEdit>,
+    #[serde(default)]
+    pub cell: Option<CellEdit>,
 }
 impl Request {
     pub fn new(op: &str) -> Self {
@@ -139,7 +151,7 @@ impl Request {
             changes: None,
             select: None,
             count: None,
-            cell:None,
+            cell: None,
         }
     }
     pub fn selection(&self) -> &str {
@@ -157,7 +169,8 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "cell" | "patches"
+                | "cell"
+                | "patches"
                 | "variants"
                 | "voices"
                 | "describe"
@@ -184,7 +197,7 @@ impl Request {
                     "check" | "plan" | "render" | "diff" | "edit" | "freeze" | "variants" | "cell"
                 ),
             ),
-            ("cell", self.cell.is_some(),op=="cell"),
+            ("cell", self.cell.is_some(), op == "cell"),
             ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
@@ -266,7 +279,10 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
-        "cell"=>json!(edit_cell(q.recipe.as_ref().unwrap(),q.cell.as_ref().unwrap())?),
+        "cell" => json!(edit_cell(
+            q.recipe.as_ref().unwrap(),
+            q.cell.as_ref().unwrap()
+        )?),
         "patches" => patches(),
         "variants" => json!({"jobs":variants(q.recipe.as_ref().unwrap(),q.count.unwrap())?}),
         "voices" => voices(),

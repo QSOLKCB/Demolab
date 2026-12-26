@@ -97,3 +97,24 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not call("noise","footstep","--count","2","--variation","4294967295","--out",root/"overflow",code=2)["ok"]
     assert not (root/"overflow").exists()
     print("PASS patch discovery, identical direct and piped variant exports, replay and overflow")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    suite=call("new","suite")
+    assert suite==call("tracker","suite")
+    for preset in ("title","stage","boss"):
+        score=call("tracker",preset)
+        assert score==call("new",preset)
+        assert score["cues"][0]["sound"]["instruments"]==suite["cues"][0]["sound"]["instruments"]
+        assert all(x["pattern"].startswith(preset) for x in score["cues"][0]["sound"]["order"])
+    assert call("tracker","stage","--bpm","137","--seed","13","--out",root/"stage","--stems")["result"]["clipped"]==0
+    assert call("verify",root/"stage")["result"]["verified"]
+    changed=call("cell","examples/suite.json","title","0","lead","72","--length","2","--velocity","90")
+    update=call("describe")["result"]["tracker"]["cell"]
+    result=batch(json.dumps({"op":"cell","recipe":suite,"cell":update}).encode(),root)[0]
+    assert result["result"]==changed
+    clear=call("cell","-","title","0","lead","off",data=json.dumps(changed).encode())
+    assert len(clear["cues"][0]["sound"]["patterns"][0]["notes"])==len(suite["cues"][0]["sound"]["patterns"][0]["notes"])-1
+    assert not call("cell","-","title","1","lead","70",data=json.dumps(changed).encode(),code=2)["ok"]
+    assert not call("tracker","relay",code=2)["ok"]
+    print("PASS tracker discovery, shared bank, cell edits, stem export and verify")

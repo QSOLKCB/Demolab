@@ -34,6 +34,18 @@ queries.push({id:'family',op:'variants',recipe:one({kind:'noise',patch:'footstep
 for (const job of readFileSync('examples/noise-bank.jsonl','utf8').trim().split('\n')) queries.push(JSON.parse(job));
 queries.push({id:'custom-noise',op:'render',recipe:one({kind:'noise',patch:'impact',variation:4294967295,
   layers:[{id:'whip',source:'noise',level:80,hz:7300,end_hz:110,attack_pct:5,release_pct:95,pulse_hz:21}]})});
+for(const preset of ['suite','title','stage','boss']){
+  const recipe=run({op:'example',preset}).json.result;
+  queries.push({id:preset,op:'example',preset},{id:preset+'-plan',op:'plan',recipe});
+  for(const select of ['mix','music'])queries.push({id:preset+'-'+select,op:'render',recipe,select});
+}
+const score=JSON.parse(readFileSync('examples/suite.json','utf8'));
+const edit={op:'cell',recipe:score,cell:{cue:'score',pattern:'title',row:0,instrument:'lead',note:{midi:75,length:2,velocity:88}}};
+queries.push(edit);
+const edited=run(edit).json.result;
+edited.cues[0].sound.instruments[0].wave[7]=-127;
+edited.cues[0].sound.bpm=137;
+queries.push({id:'custom-tracker',op:'render',recipe:edited});
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));
