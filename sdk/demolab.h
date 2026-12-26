@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Demolab device ABI v1. All calls on one owner thread. No shared audio thread.
+ * Copy up to DML_CAPACITY bytes into dml_input() then call load (binary bank)
+ * or send (UTF-8 control JSON). Read that many bytes from dml_response(),
+ * without a trailing NUL. The next control call replaces the reply.
+ */
+#ifndef DEMOLAB_H
+#define DEMOLAB_H
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+#define DML_RATE 48000
+#define DML_CAPACITY 65536
+#define DML_MAX_BLOCK 4096
+uint32_t dml_version(void);
+uint8_t *dml_input(void);
+size_t dml_load(size_t length);
+size_t dml_send(size_t length);
+const uint8_t *dml_response(void);
+/* Interleaved stereo, two signed samples per frame. Consume before next pull.
+ * NULL if unloaded or outside 1..DML_MAX_BLOCK. Never free returned pointers. */
+const int16_t *dml_pull(size_t frames);
+void dml_unload(void);
+#ifdef __cplusplus
+}
+#endif
+#endif

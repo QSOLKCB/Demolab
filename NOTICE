@@ -1,4 +1,4 @@
-Demolab · DML-007 · The Mixing Desk
+Demolab · DML-008 · The Cartridge
 QSOL-IMC / Trent Slade and contributors
 Apache License 2.0
 
@@ -36,3 +36,7 @@ Demolab sequencer. No samples, third-party tracks or recordings are used.
 
 Airlock combines the Demolab synthesizers with two original room profiles.
 The listener model and reverb run locally without external impulse responses.
+
+Relay Run uses an original three-lane course, graphics and a synthetic
+event log. The bank stores Demolab recipes and verification hashes.
+All sounds are synthesized by the shared Rust renderer.

@@ -25,6 +25,11 @@ def bundle(wasm):
         "__FOUNDRY__": (WEB / "foundry.js").read_text(encoding="utf-8"),
         "__FACTORY__": (WEB / "factory.js").read_text(encoding="utf-8"),
         "__MIXER__": (WEB / "mixer.js").read_text(encoding="utf-8"),
+        "__CARTRIDGE_PANEL__": (WEB / "cartridge.html").read_text(encoding="utf-8"),
+        "__SDK__": (ROOT / "sdk" / "demolab.js").read_text(encoding="utf-8"),
+        "__RACE__": (WEB / "race.js").read_text(encoding="utf-8"),
+        "__CARTRIDGE__": (WEB / "cartridge.js").read_text(encoding="utf-8"),
+        "__COURSE__": (ROOT / "examples" / "relay-course.json").read_text(encoding="utf-8"),
         "__DESK__": (WEB / "desk.js").read_text(encoding="utf-8"),
         "__NOTICE__": html.escape((ROOT / "NOTICE").read_text(encoding="utf-8") +
                                   (ROOT / "LICENSE").read_text(encoding="utf-8")),

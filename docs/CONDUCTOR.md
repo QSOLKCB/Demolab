@@ -39,7 +39,7 @@ The stock Chase WAV has SHA-256 `54531467b94b1355af55ea46583b71d025639ee093d714e
 
 Live input uses the audio context clock. A press is assigned to the next 60 Hz tick plus six ticks (100 ms) of scheduling lead. The engine renders the new take locally and switches buffers at the Rust deadline, at the corresponding playback offset. Inputs in the same capture tick share a record. The last pad of each kind sets its field. If the next boundary is outside the cue or less than 12 ms away after rendering, the studio reports the missed change and retains the previous trace. Hiding the page stops the audition and leaves the choice to keep or discard it.
 
-The exported trace is the replay input. Device latency, browser scheduling, resampling and physical button timing can vary. This is a bounded preview and asset compiler. Integrating a streaming runtime into a game remains DML-008.
+The exported trace is the replay input. Device latency, browser scheduling, resampling and physical button timing can vary. This is a bounded preview and asset compiler. Use [The Cartridge](CARTRIDGE.md) to preload the rendered score as a game asset. The runtime plays the prepared arrangement. Changing its gameplay trace requires a fresh render.
 
 ## Capture a trace from a game
 

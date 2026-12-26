@@ -25,6 +25,13 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Hand audio to a game
+
+1. Run `demolab cartridge` for the limits and an example. Prepare a [manifest](bank.schema.json) with stable asset IDs and one complete recipe per entry. Select a bus explicitly for a printed stem. Use `looped` only after checking the seam.
+2. Run `demolab pack examples/relay-bank.json --out demo.dmlb` and `demolab bank demo.dmlb`. Keep the whole-bank SHA-256 with the approved artifact. Inspect the clip counts and peaks before shipping.
+3. Address slots 0–15 with absolute stereo frames. A 60 Hz game tick equals 800 frames. Record the commands and the exact bank hash in a [log](events.schema.json). Run `demolab replay demo.dmlb examples/relay-events.json --block 128` for the reference.
+4. Use the [SDK guide](docs/CARTRIDGE.md) for device integration. Load before gameplay and pull audio in blocks. Reserve a separate slot for each sound that needs to overlap.
+
 ## Mix a scene
 
 1. Run `demolab mixer` for neutral defaults. Use `demolab mix scene.json --preset indoor > hall.json` or attach a sparse `mixer` object. Applying a preset replaces desk settings. Preserve the source recipe.

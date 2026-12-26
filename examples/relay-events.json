@@ -1,0 +1,272 @@
+{
+  "format": "demolab.events.v1",
+  "bank_sha256": "2f6e985f9c002457a48e35f0de16b888bff2dcc5509fe5726e942c598bdf045b",
+  "frames": 614400,
+  "events": [
+    {
+      "frame": 0,
+      "command": {
+        "op": "play",
+        "slot": 0,
+        "asset": "motor",
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 0,
+      "command": {
+        "op": "play",
+        "slot": 1,
+        "asset": "score",
+        "gain": 46,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 0,
+      "command": {
+        "op": "play",
+        "slot": 2,
+        "asset": "ready",
+        "gain": 85,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 52800,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": -65
+      }
+    },
+    {
+      "frame": 72000,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": -50
+      }
+    },
+    {
+      "frame": 91200,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 110400,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 129600,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 65
+      }
+    },
+    {
+      "frame": 148800,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 50
+      }
+    },
+    {
+      "frame": 168000,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 187200,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "crash",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 206400,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": -65
+      }
+    },
+    {
+      "frame": 225600,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": -50
+      }
+    },
+    {
+      "frame": 244800,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 264000,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 283200,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": -65
+      }
+    },
+    {
+      "frame": 302400,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": -50
+      }
+    },
+    {
+      "frame": 321600,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 65
+      }
+    },
+    {
+      "frame": 340800,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 50
+      }
+    },
+    {
+      "frame": 360000,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 379200,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 417600,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "crash",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 436800,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 65
+      }
+    },
+    {
+      "frame": 456000,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 50
+      }
+    },
+    {
+      "frame": 475200,
+      "command": {
+        "op": "set",
+        "slot": 0,
+        "gain": 48,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 494400,
+      "command": {
+        "op": "play",
+        "slot": 3,
+        "asset": "cell",
+        "gain": 72,
+        "pan": 0
+      }
+    },
+    {
+      "frame": 528000,
+      "command": {
+        "op": "stop_all"
+      }
+    },
+    {
+      "frame": 528000,
+      "command": {
+        "op": "play",
+        "slot": 2,
+        "asset": "finish",
+        "gain": 88,
+        "pan": 0
+      }
+    }
+  ]
+}

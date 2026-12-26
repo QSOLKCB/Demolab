@@ -1,0 +1,12 @@
+{
+  "format": "demolab.bank.v1",
+  "name": "Relay Run",
+  "assets": [
+    {"id":"motor","looped":true,"recipe":{"format":"demolab.v1","name":"Drive","seed":1983,"cues":[{"id":"motor","gain":64,"sound":{"kind":"noise","patch":"engine","throttle":62}}]}},
+    {"id":"score","looped":true,"recipe":{"format":"demolab.v1","name":"Grid pulse","seed":41,"cues":[{"id":"score","gain":54,"sound":{"kind":"music","style":"disco","bpm":120,"bars":2,"root":40}}]}},
+    {"id":"ready","recipe":{"format":"demolab.v1","name":"Comms","cues":[{"id":"radio","gain":76,"sound":{"kind":"voice","character":"pilot","text":"Ready. Go!"}}]}},
+    {"id":"cell","recipe":{"format":"demolab.v1","name":"Power cell","cues":[{"id":"chime","gain":55,"sound":{"kind":"sfx","patch":"pickup","duration_ms":220,"tone":130}}]}},
+    {"id":"crash","recipe":{"format":"demolab.v1","name":"Barrier","seed":652,"cues":[{"id":"hit","gain":62,"sound":{"kind":"noise","patch":"impact"}}]}},
+    {"id":"finish","recipe":{"format":"demolab.v1","name":"Extraction","cues":[{"id":"clear","gain":82,"sound":{"kind":"voice","character":"scout","text":"Access granted!"}}]}}
+  ]
+}

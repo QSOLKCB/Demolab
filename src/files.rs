@@ -24,10 +24,12 @@ pub fn read(path: &Path, max: usize) -> Result<Vec<u8>> {
     Ok(data)
 }
 fn put(dir: &Path, name: &str, data: &[u8]) -> Result<()> {
-    let path = dir.join(name);
-    File::create_new(&path)
+    new_file(&dir.join(name), data)
+}
+pub fn new_file(path: &Path, data: &[u8]) -> Result<()> {
+    File::create_new(path)
         .and_then(|mut f| f.write_all(data))
-        .map_err(|e| io(&path, e))
+        .map_err(|e| io(path, e))
 }
 
 fn bundle<F>(

@@ -1,0 +1,58 @@
+<section id="cartridge" hidden aria-label="Cartridge workshop">
+  <div class="cartTop">
+    <div><div class="eyebrow"><i></i>Runtime &nbsp; / &nbsp; DMLB v1</div><h1 id="bankTitle">Relay Run</h1></div>
+    <div class="row">
+      <button id="openBank">Open bank</button><button id="bankManifest">Manifest</button>
+      <button id="bankDownload" class="primary">Save .dmlb</button>
+      <input hidden type="file" id="bankFile" accept=".dmlb,.json">
+    </div>
+  </div>
+  <div class="cartLayout">
+    <section class="cartGame strip">
+      <div class="cartLine">
+        <h2>Relay Run</h2>
+        <div class="viewTabs"><button id="road3" aria-pressed="true">3D</button><button id="road2" aria-pressed="false">2D</button></div>
+        <span id="cellScore" class="small">00 / 12 cells</span>
+      </div>
+      <div class="raceDisplay">
+        <canvas width="900" height="454" id="race" aria-label="Relay Run. Pick up the green cells and avoid orange barriers."></canvas>
+        <div class="raceHud"><span id="raceMode">Ready</span><span id="raceTime">0.00 s</span></div>
+      </div>
+      <div class="cartLine cartPlay">
+        <button class="primary" id="raceStart">Drive</button>
+        <button id="raceDemo">Play demo</button>
+        <button id="raceStop" hidden>Stop</button>
+        <div class="viewTabs" id="steer">
+          <button data-lane="-1" aria-label="Left lane">A</button>
+          <button data-lane="0" aria-label="Centre lane">S</button>
+          <button data-lane="1" aria-label="Right lane">D</button>
+        </div>
+      </div>
+      <div class="small cartHelp" id="raceHelp">Steer with A / S / D, arrow keys or tap a lane. Collect green cells.</div>
+    </section>
+    <section class="cartBank strip">
+      <div class="cartLine"><h2>Soundbank</h2><span class="small" id="bankCount"></span></div>
+      <div id="bankStats"></div>
+      <div class="assetList" id="assets"></div>
+      <div class="cartLine cartAdd">
+        <input id="assetName" aria-label="New asset ID" placeholder="Asset ID" value="scene" maxlength="40">
+        <label><input type="checkbox" id="assetLoop">Loop</label>
+        <button id="addAsset">+ Studio take</button>
+      </div>
+      <div class="cartLine cartFoot"><button id="emptyBank">Use take only</button><button id="restoreBank">Reset demo</button></div>
+    </section>
+  </div>
+  <section class="strip cartLog">
+    <div class="cartLine">
+      <h2>Event log</h2><span class="small" id="logMeta"></span>
+      <div class="row">
+        <button id="logOpen">Open log</button><input type="file" hidden id="logFile" accept=".json">
+        <button id="logPlay">Replay</button><button id="logSave">Save JSON</button>
+        <button id="logWav">Run WAV</button>
+      </div>
+    </div>
+    <div id="logLanes"></div>
+    <div id="cartStatus" class="small" role="status"></div>
+  </section>
+  <div class="cartLine cartBottom"><span class="small" id="bankHash"></span><button id="assetEdit">Edit selected take in Studio</button></div>
+</section>
