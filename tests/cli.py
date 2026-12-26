@@ -107,6 +107,12 @@ with tempfile.TemporaryDirectory() as tmp:
         assert score==call("new",preset)
         assert score["cues"][0]["sound"]["instruments"]==suite["cues"][0]["sound"]["instruments"]
         assert all(x["pattern"].startswith(preset) for x in score["cues"][0]["sound"]["order"])
+    # A second pass through the stage arrangement must reproduce the exported loop exactly.
+    stage=call("tracker","stage")
+    call("tracker","stage","--out",root/"single")
+    stage["cues"][0]["sound"]["order"]*=2
+    call("render","-","--out",root/"double",data=json.dumps(stage).encode())
+    assert (root/"double"/"mix.wav").read_bytes()[44:]==(root/"single"/"mix.wav").read_bytes()[44:]*2
     assert call("tracker","stage","--bpm","137","--seed","13","--out",root/"stage","--stems")["result"]["clipped"]==0
     assert call("verify",root/"stage")["result"]["verified"]
     changed=call("cell","examples/suite.json","title","0","lead","72","--length","2","--velocity","90")
