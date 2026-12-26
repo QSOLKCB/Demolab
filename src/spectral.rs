@@ -12,7 +12,7 @@ const PROFILE: &str = "demolab.spectral.v1";
 const BANK: &[u8] = include_bytes!("spectral_bank.json");
 const ROLES: [&str; 4] = ["lead", "bass", "harmony", "drums"];
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Series {
     pub id: String,
@@ -22,7 +22,7 @@ pub struct Series {
     pub parent_sha256: Option<String>,
 }
 
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Mapping {
     Linear,
@@ -34,7 +34,7 @@ pub enum Mapping {
 fn full() -> u32 {
     100
 }
-#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lane {
     #[serde(default)]
@@ -50,7 +50,7 @@ impl Default for Lane {
         }
     }
 }
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Streams {
     pub lead: Lane,
@@ -59,7 +59,7 @@ pub struct Streams {
     pub drums: Lane,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(PartialEq, Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Frozen {
     pub mapping_sha256: String,
@@ -76,6 +76,8 @@ pub struct Spectral {
     pub streams: Streams,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frozen: Option<Frozen>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<Box<crate::History>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -92,11 +94,13 @@ pub(crate) struct Lineage {
     pub source_sha256: String,
     pub mapping_sha256: String,
     pub notes_sha256: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edition: Option<crate::edition::Edition>,
 }
 
 pub fn mappings() -> Value {
     json!({"profile":PROFILE,"presets":["orbit","flux"],"mappings":["linear","quadratic","delta","rank"],
-        "roles":ROLES,"max_values":64,"value_range":[-1000000,1000000],"root_range":[36,60],
+        "editor":{"max_curve_edits":256,"max_note_edits":256,"pattern":"series","example":{"points":[{"row":0,"value":42}]}},"roles":ROLES,"max_values":64,"value_range":[-1000000,1000000],"root_range":[36,60],
         "scale":[0,3,5,7,10,12,15,17,19,22,24],"rows_per_beat":4,"fft_size":4096})
 }
 
@@ -137,7 +141,7 @@ fn lane_seed(seed: u32, role: &str, salt: u32) -> u32 {
 }
 
 impl Spectral {
-    pub(crate) fn compile(&self, path: &str, seed: u32) -> Result<(Tracker, Lineage)> {
+    pub(crate) fn validate_map(&self, path:&str)->Result<()> {
         let err = |key: &str, msg: &str| Error::new("spectral", format!("{path}.{key}"), msg);
         let s = &self.source;
         for (name, id) in [("source.id", &s.id), ("source.revision", &s.revision)] {
@@ -173,6 +177,19 @@ impl Spectral {
         if !(60..=220).contains(&self.bpm) {
             return Err(err("bpm", "expected 60–220"));
         }
+        let streams=&self.streams;
+        for (role,lane) in ROLES.into_iter().zip([streams.lead, streams.bass, streams.harmony, streams.drums]){
+            if lane.density > 100 {
+                return Err(err(&format!("streams.{role}.density"), "expected 0–100"));
+            }
+        }
+        Ok(())
+    }
+
+    pub(crate) fn compile(&self, path: &str, seed: u32) -> Result<(Tracker, Lineage)> {
+        self.validate_map(path)?;
+        if let Some(h)=&self.history { h.verify(self,&format!("{path}.history"),seed)?; }
+        let s=&self.source;
         let degrees = degrees(&s.values, self.mapping);
         let streams = &self.streams;
         let mut seeds = std::collections::BTreeMap::new();
@@ -184,9 +201,6 @@ impl Spectral {
                 .into_iter()
                 .zip([streams.lead, streams.bass, streams.harmony, streams.drums])
         {
-            if lane.density > 100 {
-                return Err(err(&format!("streams.{role}.density"), "expected 0–100"));
-            }
             let resolved = lane_seed(seed, role, lane.seed);
             seeds.insert(role, resolved);
             let mut rng = Stream(resolved);
@@ -241,8 +255,7 @@ impl Spectral {
         )));
         if let Some(f) = &self.frozen {
             if f.mapping_sha256 != mapping_sha256 || f.notes != notes {
-                return Err(err(
-                    "frozen",
+                return Err(Error::new("spectral", format!("{path}.frozen"),
                     "source, settings or notes changed, remove frozen to remap",
                 ));
             }
@@ -258,10 +271,12 @@ impl Spectral {
             degrees,
             data_sha256: digest(&compact(&s.values)),
             source_sha256,
+            edition:self.history.as_ref().map(|_|crate::edition::Edition::new(self,&mapping_sha256,&[],None)),
             mapping_sha256,
             notes_sha256: digest(&compact(&notes)),
         };
         let tracker = Tracker {
+            origin:None,
             bpm: self.bpm,
             instruments: decode(BANK)?,
             patterns: vec![Pattern {
@@ -298,7 +313,7 @@ impl Lineage {
                     role => role,
                 };
                 // Replace the tracker seed with the lane seed, keeping row and instrument separation.
-                n.seed ^= self.seeds[role];
+                if let Some(seed)=self.seeds.get(role){n.seed ^= *seed;}
             }
         }
     }

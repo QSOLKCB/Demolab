@@ -10,7 +10,7 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-008    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
   demolab cartridge                         Discover the runtime and Relay Run example
   demolab pack MANIFEST --out FILE.dmlb     Compile a new cartridge
@@ -27,6 +27,11 @@ const HELP: &str = r#"Demolab • DML-008    48 kHz stereo PCM16
     [--source ID] [--revision ID] [--seed U32] [--root MIDI] [--bpm N] [--out NEW_DIR] [--stems]
   demolab inspect FILE [--select mix|speech|sfx|music] [--at FRAME]
   demolab tracker suite|title|stage|boss [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
+  demolab curve FILE JSON [--cue ID]         Apply one gesture, e.g. '{"points":[{"row":0,"value":42}]}'
+  demolab derive FILE [--cue ID]             Open mapped notes in tracker pattern series
+  demolab undo FILE [--cue ID]               Undo one curve gesture or series note edit
+  demolab remap FILE [--cue ID]              Recover the frozen mapping sent to the tracker
+  demolab original FILE [--cue ID]           Recover the first mapping as a frozen take
   demolab cell FILE PATTERN ROW INSTRUMENT MIDI|off [--cue ID] [--length ROWS] [--velocity PCT]
   demolab patches                           Discover foundry presets and sources
   demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery
@@ -51,7 +56,7 @@ const HELP: &str = r#"Demolab • DML-008    48 kHz stereo PCM16
   demolab api [--out BANK_DIR] [--stems]     Read one request per line from stdin
 
 FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
-recipe unless --out NEW_DIR is provided. New, cell, freeze, set, schema and recipes are raw JSON.
+recipe unless --out NEW_DIR is provided. Recipe edits, new, freeze and schema print raw JSON.
 Variants and noise --count print JSON Lines. Other data commands emit JSON envelopes. --json is accepted for scripts.
 Exit 0 success, 1 file or verification failure, 2 invalid input, 3 batch errors."#;
 
@@ -372,7 +377,8 @@ fn dispatch() -> Result<u8> {
         | "inspect" | "conduct" | "conductor" | "mix" | "meters" => 1,
         "cartridge" | "api" | "schema" | "describe" | "music" | "voices" | "patches"
         | "mappings" | "mixer" => 0,
-        "diff" | "replay" => 2,
+        "derive"|"undo"|"original"|"remap"=>1,
+        "curve"|"diff" | "replay" => 2,
         "set" => 3,
         "cell" => 5,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
@@ -489,6 +495,10 @@ fn dispatch() -> Result<u8> {
                 .remove("--preset")
                 .ok_or_else(|| invalid("--preset", "choose neutral, indoor or outdoor"))?;
             Some(json!(mix(&read_recipe(&words[0])?, &preset)?))
+        }
+        "curve"|"derive"|"original"|"remap"|"undo"=>{
+            let edit=if op=="curve"{Some(decode(words[1].as_bytes())?)}else{None};
+            Some(json!(revise(&read_recipe(&words[0])?,op,f.remove("--cue").as_deref(),edit.as_ref())?))
         }
         "cell" => {
             let recipe = read_recipe(&words[0])?;

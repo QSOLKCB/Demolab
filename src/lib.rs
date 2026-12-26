@@ -16,6 +16,8 @@ pub use mixer::{mix, mixer_info, Bus, Channel, Compressor, Mixer, Room, Sidechai
 mod model;
 mod score;
 mod spectral;
+mod edition;
+pub use edition::{revise,CurveEdit,History,Origin,Point};
 pub use inspect::spectrum;
 pub use spectral::{mappings, Frozen, Lane, Mapping, Series, Spectral, Streams};
 mod tracker;
@@ -141,7 +143,7 @@ pub fn schema() -> Value {
     serde_json::from_str(include_str!("../recipe.schema.json")).expect("embedded schema")
 }
 pub fn describe() -> Value {
-    let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
@@ -151,7 +153,7 @@ pub fn describe() -> Value {
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}},
     "operations":operations,
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","curve","derive","original","remap","undo","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -178,6 +180,10 @@ pub struct Request {
     #[serde(default)]
     pub cell: Option<CellEdit>,
     #[serde(default)]
+    pub cue:Option<String>,
+    #[serde(default)]
+    pub curve:Option<CurveEdit>,
+    #[serde(default)]
     pub at: Option<u32>,
     #[serde(default)]
     pub monitor: Option<bool>,
@@ -200,6 +206,8 @@ impl Request {
             select: None,
             count: None,
             cell: None,
+            cue:None,
+            curve:None,
             at: None,
             monitor: None,
             manifest: None,
@@ -231,7 +239,7 @@ impl Request {
                 | "conduct"
                 | "inspect"
                 | "mappings"
-                | "cell"
+                | "curve" | "derive" | "original" | "remap" | "undo" | "cell"
                 | "patches"
                 | "variants"
                 | "voices"
@@ -265,7 +273,7 @@ impl Request {
                         | "edit"
                         | "freeze"
                         | "variants"
-                        | "cell"
+                        | "curve" | "derive" | "original" | "remap" | "undo" | "cell"
                         | "conduct"
                         | "inspect"
                 ),
@@ -276,6 +284,7 @@ impl Request {
                 matches!(op, "pack" | "replay"),
             ),
             ("log", self.log.is_some(), op == "replay"),
+            ("curve",self.curve.is_some(),op=="curve"),
             ("cell", self.cell.is_some(), op == "cell"),
             ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
@@ -297,6 +306,9 @@ impl Request {
                     },
                 ));
             }
+        }
+        if self.cue.is_some() && !matches!(op,"curve"|"derive"|"original"|"remap"|"undo") {
+            return Err(Error::new("field","cue","only valid for source editing"));
         }
         if self.block.is_some() && op != "replay" {
             return Err(Error::new("field", "block", "only valid for replay"));
@@ -334,11 +346,13 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
     if let Some(m) = p.mixer {
         result["mixer_sha256"] = json!(digest(&compact(&m)));
     }
-    let lineage:Vec<_>=p.tracks.iter().filter_map(|t| t.spectral.as_ref().map(|v|json!({
+    let lineage:Vec<_>=p.tracks.iter().filter_map(|t| t.spectral.as_ref().map(|v|{let mut entry=json!({
         "cue":t.id,"source":v.source.id,"revision":v.source.revision,"mapping":v.mapping,
         "parent_sha256":v.source.parent_sha256,"data_sha256":v.data_sha256,"source_sha256":v.source_sha256,
         "mapping_sha256":v.mapping_sha256,"notes_sha256":v.notes_sha256
-    }))).collect();
+    });
+    if let Some(edition)=&v.edition{ entry["edition"]=json!(edition); }
+    entry})).collect();
     if !lineage.is_empty() {
         result["lineage"] = json!(lineage);
     }
@@ -418,6 +432,7 @@ pub fn execute(q: &Request) -> Result<Reply> {
         )?),
         "mappings" => mappings(),
         "schema" => schema(),
+        "curve"|"derive"|"original"|"remap"|"undo"=>json!(revise(q.recipe.as_ref().unwrap(),&q.op,q.cue.as_deref(),q.curve.as_ref())?),
         "cell" => json!(edit_cell(
             q.recipe.as_ref().unwrap(),
             q.cell.as_ref().unwrap()

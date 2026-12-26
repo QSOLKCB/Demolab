@@ -791,6 +791,105 @@
                         }
                       }
                     }
+                  },
+                  "origin": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "take",
+                      "edits"
+                    ],
+                    "properties": {
+                      "take": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "source",
+                          "mapping",
+                          "root",
+                          "bpm",
+                          "frozen"
+                        ],
+                        "properties": {
+                          "source": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source"
+                          },
+                          "mapping": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/mapping"
+                          },
+                          "bpm": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/bpm"
+                          },
+                          "root": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/root"
+                          },
+                          "streams": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/streams"
+                          },
+                          "frozen": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen"
+                          },
+                          "history": {
+                            "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/history"
+                          }
+                        }
+                      },
+                      "edits": {
+                        "type": "array",
+                        "minItems": 0,
+                        "maxItems": 256,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "cue",
+                            "pattern",
+                            "row",
+                            "instrument",
+                            "note"
+                          ],
+                          "properties": {
+                            "cue": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source/properties/id"
+                            },
+                            "pattern": {
+                              "const": "series"
+                            },
+                            "row": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/row"
+                            },
+                            "instrument": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/instrument"
+                            },
+                            "note": {
+                              "oneOf": [
+                                {
+                                  "const": "off"
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": [
+                                    "midi"
+                                  ],
+                                  "properties": {
+                                    "midi": {
+                                      "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/midi"
+                                    },
+                                    "length": {
+                                      "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/length"
+                                    },
+                                    "velocity": {
+                                      "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/velocity"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        }
+                      }
+                    }
                   }
                 }
               },
@@ -931,6 +1030,94 @@
                         },
                         "minItems": 0,
                         "maxItems": 256
+                      }
+                    }
+                  },
+                  "history": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source",
+                      "mapping",
+                      "bpm",
+                      "root",
+                      "streams",
+                      "mapping_sha256",
+                      "edits"
+                    ],
+                    "properties": {
+                      "source": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source"
+                      },
+                      "mapping": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/mapping"
+                      },
+                      "bpm": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/bpm"
+                      },
+                      "root": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/root"
+                      },
+                      "streams": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/streams"
+                      },
+                      "mapping_sha256": {
+                        "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/mapping_sha256"
+                      },
+                      "edits": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 256,
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [],
+                          "properties": {
+                            "points": {
+                              "type": "array",
+                              "minItems": 0,
+                              "maxItems": 64,
+                              "items": {
+                                "type": "object",
+                                "additionalProperties": false,
+                                "required": [
+                                  "row",
+                                  "value"
+                                ],
+                                "properties": {
+                                  "row": {
+                                    "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/frozen/properties/notes/items/properties/row"
+                                  },
+                                  "value": {
+                                    "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source/properties/values/items"
+                                  }
+                                }
+                              }
+                            },
+                            "values": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source/properties/values"
+                            },
+                            "id": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source/properties/id"
+                            },
+                            "revision": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/source/properties/revision"
+                            },
+                            "mapping": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/mapping"
+                            },
+                            "bpm": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/bpm"
+                            },
+                            "root": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/root"
+                            },
+                            "streams": {
+                              "$ref": "#/properties/cues/items/properties/sound/oneOf/6/properties/streams"
+                            }
+                          },
+                          "minProperties": 1
+                        }
                       }
                     }
                   }
