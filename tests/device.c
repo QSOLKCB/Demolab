@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: Apache-2.0
+ * Minimal C99 host. Load a bank, queue a log and pull PCM in uneven blocks.
+ */
+#include "demolab.h"
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+static size_t read_bytes(const char *path, uint8_t *out, size_t cap) {
+    FILE *f = fopen(path, "rb");
+    assert(f);
+    size_t count = fread(out, 1, cap, f);
+    assert(count && !ferror(f) && fgetc(f) == EOF);
+    fclose(f);
+    return count;
+}
+
+static void check(size_t n, int ok) {
+    const uint8_t *data = dml_response();
+    const char *needle = ok ? "\"ok\":true" : "\"ok\":false";
+    size_t length = strlen(needle);
+    for (size_t i = 0; i + length <= n; ++i)
+        if (!memcmp(data+i, needle, length)) return;
+    fwrite(data, 1, n, stderr);
+    assert(0);
+}
+
+int main(int argc, char **argv) {
+    assert(argc == 3 && dml_version() == 1);
+    assert(!dml_pull(1));
+    check(dml_load(read_bytes(argv[1], dml_input(), DML_CAPACITY)), 1);
+    const char prefix[] = "{\"op\":\"schedule\",\"log\":";
+    uint8_t *input = dml_input();
+    size_t n = sizeof(prefix)-1;
+    memcpy(input, prefix, n);
+    n += read_bytes(argv[2], input+n, DML_CAPACITY-n-1);
+    input[n++] = '}';
+    check(dml_send(n), 1);
+    /* A broken replacement and invalid pull must not disturb playback. */
+    check(dml_load(12), 0);
+    check(dml_send(DML_CAPACITY+1), 0);
+    assert(!dml_pull(0) && !dml_pull(DML_MAX_BLOCK+1));
+    size_t remaining = 614400;
+    while (remaining) {
+        size_t frames = remaining < 317 ? remaining : 317;
+        const int16_t *pcm = dml_pull(frames);
+        assert(pcm && fwrite(pcm, sizeof(*pcm)*2, frames, stdout) == frames);
+        remaining -= frames;
+    }
+    dml_unload();
+    assert(!dml_pull(1));
+    return 0;
+}
