@@ -17,7 +17,9 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for rollcall, cries, relay, pursuit, orbital or launch |
+| voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
+| freeze | recipe | Recipe with generated voice phones materialised for editing |
 | check | recipe | Normalized recipe, frames, event count and hashes |
 | edit | recipe, changes | Validated recipe with all requested replacements |
 | plan | recipe | Timing, identities and the resolved event plan |
@@ -32,7 +34,7 @@ Responses use `{"api":"demolab.api.v1","id":"sample","ok":true,"result":...}` on
 
 A malformed or oversized input can lose its ID. Preserve record order as a fallback. The API rejects extra fields. Omitted optional request values and null mean absent. The input budget is 65,536 bytes per request, excluding the line terminator. Even an oversized line produces just one error before the next job.
 
-CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, **2** for an invalid command or input and **3** after a stream with any failed records. A successful diff may report different audio. Inspect `identical_pcm`. Diagnostics are returned on stdout as JSON. The single-command shortcuts, new, set and schema print their raw documents on success for use in pipes. Help and version are plain text.
+CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, **2** for an invalid command or input and **3** after a stream with any failed records. A successful diff may report different audio. Inspect `identical_pcm`. Diagnostics are returned on stdout as JSON. The single-command shortcuts, new, freeze, set and schema print their raw documents on success for use in pipes. Help and version are plain text.
 
 ## Recipe rules
 
@@ -46,7 +48,9 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| cues[].sound | Exactly one speech, sfx or music definition |
+| cues[].sound | Exactly one voice, speech, sfx or music definition |
+
+**Voice** accepts a line, a battle cry or an explicit phone sequence. It shares the speech bus. Use `voices` for discovery, `freeze` for editable phones, and `plan` for resolved frame positions. Nonempty `phones` take priority over `text`. See the [Voice Factory contract](VOICE.md) for presets, ranges, overrides, radio, pitch curves and JSON Lines examples.
 
 **Speech** takes `text`, optional `pitch` (65–260 Hz, default 118) and `speed` (60–180%, default 100). The dictionary handles common callouts. The plan lists phonetic symbols, inferred pitch, pauses and timing. A plosive may have a gap before the event. CLI voice presets radio and industrial select 118 and 83 Hz respectively. Use an explicit pitch to override them.
 

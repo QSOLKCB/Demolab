@@ -25,6 +25,15 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Edit a character voice
+
+Use `demolab voices` for the current alphabet and cast. For a new game line start with `demolab voice "QSOL online!" --pronounce qsol=kUsOl --character pilot`. Use `demolab cry hurt --character scout` for a nonverbal reaction. Keep the older `speech` kind when replaying approved DML-001 takes.
+
+1. Run `freeze` on the recipe to materialise its phone sequence. Verify that `diff` reports identical PCM. Inspect the plan for absolute frames.
+2. Target the exact segment, for example `/cues/0/sound/phones/2/stress`. Stress accepts 0, 1 or 2. Bend is the change in Hz across that segment.
+3. To re-transcribe a frozen line, send an `edit` with both the new text and `/cues/0/sound/phones` set to `[]`. To add an override, replace the entire `pronunciations` map.
+4. Check the `speech` bus, save the recipe and verify the export. Use [the bank example](examples/voice-bank.jsonl) for one WAV per asset and [the voice guide](docs/VOICE.md) for all fields.
+
 ## Many assets in one process
 
 ```sh

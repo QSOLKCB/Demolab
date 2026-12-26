@@ -1,7 +1,7 @@
 name: Sound engine
 on:
   push:
-    branches: [main, dml-002/voice-factory]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -54,8 +54,3 @@ jobs:
           if-no-files-found: error
       - name: Offline browser controls and exports
         run: pipx run --spec uv==0.9.6 uv run --no-project --with playwright==1.55.0 python tests/browser.py
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: browser-review
-          path: "*.jpg"

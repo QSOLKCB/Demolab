@@ -35,7 +35,6 @@ def main():
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
         compare("rollcall")
-        page.screenshot(path="factory.jpg",quality=85,full_page=True)
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})

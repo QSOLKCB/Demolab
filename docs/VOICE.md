@@ -26,7 +26,7 @@ demolab cry fall --character warden --seed 42 --out falling
 demolab api --out voice-bank < examples/voice-bank.jsonl
 ```
 
-The first diff reports identical PCM. Phone 2 (zero-based) is the U after a stop closure and k. The second diff locates the first changed stereo frame. The same takes work through [the JSON Lines API](API.md). The batch example creates separate dispatch, impact and scout directories.
+The first diff reports identical PCM. Phone 2 (zero-based) is the U after a stop closure and k. In this example the second diff locates the first changed stereo frame at 2,785. The same takes work through [the JSON Lines API](API.md). The batch example creates separate dispatch, impact and scout directories.
 
 ```jsonl
 {"id":"cast","op":"voices"}
