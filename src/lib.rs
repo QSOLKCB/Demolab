@@ -1,5 +1,150 @@
-//! Deterministic 48 kHz game audio shared by native Rust and WebAssembly.
+//! One native/WASM recipe compiler. Audio and metadata share the same plan.
+mod dsp;
+mod model;
+mod score;
+mod voice;
+#[cfg(target_arch="wasm32")]
+mod wasm;
+pub use dsp::{render,Audio,BUSES};
+pub use model::{plan,valid_id,Cue,Patch,Plan,Recipe,Sound,Style,FORMAT,MAX_FRAMES,MAX_INPUT};
+use serde::{Deserialize,Serialize};
+use serde_json::{json,Value};
+use sha2::{Digest,Sha256};
 
-pub const RATE: u32 = 48_000;
-pub const TICK: u32 = RATE / 60;
-pub const PROFILE: &str = "demolab.pcm.v1";
+pub const RATE:u32=48_000;
+pub const TICK:u32=RATE/60;
+pub const PROFILE:&str="demolab.pcm.v1";
+pub const API:&str="demolab.api.v1";
+pub type Result<T>=std::result::Result<T,Error>;
+
+#[derive(Debug,Serialize)]
+pub struct Error{pub code:&'static str,pub path:String,pub message:String}
+impl Error{
+    pub fn new(code:&'static str,path:impl Into<String>,message:impl Into<String>)->Self{
+        Self{code,path:path.into(),message:message.into()}
+    }
+}
+pub fn digest(bytes:&[u8])->String{format!("{:x}",Sha256::digest(bytes))}
+pub fn compact<T:Serialize>(value:&T)->Vec<u8>{serde_json::to_vec(value).expect("serializable model")}
+pub fn decode<T:serde::de::DeserializeOwned>(bytes:&[u8])->Result<T>{
+    if bytes.len()>MAX_INPUT{return Err(Error::new("budget","input","maximum 65536 bytes"))}
+    let mut de=serde_json::Deserializer::from_slice(bytes);
+    let t=serde_path_to_error::deserialize(&mut de).map_err(|e|Error::new("json",e.path().to_string(),e.inner().to_string()))?;
+    de.end().map_err(|e|Error::new("json","input",e.to_string()))?;
+    Ok(t)
+}
+
+pub fn example(name:&str)->Result<Recipe>{
+    let source=match name{
+        "relay"=>include_str!("../examples/relay.json"),
+        "pursuit"=>include_str!("../examples/pursuit.json"),
+        "orbital"=>include_str!("../examples/orbital.json"),
+        "launch"=>include_str!("../examples/launch.json"),
+        _=>return Err(Error::new("preset","preset","choose relay, pursuit, orbital or launch")),
+    };
+    decode(source.as_bytes())
+}
+pub fn schema()->Value{
+    serde_json::from_str(include_str!("../recipe.schema.json")).expect("embedded schema")
+}
+pub fn describe()->Value{
+    json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
+    "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
+    "presets":["relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "operations":{"describe":[],"schema":[],"example":["preset"],"check":["recipe"],"plan":["recipe"],
+        "render":["recipe","select?"],"diff":["recipe","other","select?"]},
+    "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
+    "actions":["speech","sfx","music","new","check","plan","render","diff","verify","api"],
+    "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
+        {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
+    "schema":schema()})
+}
+
+#[derive(Debug,Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Request{
+    #[serde(default)]pub id:Option<String>,pub op:String,
+    #[serde(default)]pub preset:Option<String>,
+    #[serde(default)]pub recipe:Option<Recipe>,
+    #[serde(default)]pub other:Option<Recipe>,
+    #[serde(default)]pub select:Option<String>,
+}
+impl Request{
+    pub fn new(op:&str)->Self{Self{id:None,op:op.to_owned(),preset:None,recipe:None,other:None,select:None}}
+    pub fn selection(&self)->&str{self.select.as_deref().unwrap_or("mix")}
+    pub fn validate(&self)->Result<()>{
+        if self.id.as_deref().is_some_and(|v|!valid_id(v)){return Err(Error::new("id","id","use an ASCII identifier with 1–40 letters, digits, - or _"))}
+        let op=self.op.as_str();
+        if !matches!(op,"example"|"describe"|"schema"|"check"|"plan"|"render"|"diff"){return Err(Error::new("operation","op","use describe to list operations"))}
+        for (field,present,required) in [
+            ("recipe",self.recipe.is_some(),matches!(op,"check"|"plan"|"render"|"diff")),
+            ("other",self.other.is_some(),op=="diff"),
+            ("preset",self.preset.is_some(),op=="example")
+        ]{
+            if present!=required{return Err(Error::new("field",field,if required{"missing required input"}else{"unexpected input for this operation"}))}
+        }
+        if self.select.is_some()&&!matches!(op,"render"|"diff"){return Err(Error::new("field","select","only valid for render and diff"))}
+        Ok(())
+    }
+}
+
+pub struct Reply{pub json:Value,pub wav:Vec<u8>}
+pub fn failed(id:Option<&str>,err:Error)->Reply{
+    Reply{json:json!({"api":API,"id":id,"ok":false,"error":err}),wav:Vec::new()}
+}
+pub fn report(r:&Recipe,p:&Plan)->Value{
+    json!({"profile":PROFILE,"frames":p.frames,"rate":RATE,"channels":2,"events":p.event_count(),
+        "recipe_sha256":digest(&compact(r)),"plan_sha256":digest(&compact(p))})
+}
+pub fn execute(q:&Request)->Result<Reply>{
+    q.validate()?;
+    let mut wav=Vec::new();
+    let result=match q.op.as_str(){
+        "describe"=>describe(),
+        "schema"=>schema(),
+        "example"=>json!(example(q.preset.as_deref().unwrap())?),
+        _=>{
+            let r=q.recipe.as_ref().unwrap();
+            let p=plan(r)?;
+            let mut data=report(r,&p);
+            match q.op.as_str(){
+                "plan"=>data["plan"]=json!(p),
+                "render"=>{
+                    let audio=render(&p,q.selection())?;
+                    wav=audio.wav();
+                    data["select"]=json!(q.selection());
+                    data["wav_sha256"]=json!(digest(&wav));
+                    data["clipped"]=json!(audio.clipped);
+                    data["peak"]=json!(audio.peak);
+                    data["silent"]=json!(audio.peak==0);
+                }
+                "diff"=>{
+                    let other=plan(q.other.as_ref().unwrap()).map_err(|mut e|{e.path=format!("other.{}",e.path);e})?;
+                    let a=render(&p,q.selection())?;
+                    let b=render(&other,q.selection())?;
+                    let first=a.samples.iter().zip(&b.samples).position(|(x,y)|x!=y)
+                        .or_else(||(p.frames!=other.frames).then_some(a.samples.len().min(b.samples.len())));
+                    data["first_frame"]=json!(first.map(|i|i/2));
+                    data["first_channel"]=json!(first.map(|i|i%2));
+                    data["identical_pcm"]=json!(first.is_none());
+                    data["other_frames"]=json!(other.frames);
+                    data["other_plan_sha256"]=json!(digest(&compact(&other)));
+                }
+                _=>{}
+            }
+            data
+        }
+    };
+    Ok(Reply{json:json!({"api":API,"id":q.id,"ok":true,"result":result}),wav})
+}
+pub fn error_id(bytes:&[u8])->Option<String>{
+    if bytes.len()>MAX_INPUT{return None}
+    let v:Value=serde_json::from_slice(bytes).ok()?;
+    v.get("id")?.as_str().filter(|v|valid_id(v)).map(String::from)
+}
+pub fn handle(bytes:&[u8])->Reply{
+    match decode::<Request>(bytes).and_then(|q|execute(&q)){
+        Ok(reply)=>reply,
+        Err(error)=>failed(error_id(bytes).as_deref(),error),
+    }
+}

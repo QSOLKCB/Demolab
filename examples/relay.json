@@ -1,0 +1,56 @@
+{
+  "format": "demolab.v1",
+  "name": "Relay station",
+  "seed": 0,
+  "cues": [
+    {
+      "id": "score",
+      "gain": 52,
+      "seed": 758,
+      "sound": {
+        "kind": "music",
+        "style": "demoscene",
+        "bpm": 120,
+        "bars": 4,
+        "root": 36,
+        "parts": 15
+      }
+    },
+    {
+      "id": "radio",
+      "at": 31200,
+      "gain": 66,
+      "seed": 42,
+      "sound": {
+        "kind": "speech",
+        "text": "Relay online.",
+        "pitch": 119,
+        "speed": 102
+      }
+    },
+    {
+      "id": "signal",
+      "at": 2400,
+      "pan": -15,
+      "gain": 60,
+      "seed": 652,
+      "sound": {
+        "kind": "sfx",
+        "patch": "lock",
+        "duration_ms": 380,
+        "tone": 100
+      }
+    },
+    {
+      "id": "open",
+      "at": 115200,
+      "pan": 25,
+      "gain": 55,
+      "sound": {
+        "kind": "sfx",
+        "patch": "pickup",
+        "duration_ms": 420
+      }
+    }
+  ]
+}
