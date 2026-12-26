@@ -1,5 +1,6 @@
 """Black-box CLI and JSON Lines tests. No project dependencies."""
 import copy
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -124,3 +125,33 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not call("cell","-","title","1","lead","70",data=json.dumps(changed).encode(),code=2)["ok"]
     assert not call("tracker","relay",code=2)["ok"]
     print("PASS tracker discovery, shared bank, cell edits, stem export and verify")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root=Path(tmp)
+    assert call("mappings")["result"]==call("describe")["result"]["spectral"]
+    for name,sha in [
+        ("orbit","1f96e123aa443115ea89684dcf7cf8a84be43fb295ca0819064b388f830eda4e"),
+        ("flux","8318143f93ea3a4ea251bb76d08e73a1adf7c24aebf03a23ad1468c9fecece82")
+    ]:
+        r=call("spectral",name)
+        assert r==call("new",name)
+        data=json.dumps(r).encode()
+        v=call("inspect","-",data=data)["result"]
+        assert v["wav_sha256"]==sha and v["clipped"]==0
+        assert len(v["spectrum"]["power_q20"])==2049
+        assert v["lineage"][0]["data_sha256"]==hashlib.sha256(
+            json.dumps(r["cues"][0]["sound"]["source"]["values"],separators=(",",":")).encode()).hexdigest()
+        f=call("freeze","-",data=data)
+        export=call("render","-","--out",root/name,"--stems",data=json.dumps(f).encode())["result"]
+        assert export["plan_sha256"]==v["plan_sha256"] and export["wav_sha256"]==sha
+        assert json.loads((root/name/"receipt.json").read_bytes())["lineage"]==v["lineage"]
+        assert call("verify",root/name)["result"]["verified"]
+        assert call("inspect","-","--at",str(v["frames"]),data=data,code=2)["error"]["path"]=="at"
+    custom=call("spectral","orbit","--values","[-6,3,0,12]","--source","speed","--revision","lap-2",
+                "--mapping","rank","--root","60","--bpm","220","--seed","4294967295")
+    assert custom["cues"][0]["sound"]["source"]==dict(id="speed",revision="lap-2",values=[-6,3,0,12])
+    req=dict(op="inspect",recipe=custom,at=100)
+    rows=batch(b'\n'.join(json.dumps(x).encode() for x in [dict(req,op="check"),req]),root,3)
+    assert not rows[0]["ok"] and rows[1]["result"]["spectrum"]["windows"]==1
+    assert call("spectral","orbit","--values","[]",code=2)["error"]["path"].endswith("values")
+    print("PASS spectral reference WAVs, inspection, frozen plans, receipts and CLI/API validation")

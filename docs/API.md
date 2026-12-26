@@ -17,12 +17,14 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
+| inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
 | cell | recipe, cell | Validated recipe after inserting, replacing or clearing one tracker note |
 | patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
 | variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
 | voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
-| freeze | recipe | Recipe with generated voice phones and noise layers materialised for editing |
+| freeze | recipe | Recipe with generated voice phones, noise layers and checked spectral notes materialised for editing |
 | check | recipe | Normalized recipe, frames, event count and hashes |
 | edit | recipe, changes | Validated recipe with all requested replacements |
 | plan | recipe | Timing, identities and the resolved event plan |
@@ -51,9 +53,11 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| cues[].sound | Exactly one tracker, noise, voice, speech, sfx or music definition |
+| cues[].sound | Exactly one spectral, tracker, noise, voice, speech, sfx or music definition |
 
-Normalized recipes containing tracker, noise or voice cues must fit within 65,280 bytes.
+Normalized recipes containing spectral, tracker, noise or voice cues must fit within 65,280 bytes.
+
+**Spectral** maps a versioned integer series onto the music bus. Use `mappings` for discovery and `freeze` for a checked note snapshot. `result.lineage` accompanies spectral recipes in check, plan, render, inspect and export receipts. Each track's `spectral` object in the plan carries its source, per-row scale degrees and resolved lane seeds. See the [Spectral Engine contract](SPECTRAL.md).
 
 **Tracker** uses the music bus. Supply `bpm`, `instruments`, `patterns` and `order`. Discover limits and a sample cell via `describe` → `result.tracker`. Use `cell` to address an onset by cue ID, pattern ID, zero-based row and instrument ID. Set `note` to a pitch object or `"off"`. The [tracker contract](TRACKER.md) covers waveform values, row timing, transitions and plan fields.
 
@@ -68,6 +72,10 @@ Normalized recipes containing tracker, noise or voice cues must fit within 65,28
 **Music** takes `style` (demoscene, industrial, drift or disco). Options include `bpm` (60–220, default 144), `bars` (1–16, default 4), `root` (MIDI 28–55, default 36) and `parts` (0–15, default 15). Add 1 for bass, 2 for lead, 4 for arp and 8 for drums. Zero gives a silent timeline. Supply `lead` as 16 absolute MIDI pitches (24–96) or null rests, repeated each bar. Omit the whole array for generated notes.
 
 Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Every event uses an absolute start frame and a duration in frames. The plan sorts tracks by start frame then ID. Events are ordered within each track. Changing cue order leaves the plan and PCM unchanged. Adding another cue cannot consume the first cue's random stream.
+
+## Inspecting audio
+
+`demolab inspect FILE [--select mix|music|speech|sfx] [--at FRAME]` and `op: "inspect"` measure the rendered audio for any recipe. Omit `at` for the mean power across overlapping windows or supply an absolute frame inside the file. The result adds `spectrum` to the render metadata. `spectrum.power_q20[k]` represents bin *k* at `k × 48000 / 4096` Hz. Peak and centroid frequencies use millihertz. An all-zero spectrum has no peaks and a null centroid. See [measurement details](SPECTRAL.md#spectral-inspection).
 
 ## Editing a recipe
 

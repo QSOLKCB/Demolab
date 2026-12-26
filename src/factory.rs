@@ -346,6 +346,9 @@ pub fn freeze(r: &Recipe) -> Result<Recipe> {
     crate::plan(r)?;
     let mut result = r.clone();
     for cue in &mut result.cues {
+        if let Sound::Spectral(s) = &mut cue.sound {
+            s.freeze(cue.seed ^ result.seed.rotate_left(13))?;
+        }
         if let Sound::Noise(s) = &mut cue.sound {
             s.expand();
         }

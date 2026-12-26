@@ -46,6 +46,15 @@ const edited=run(edit).json.result;
 edited.cues[0].sound.instruments[0].wave[7]=-127;
 edited.cues[0].sound.bpm=137;
 queries.push({id:'custom-tracker',op:'render',recipe:edited});
+queries.push({op:'mappings'});
+for (const mapping of ['linear','delta','rank','quadratic']){
+  const recipe=run({op:'example',preset:'orbit'}).json.result;
+  recipe.cues[0].sound.mapping=mapping;
+  const frozen=run({op:'freeze',recipe}).json.result;
+  queries.push({op:'plan',recipe},{op:'freeze',recipe},{op:'render',recipe:frozen,id:'spectral-'+mapping},
+    {op:'inspect',recipe,select:'music',at:54000},{op:'inspect',recipe:frozen});
+}
+queries.push({op:'inspect',recipe:score,select:'speech'});
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

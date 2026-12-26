@@ -25,6 +25,15 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Map and inspect game data
+
+1. Run `demolab mappings` to discover scales, limits and lanes. Start with `demolab spectral orbit --values '[8,3,5,7,1,0]' --source speed --revision lap-1 > lap.json`. The input must contain 1–64 integers.
+2. Keep a common source and seed when comparing mappings. Use `demolab set lap.json /cues/0/sound/mapping '"rank"' > ranked.json`. To vary only the bass, target `/cues/0/sound/streams/bass/seed`.
+3. Compare `result.lineage` from `check` and the matching track in `result.plan.tracks` from `plan`. Keep the data and source hashes with your A/B listening notes. Use `demolab inspect lap.json --select music` for the actual stereo power spectrum.
+4. Freeze the chosen take before handoff. A frozen score rejects stale source, seed, settings or notes. Remove its `frozen` field before deliberately remapping. Render into a new directory and verify the receipt.
+
+See the [Spectral guide](docs/SPECTRAL.md) for exact units, hash inputs and JSON Lines requests.
+
 ## Edit a tracker score
 
 1. Read `result.tracker` from `demolab describe`. Use `demolab tracker suite > song.json` for the full arrangement or select `title`, `stage` or `boss` to keep the bank and change the order.

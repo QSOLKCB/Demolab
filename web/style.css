@@ -294,3 +294,60 @@ button:disabled{cursor:default}
  #tracker .samples{gap:7px}
  #tracker .samples span{width:100%}
 }
+
+/* Spectral Engine */
+#spectral{--t:var(--b);margin-top:18px}
+#spectral h2{font-size:19px;margin-right:auto}
+#spectrumToggle[aria-pressed=true],#specFreeze{background:#17312d;color:#8ef0da;border-color:#38685c}
+#spectral label{font-size:13px;color:#c4c8ce;display:flex;gap:9px;align-items:center}
+#spectral button{font-size:13px;height:33px;padding:0 11px}
+#spectral input,#spectral select,#spectral textarea{background:#111316;padding:5px 8px;font:13px var(--mono);color:var(--ink);height:32px}
+#spectral input{width:100%}
+#specTools input{width:74px}
+.specRow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;justify-content:space-between}
+#specTools{gap:18px;border-bottom:1px solid var(--edge);padding-bottom:15px;margin-bottom:10px}
+.specCharts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+#specInput[hidden]+#specAnalysis{grid-column:1/-1}
+.specCharts .specRow{min-height:38px}
+.specCharts .eyebrow{color:var(--b);margin:0;overflow-wrap:anywhere}
+.specCharts .legend{font:12px var(--mono);color:#c9b6ff}
+.specCharts .legend:before{content:"";display:inline-block;background:#a18bd8;height:9px;width:9px;margin-right:7px}
+.specCharts canvas{display:block;width:100%;height:185px;border:1px solid #34363a;border-radius:7px;margin:5px 0;cursor:crosshair}
+.specCharts .small{color:#c3c6ca}
+#specAnalysis select,#specAnalysis button,#specInput button{font-size:12px;height:28px;padding:0 8px}
+#specSource{display:grid;grid-template-columns:1fr 1fr 2fr auto;align-items:end;gap:12px;padding:13px 0;border-top:1px solid var(--edge)}
+#specSource label{display:grid;gap:5px;min-width:0}
+#specSource textarea{width:100%;height:66px;resize:vertical}
+#specBank{margin-top:10px;border-top:1px solid var(--edge);padding-top:6px}
+.specLane{display:grid;grid-template-columns:84px minmax(0,1fr) 125px 88px;gap:15px;align-items:center;margin-top:7px}
+.specLane strong{font-size:14px;color:var(--lane);font-weight:500}
+.specSteps{display:grid;gap:2px;height:24px;position:relative;align-items:end}
+.specSteps span{background:#2a2d31;height:100%;border-radius:2px}
+.specSteps span.hit{background:var(--lane);opacity:.86}
+.specSteps:after{content:"";background:white;position:absolute;left:var(--cursor,-5%);width:1px;top:-1px;bottom:-1px;pointer-events:none}
+.specSteps{overflow:hidden}
+#specLineage dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin-bottom:0}
+#specLineage dd{margin:0;font:12px var(--mono);overflow-wrap:anywhere;color:#e0e2e4}
+@media(max-width:960px){
+  #specTools{gap:10px}
+  .specCharts{gap:14px}
+  .specLane{grid-template-columns:74px minmax(0,1fr) 107px 75px;gap:10px}
+  #specSource{grid-template-columns:1fr 1fr}
+  .seriesData{grid-column:1/-1}
+}
+@media(max-width:760px){
+  .specCharts{grid-template-columns:minmax(0,1fr)}
+  #specTools h2{width:100%}
+  #specTools label{display:grid;gap:4px}
+  #specTools input{width:62px}
+  #spectral{padding:14px}
+  .specLane{grid-template-columns:57px minmax(0,1fr) 85px 54px;gap:5px}
+  .specLane.eyebrow{letter-spacing:0;font-size:10px}
+  .specLane strong,.specLane input[type=number]{font-size:11px}
+  #spectral .specLane input{padding:3px}
+  .specSteps{gap:0}
+  .specSteps span{border-radius:0}
+  .specCharts canvas{height:148px}
+  .specCharts .small{font-size:11px;gap:5px}
+  #specSource button{grid-column:1/-1}
+}

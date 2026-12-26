@@ -25,8 +25,8 @@ function decodePcm(wav) {
 function render(recipe, solo='mix') {
   const normalized = invoke({op:'check',recipe}).recipe;
   const read = select => invoke({op:'render',recipe:normalized,select});
-  // A tracker-only mix equals its music stem. Avoid rendering the arrangement twice.
-  const onlyScore=normalized.cues.every(c=>c.sound.kind==='tracker');
+  // A tracker or spectral mix equals its music stem. Avoid rendering the arrangement twice.
+  const onlyScore=normalized.cues.every(c=>['tracker','spectral'].includes(c.sound.kind));
   const stems = lanes.map(bus=>onlyScore&&bus!==solo&&(bus!=='music'||solo==='mix')?null:read(bus));
   const result = solo==='mix' ? read('mix') : stems[lanes.indexOf(solo)];
   const signal=stems.map((stem,i)=>{
@@ -77,11 +77,11 @@ function drawControls() {
   const focus=document.activeElement?.id;
   $('rack').replaceChildren();
   lanes.forEach((bus,i)=>{
-    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus||(i===0&&c.sound.kind==='voice')||(i===1&&c.sound.kind==='noise')||(i===2&&c.sound.kind==='tracker'));
+    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus||(i===0&&c.sound.kind==='voice')||(i===1&&c.sound.kind==='noise')||(i===2&&['tracker','spectral'].includes(c.sound.kind)));
     const cue=cues.find(c=>c.id===chosen[bus])||cues[0];
     if(i===0)drawFactory(cue);
     if(i===1)drawFoundry(cue);
-    if(i===2)drawTracker(cue);
+    if(i===2){drawTracker(cue);drawSpectral(cue)}
     const strip=document.createElement('div');
     strip.className='strip';
     strip.style.setProperty('--t',colours[i]);
@@ -117,7 +117,7 @@ function drawControls() {
       for(const [label,sound] of [
         [['Voice',{kind:'voice',text:'Relay online!'}],['Cry',{kind:'voice',delivery:'fall'}]],
         [['Foundry',{kind:'noise',patch:'blaster'}],['Pickup',{kind:'sfx',patch:'pickup'}],['Siren',{kind:'sfx',patch:'siren'}]],
-        [['Tracker',presets.get('title').cues[0].sound],['Drift',{kind:'music',style:'drift'}]]
+        [['Spectral',presets.get('orbit').cues[0].sound],['Tracker',presets.get('title').cues[0].sound],['Drift',{kind:'music',style:'drift'}]]
       ][i]){
         const button=document.createElement('button');
         button.textContent=label;
@@ -161,7 +161,12 @@ function drawControls() {
         edit(c=>{(sound?c.sound:c)[key]=typeof v==='number'?Number(node.value):node.value});
       };
     }
-    if(cue.sound.kind==='tracker'){
+    if(cue.sound.kind==='spectral'){
+      const label=document.createElement('p');
+      label.className='cue-info';
+      label.textContent=titleCase(cue.sound.mapping)+' · '+cue.sound.source.values.length+' values';
+      strip.append(label);
+    }else if(cue.sound.kind==='tracker'){
       const label=document.createElement('p');
       label.className='cue-info';
       label.textContent=cue.sound.patterns.length+' patterns · '+cue.sound.instruments.length+' instruments';
@@ -229,7 +234,7 @@ function commit(b) {
   $('custom').textContent=entry?'Custom':b.recipe.name+' · Edited';
   $('scene').value=entry?entry[0]:'custom';
   for(const [i,k] of lanes.entries()){
-    $('track'+i).hidden=b.solo!==k&&((i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice'))||(i!==1&&b.recipe.cues.every(c=>c.sound.kind==='noise'))||(i!==2&&b.recipe.cues.every(c=>c.sound.kind==='tracker')));
+    $('track'+i).hidden=b.solo!==k&&((i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice'))||(i!==1&&b.recipe.cues.every(c=>c.sound.kind==='noise'))||(i!==2&&b.recipe.cues.every(c=>['tracker','spectral'].includes(c.sound.kind))));
     $('solo'+i).setAttribute('aria-pressed',k===b.solo);
     $('track'+i).classList.toggle('dim',b.solo!=='mix'&&b.solo!==k);
   }
@@ -272,6 +277,7 @@ function paint(b){
 }
 function showTime(b,n){
   showTrackerTime(b,n);
+  showSpectralTime(b,n);
   $("now").textContent=(n/rate).toFixed(3);$("length").textContent=(b.frames/rate).toFixed(3);
   $("marker").style.left="calc(var(--label) + (100% - var(--label)) * "+(n/b.frames)+")";
 }
@@ -322,11 +328,12 @@ function bind() {
       stop();
       frame=Math.min(current.frames-1,Math.floor(current.frames*pos));
       showTime(current,frame);
+      inspectCursor();
       if(resume)play(current,frame);
     };
   }
   $('scene').onchange=()=>{
-    activeCue=null;resetTracker();
+    activeCue=null;resetTracker();resetSpectrum();
     for(const lane of lanes)delete chosen[lane];
     commit(render(presets.get($('scene').value)));
   };
@@ -398,7 +405,7 @@ try {
   setupFoundry();
   setupTracker();
   bind();
-  commit(render(presets.get('suite')));
+  commit(render(presets.get('orbit')));
   document.querySelector('main').inert=false;
 }catch(err){
   setHint('Startup failed. '+err.message,true);
