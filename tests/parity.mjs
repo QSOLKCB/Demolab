@@ -9,11 +9,12 @@ const run = await soundEngine(readFileSync('target/wasm32-unknown-unknown/releas
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const root = process.argv[2];
 const queries = [];
-for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries']) {
+for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries','foundry','steps','engine']) {
   const recipe = JSON.parse(readFileSync('examples/'+preset+'.json','utf8'));
   const voice = ['rollcall','cries'].includes(preset);
-  if (voice) queries.push({id:preset+'-freeze',op:'freeze',recipe});
-  for (const select of voice ? ['mix','speech'] : ['mix','speech','sfx','music']) {
+  const noise = ['foundry','steps','engine'].includes(preset);
+  if (voice||noise) queries.push({id:preset+'-freeze',op:'freeze',recipe});
+  for (const select of voice ? ['mix','speech'] : noise ? ['mix','sfx'] : ['mix','speech','sfx','music']) {
     queries.push({id:preset+'-'+select,op:'render',recipe,select});
   }
   queries.push({id:preset,op:'plan',recipe});
@@ -28,6 +29,11 @@ queries.push({id:'custom',op:'render',recipe:one({kind:'voice',radio:93,pitch:65
   phones:[{symbol:'a',ms:450,bend:-120,stress:2},{symbol:'_',ms:80},{symbol:'S',ms:90}]})});
 queries.push({id:'callsign',op:'render',recipe:one({kind:'voice',text:'QSOL!',accent:'broad',
   pronunciations:{qsol:'kUsOl'}})});
+queries.push({id:'patches',op:'patches'});
+queries.push({id:'family',op:'variants',recipe:one({kind:'noise',patch:'footstep',surface:'metal',variation:99}),count:8});
+for (const job of readFileSync('examples/noise-bank.jsonl','utf8').trim().split('\n')) queries.push(JSON.parse(job));
+queries.push({id:'custom-noise',op:'render',recipe:one({kind:'noise',patch:'impact',variation:4294967295,
+  layers:[{id:'whip',source:'noise',level:80,hz:7300,end_hz:110,attack_pct:5,release_pct:95,pulse_hz:21}]})});
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

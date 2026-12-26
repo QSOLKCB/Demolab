@@ -1,31 +1,52 @@
 # Demolab
 
-**DML-002 · THE VOICE FACTORY** · v0.2.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-003 · THE NOISE FOUNDRY** · v0.3.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
-![Voice roll call in Chrome with four takes, the speech waveform and the editable phone timeline.](docs/studio.jpg)
+![The Noise Foundry in Chrome with a blaster waveform, three editable layers and bank export.](docs/studio.jpg)
 
 ## Try the studio
 
 Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
-1. Press **Play mix** in **Voice roll call** to hear Pilot, Scout, Warden and Droid read the same line. Use **Play cue** to isolate one take or **Cue WAV** to save it. Enter a new line and select **Compare all four**.
-2. Select a vowel and change its stress, timing or pitch bend. The first edit freezes the phones. **Reset to script** regenerates the line. Choose **Battle cries** for charge, hurt, fall and victory.
-3. Open **Relay station**. Click the timeline to seek. Pin A, change the speech pitch from 119 to 120 Hz and look for the first difference at frame **31,220**. Restore A to undo the experiment.
-4. Choose **Highway pursuit**, solo Music and switch **Arp** off. The 160 BPM score continues on the same timeline. **Export WAV** saves the selected bus. Click Solo again for the mix.
-5. Open **Recipe** to exchange editable JSON with an agent. Select **Save plan** to inspect the resolved notes and speech phones. **Verify replay** compares every byte of a second WASM render. Save your edits before closing the tab.
+1. Play **Foundry floor**. Select Blaster, isolate the arc with **Play layer**, then adjust the sweep, envelope and stereo position. **Pin A** keeps the original for comparison.
+2. Choose **Surface test** to hear boots on concrete, gravel, metal and wood. **Next variation** advances the selected take. **Bank ZIP** exports individual WAVs and replayable JSON Lines.
+3. In **Engine loop**, set the throttle and enable **Loop**. **Cue WAV** saves a seamless loop at that load. Choose rain, wind or machinery in the patch menu for more looping textures.
+4. Press **Play mix** in **Voice roll call** to hear Pilot, Scout, Warden and Droid read the same line. Use **Play cue** to isolate one take or **Cue WAV** to save it. Enter a new line and select **Compare all four**.
+5. Select a vowel and change its stress, timing or pitch bend. The first edit freezes the phones. **Reset to script** regenerates the line. Choose **Battle cries** for charge, hurt, fall and victory.
+6. Open **Relay station**. Click the timeline to seek. Pin A, change the speech pitch from 119 to 120 Hz and look for the first difference at frame **31,220**. Restore A to undo the experiment.
+7. Choose **Highway pursuit**, solo Music and switch **Arp** off. The 160 BPM score continues on the same timeline. **Export WAV** saves the selected bus. Click Solo again for the mix.
+8. Open **Recipe** to exchange editable JSON with an agent. Select **Save plan** to inspect the resolved notes and speech phones. **Verify replay** compares every byte of a second WASM render. Save your edits before closing the tab.
 
 | Scene | Duration | Try changing |
 | --- | ---: | --- |
+| [Foundry floor](examples/foundry.json) | 5.18 s | Blaster, impact and thunder layers |
+| [Surface test](examples/steps.json) | 3.675 s | Material and footstep variation |
+| [Engine loop](examples/engine.json) | 2 s | Throttle, exhaust and intake |
 | [Voice roll call](examples/rollcall.json) | 5.573 s | Character, accent, stress and radio mix |
 | [Battle cries](examples/cries.json) | 3.679 s | Cry contour, speed and seed |
 | [Relay station](examples/relay.json) | 8 s | The callout and lock timing |
 | [Highway pursuit](examples/pursuit.json) | 6 s | The siren tone and four music parts |
 | [Orbital sprint](examples/orbital.json) | 5⅓ s | The 180 BPM score seed |
 | [Launch bay](examples/launch.json) | 6⅔ s | The countdown and ignition cue |
+
+## Make effects for a game
+
+```sh
+demolab patches
+demolab noise footstep --surface gravel --seed 1983 --count 8 --out boots
+demolab verify boots/footstep-gravel-v0000
+demolab noise engine --throttle 75 --out fast
+demolab noise blaster --variation 4 | demolab freeze - > blaster.json
+demolab set blaster.json /cues/0/sound/layers/1/hz 1700 > bright.json
+demolab variants bright.json --count 4 | demolab api --out shots
+demolab api --out game-fx < examples/noise-bank.jsonl
+```
+
+Each `noise` cue mixes up to eight layers on the SFX bus. The stock patches cover footsteps, engines, blasters, impacts, rain, wind, thunder and machinery. The [Noise Foundry guide](docs/NOISE.md) covers custom layers, loop boundaries, bank IDs and the JSON API. The original eight `sfx` patches keep their existing renderer.
 
 ## Make a game voice
 
@@ -41,7 +62,7 @@ demolab cry fall --character warden --seed 42 --out falling
 demolab api --out dialogue < examples/voice-bank.jsonl
 ```
 
-The new `voice` cue runs on the speech bus. It uses seeded breath, integer formant synthesis and an optional radio filter. Accents are stylised vowel and r-colouring controls. The built-in English dictionary is small. Use pronunciation overrides for unusual words and listen to each line before shipping. Existing `speech` recipes retain their DML-001 audio. See the [phone alphabet and JSON examples](docs/VOICE.md).
+The `voice` cue runs on the speech bus. It uses seeded breath, integer formant synthesis and an optional radio filter. Accents are stylised vowel and r-colouring controls. The built-in English dictionary is small. Use pronunciation overrides for unusual words and listen to each line before shipping. Existing `speech` recipes retain their DML-001 audio. See the [phone alphabet and JSON examples](docs/VOICE.md).
 
 ## Build and run
 
@@ -91,7 +112,7 @@ The final command renders three jobs into their own directories. Every input lin
 ## Sound Engine features
 
 - Mechanical English speech using a small pronunciation dictionary, voiced formants and seeded consonants. Unknown words use approximate letter rules.
-- Eight effects covering laser, explosion, pickup, patrol siren, lock, ignition, hit and jump.
+- Eight classic effects covering laser, explosion, pickup, patrol siren, lock, ignition, hit and jump.
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
 - Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Streaming, long arrangements and spatial processing are future missions.
 
@@ -103,15 +124,15 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | --- | --- | --- |
 | DML-000 | The Soundcheck | Original JavaScript listening study |
 | DML-001 | The Sound Engine | Rust core, CLI, API and WASM studio |
-| DML-002 | **The Voice Factory** | Editable phonemes, accents, callouts and battle cries |
-| DML-003 | The Noise Foundry | Layered effects, vehicles and environments |
+| DML-002 | The Voice Factory | Editable phonemes, accents, callouts and battle cries |
+| DML-003 | **The Noise Foundry** | Layered patches, looping textures and reproducible sound families |
 | DML-004 | The Demoscene | Tracker patterns and custom instruments |
 | DML-005 | The Spectral Engine | Mathematical synthesis and analysis |
 | DML-006 | The Conductor | Gameplay-driven music and transitions |
 | DML-007 | The Mixing Desk | Spatial audio, dynamics and room effects |
 | DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
 
-DML-001 and DML-002 are implemented. DML-003 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-003 are implemented. DML-004 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
@@ -120,10 +141,11 @@ cargo fmt --all -- --check
 cargo test --frozen
 cargo build --release --bin demolab --frozen
 uv run --offline --no-project python tests/cli.py
+uv run --offline --no-project python tests/sweep.py
 uv run --offline --no-project python tools/build.py
 bun tests/parity.mjs "$(mktemp -d)/bank"
 ```
 
 The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover six reference hashes, aligned stem sums, 1,000 seeded effect replays and 1,000 voice replays, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. Musical quality and intelligibility still need listening tests.
+Tests cover nine reference WAV hashes, aligned stem sums, loop boundaries, 1,000 seeded replays each for classic effects, voices and footsteps, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.

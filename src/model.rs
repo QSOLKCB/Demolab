@@ -82,6 +82,7 @@ pub enum Patch {
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Sound {
     Voice(crate::Voice),
+    Noise(crate::Noise),
     Speech {
         text: String,
         #[serde(default = "pitch")]
@@ -145,6 +146,7 @@ pub(crate) struct Event {
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Source {
+    Layer(crate::foundry::LayerEvent),
     Vocal(crate::factory::Vocal),
     Phone { symbol: char, pitch: u32 },
     Effect { patch: Patch, tone: u32 },
@@ -226,6 +228,10 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let seed = c.seed ^ r.seed.rotate_left(13);
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
         let (bus, len) = match &c.sound {
+            Sound::Noise(s) => (
+                "sfx",
+                crate::foundry::sequence(s, &format!("{p}.sound"), c.at, seed, &mut events)?,
+            ),
             Sound::Voice(v) => (
                 "speech",
                 crate::factory::sequence(v, &format!("{p}.sound"), c.at, &mut events)?,
@@ -333,13 +339,15 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     }
     // Normalization can expand defaults on short user-supplied segments.
     // Leave room for the JSON Lines envelope when replaying the export.
-    if r.cues.iter().any(|c| matches!(c.sound, Sound::Voice(_)))
+    if r.cues
+        .iter()
+        .any(|c| matches!(c.sound, Sound::Voice(_) | Sound::Noise(_)))
         && crate::compact(r).len() > MAX_INPUT - 256
     {
         return Err(Error::new(
             "budget",
             "cues",
-            "normalized recipe too large, split the voice bank",
+            "normalized recipe too large, split the sound bank",
         ));
     }
     tracks.sort_by(|a, b| a.at.cmp(&b.at).then(a.id.cmp(&b.id)));

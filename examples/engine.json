@@ -1,0 +1,16 @@
+{
+  "format": "demolab.v1",
+  "name": "Engine loop",
+  "seed": 1983,
+  "cues": [
+    {
+      "id": "motor",
+      "at": 0,
+      "sound": {
+        "kind": "noise",
+        "patch": "engine",
+        "throttle": 40
+      }
+    }
+  ]
+}

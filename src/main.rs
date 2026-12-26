@@ -10,15 +10,20 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-002    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-003    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
-  demolab new rollcall|cries|relay|pursuit|orbital|launch
+  demolab patches                           Discover foundry presets and sources
+  demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery
+    [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
+    [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
+  demolab variants FILE --count N           Print render jobs for demolab api
+  demolab new foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
     Both accept --character pilot|scout|warden|droid --accent neutral|broad|rhotic
     --pitch HZ --speed PCT --radio PCT --seed U32 [--out NEW_DIR] [--stems]
-  demolab freeze FILE                       Print recipe with editable voice phones
+  demolab freeze FILE                       Print recipe with editable phones and layers
   demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
   demolab sfx pickup [--duration-ms MS] [--tone PCT]
   demolab music [--style demoscene] [--bpm N] [--bars N] [--root MIDI] [--parts MASK]
@@ -31,7 +36,7 @@ const HELP: &str = r#"Demolab • DML-002    48 kHz stereo PCM16
 
 FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
 recipe unless --out NEW_DIR is provided. New, freeze, set, schema and recipes are raw JSON.
-All other data commands emit JSON envelopes. --json is accepted for scripts.
+Variants and noise --count print JSON Lines. Other data commands emit JSON envelopes. --json is accepted for scripts.
 Exit 0 success, 1 file or verification failure, 2 invalid input, 3 batch errors."#;
 
 type Flags = BTreeMap<String, String>;
@@ -74,6 +79,26 @@ fn print_json(v: &Value) -> io::Result<()> {
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     let seed = take_num(f, "--seed", 0)?;
     let sound = match op {
+        "noise" => {
+            let mut number = |key: &str| {
+                if f.contains_key(key) {
+                    take_num(f, key, 0).map(Some)
+                } else {
+                    Ok(None)
+                }
+            };
+            Sound::Noise(Noise {
+                patch: decode(&compact(&words[0]))?,
+                duration_ms: number("--duration-ms")?,
+                throttle: number("--throttle")?,
+                surface: f
+                    .remove("--surface")
+                    .map(|s| decode(&compact(&s)))
+                    .transpose()?,
+                variation: take_num(f, "--variation", 0)?,
+                layers: Vec::new(),
+            })
+        }
         "voice" | "cry" => {
             let mut pronunciations = BTreeMap::new();
             if let Some(list) = f.remove("--pronounce") {
@@ -261,8 +286,8 @@ fn dispatch() -> Result<u8> {
     }
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" => 1,
-        "api" | "schema" | "describe" | "music" | "voices" => 0,
+        | "freeze" | "noise" | "variants" => 1,
+        "api" | "schema" | "describe" | "music" | "voices" | "patches" => 0,
         "diff" => 2,
         "set" => 3,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
@@ -279,7 +304,7 @@ fn dispatch() -> Result<u8> {
     if out.is_some()
         && !matches!(
             op,
-            "api" | "render" | "music" | "speech" | "sfx" | "voice" | "cry"
+            "api" | "render" | "noise" | "variants" | "music" | "speech" | "sfx" | "voice" | "cry"
         )
     {
         return Err(invalid("--out", "only for audio exports"));
@@ -290,6 +315,30 @@ fn dispatch() -> Result<u8> {
     if op == "api" {
         no_extras(&f)?;
         return batch(out.as_deref(), stems);
+    }
+    if op == "variants" || (op == "noise" && f.contains_key("--count")) {
+        let count = take_num(&mut f, "--count", 0)?;
+        let recipe = if op == "variants" {
+            read_recipe(&words[0])?
+        } else {
+            quick(op, &words, &mut f)?
+        };
+        no_extras(&f)?;
+        let jobs = variants(&recipe, count)?;
+        let mut failed_any = false;
+        for job in jobs {
+            let value = if out.is_some() {
+                let render: Request = decode(&compact(&job))?;
+                request(&render, out.as_deref(), stems, true).unwrap_or_else(|e| {
+                    failed_any = true;
+                    failed(render.id.as_deref(), e).json
+                })
+            } else {
+                job
+            };
+            print_json(&value).map_err(|e| Error::new("io", "stdout", e.to_string()))?;
+        }
+        return Ok(if failed_any { 3 } else { 0 });
     }
     if matches!(op, "diff" | "render") {
         q.select = f.remove("--select")
@@ -304,7 +353,7 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "speech" | "sfx" | "music" | "voice" | "cry" => {
+        "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {
@@ -315,7 +364,7 @@ fn dispatch() -> Result<u8> {
                 None
             }
         }
-        "describe" | "voices" => None,
+        "describe" | "voices" | "patches" => None,
         _ => {
             if op == "render" && out.is_none() {
                 return Err(invalid("--out", "provide a new output directory"));

@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Voice Factory</title>
+<title>Demolab · The Noise Foundry</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-002 &nbsp; / &nbsp; The Voice Factory</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-003 &nbsp; / &nbsp; The Noise Foundry</span></div>
 <div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
 <div class="transport">
@@ -22,6 +22,55 @@
 <section class="console" aria-label="Audio timeline">
 <div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
 <div class="status"><div class="row"><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
+</section>
+<section id="foundry" class="strip" aria-label="Noise Foundry" hidden>
+<div class="nf-row">
+  <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>Noise Foundry</h2>
+  <div id="takes" class="row" aria-label="Patch cues"></div>
+  <div class="row"><button id="hearNoise">Play cue</button><button id="saveNoise">Cue WAV</button></div>
+</div>
+<div class="nf-row options">
+  <label>Patch<select id="noisePatch"></select></label>
+  <label id="surfaceBox">Surface<select id="surface"></select></label>
+  <label id="throttleBox">Throttle <output id="loadPct"></output><input id="throttle" type="range" min="0" max="100"></label>
+  <label>Duration · ms<input type="number" id="noiseDuration" max="12000"></label>
+  <label>Variation ID<input type="number" id="variation" min="0" max="4294967295"></label>
+  <button id="nextTake">Next variation</button>
+  <div class="row bank-tools">
+    <select id="quantity" aria-label="Bank size"><option value="2">2 takes</option><option value="4" selected>4 takes</option><option value="8">8 takes</option></select>
+    <button id="bank" title="Export individual WAVs and replayable JSON Lines">Bank ZIP</button>
+  </div>
+</div>
+<div class="nf-body">
+  <div class="stack">
+    <div class="nf-row"><div class="eyebrow" id="layerCount"></div><span class="small" id="noiseMode"></span></div>
+    <div id="layers"></div>
+    <div class="row layerActions">
+      <button id="hearLayer">Play layer</button><button id="duplicate">Duplicate</button><button id="removeLayer">Remove</button>
+      <button class="flat" id="resetLayers">Reset layers</button>
+    </div>
+  </div>
+  <div class="inspector">
+    <div class="nf-row"><span id="layerName" class="eyebrow"></span><span class="small" id="resolved"></span></div>
+    <div class="nf-fields">
+      <label>Source<select id="osc"></select></label>
+      <label>Rate · Hz<input id="layerHz" type="number" min="10" max="10000"></label>
+      <label id="endBox">End · Hz<input id="endHz" type="number" min="10" max="10000" placeholder="Flat"></label>
+      <label>Pulse · Hz<input id="pulseHz" type="number" min="0" max="200"></label>
+    </div>
+    <div class="nf-fields" id="gate">
+      <label>Start · %<input id="layerStart" type="number" min="0" max="99"></label>
+      <label>Span · %<input id="layerSpan" type="number" min="1" max="100"></label>
+      <label>Attack · %<input id="layerAttack" type="number" min="1" max="99"></label>
+      <label>Release · %<input id="layerRelease" type="number" min="1" max="99"></label>
+    </div>
+    <div class="nf-row sliders">
+      <label>Level <output id="levelPct"></output><input type="range" id="layerLevel" min="0" max="100"></label>
+      <label>Pan <output id="panPct"></output><input type="range" id="layerPan" min="-100" max="100"></label>
+    </div>
+    <div class="small" id="layerHint"></div>
+  </div>
+</div>
 </section>
 <section id="factory" class="strip" aria-label="Voice Factory" hidden>
 <div class="vf-head">
@@ -62,28 +111,30 @@
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Voice-Factory.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Noise-Foundry.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
-<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved notes and phones. Open JSON takes an editable recipe.</p>
+<p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved layers, notes and phones. Open JSON takes an editable recipe.</p>
 <textarea id="code" spellcheck="false" aria-label="Recipe JSON"></textarea>
 <div class="error" id="invalid" role="alert"></div>
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Voice Factory</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Noise Foundry</h2><button class="flat" data-close>Close</button></div>
+<p>Select an effect and click a layer to edit it. Choose Engine, change Throttle and enable Loop to hear a running motor. Bank ZIP saves consecutive variations and a jobs.jsonl file for the CLI. Switching patches or resetting layers discards manual layer edits.</p>
 <p>Select a voice, change the line and use Compare all four to start a new cast from that take. Click a phone to adjust its timing, stress or pitch bend. Editing a phone freezes the timeline. Reset to script regenerates it. A dash represents a pause.</p>
 <p>Choose a scene, press Play mix and click the timeline to seek. Solo a bus to export a single stem, with silence preserved for alignment. Use the cue menu on each strip to edit individual sounds.</p>
 <p>Pin A stores one mix for comparison. Try switching off Arp or changing speech pitch. Verify replay renders the current recipe again in Rust and compares the WAV bytes. The speech model approximates short English callouts. The three stems sum with clipping to signed 16-bit stereo.</p>
 <p>Edits live in memory. Choose Recipe and Save JSON to keep them. Device resampling may change playback.</p>
 <div class="small">Selected WAV · SHA-256</div><p class="small" id="digest"></p>
-<p><a href="https://github.com/QSOLKCB/Demolab" target="_blank" rel="noopener">GitHub repository</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/VOICE.md" target="_blank" rel="noopener">Voice guide</a></p>
+<p><a href="https://github.com/QSOLKCB/Demolab" target="_blank" rel="noopener">GitHub repository</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/VOICE.md" target="_blank" rel="noopener">Voice guide</a> · <a href="https://github.com/QSOLKCB/Demolab/blob/main/docs/NOISE.md" target="_blank" rel="noopener">Foundry guide</a></p>
 <details><summary>Source and licence</summary><pre>__NOTICE__</pre></details>
 </dialog>
 <script type="module">
 __ENGINE__
 const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
 __FACTORY__
+__FOUNDRY__
 __DESK__
 </script>
 </html>

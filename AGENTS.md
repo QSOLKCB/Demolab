@@ -25,6 +25,14 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Design layered effects
+
+1. Discover patch names, loop flags and sources with `demolab patches`. For one footstep try `demolab noise footstep --surface metal --seed 42 --variation 7`. Engine loops take `--throttle 0` through `--throttle 100`.
+2. Use `freeze` before editing individual layers. Find the intended layer by ID, then use its array index for a JSON Pointer. To change material on a frozen footstep, replace `surface` and set `layers` to `[]` together. Use the plan to inspect the actual rates and timing.
+3. For a family, pipe `demolab variants FILE --count 8` into `demolab api --out family`. To rebuild a studio ZIP, feed the extracted `jobs.jsonl` to that same API. Preserve the seed, ID, variation and recipe. Never infer the design from the filename alone.
+
+See [Noise Foundry](docs/NOISE.md) for the layer contract and [the example bank](examples/noise-bank.jsonl) for multiple materials and throttle settings.
+
 ## Edit a character voice
 
 Use `demolab voices` for the current alphabet and cast. For a new game line start with `demolab voice "QSOL online!" --pronounce qsol=kUsOl --character pilot`. Use `demolab cry hurt --character scout` for a nonverbal reaction. Keep the older `speech` kind when replaying approved DML-001 takes.

@@ -54,3 +54,5 @@ jobs:
           if-no-files-found: error
       - name: Offline browser controls and exports
         run: pipx run --spec uv==0.9.6 uv run --no-project --with playwright==1.55.0 python tests/browser.py
+      - name: Sweep 6500 stock effect variations
+        run: python3 tests/sweep.py

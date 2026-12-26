@@ -381,6 +381,205 @@
                     }
                   ]
                 }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "patch"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "const": "noise"
+                  },
+                  "patch": {
+                    "enum": [
+                      "footstep",
+                      "engine",
+                      "blaster",
+                      "impact",
+                      "rain",
+                      "wind",
+                      "thunder",
+                      "machinery"
+                    ]
+                  },
+                  "surface": {
+                    "enum": [
+                      "concrete",
+                      "gravel",
+                      "metal",
+                      "wood",
+                      null
+                    ]
+                  },
+                  "throttle": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": null
+                  },
+                  "duration_ms": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 20,
+                    "maximum": 12000,
+                    "default": null
+                  },
+                  "variation": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4294967295,
+                    "default": 0
+                  },
+                  "layers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "source",
+                        "hz",
+                        "level"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "source": {
+                          "enum": [
+                            "tone",
+                            "triangle",
+                            "motor",
+                            "noise",
+                            "grit",
+                            "drops"
+                          ]
+                        },
+                        "hz": {
+                          "type": "integer",
+                          "minimum": 10,
+                          "maximum": 10000
+                        },
+                        "end_hz": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 10,
+                          "maximum": 10000,
+                          "default": null
+                        },
+                        "level": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "pan": {
+                          "type": "integer",
+                          "minimum": -100,
+                          "maximum": 100,
+                          "default": 0
+                        },
+                        "pulse_hz": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 200,
+                          "default": 0
+                        },
+                        "start_pct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 99,
+                          "default": 0
+                        },
+                        "span_pct": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 100,
+                          "default": 100
+                        },
+                        "attack_pct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "default": 0
+                        },
+                        "release_pct": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100,
+                          "default": 0
+                        }
+                      }
+                    },
+                    "maxItems": 8,
+                    "default": []
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": {
+                        "patch": {
+                          "enum": [
+                            "engine",
+                            "rain",
+                            "wind",
+                            "machinery"
+                          ]
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "duration_ms": {
+                          "minimum": 250
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "patch": {
+                          "const": "footstep"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "surface": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": {
+                        "patch": {
+                          "const": "engine"
+                        }
+                      }
+                    },
+                    "else": {
+                      "properties": {
+                        "throttle": {
+                          "type": "null"
+                        }
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }

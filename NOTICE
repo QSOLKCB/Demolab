@@ -1,4 +1,4 @@
-Demolab · DML-002 · The Voice Factory
+Demolab · DML-003 · The Noise Foundry
 QSOL-IMC / Trent Slade and contributors
 Apache License 2.0
 
@@ -17,3 +17,6 @@ finite plans, separate random streams and aligned stems.
 QSOLKCB/VANILLAJS b0aac97725e16e6797a2ff85a87ab716f3684cbd informed the
 sample-indexed effects. The interface adapts the Demolab Soundcheck study.
 The JavaScript synthesis code and prototype WAVs are excluded.
+
+The Noise Foundry uses original integer oscillators, seeded interpolated
+noise and periodic layer patches. No external sound samples are bundled.

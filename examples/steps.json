@@ -1,0 +1,87 @@
+{
+  "format": "demolab.v1",
+  "name": "Surface test",
+  "seed": 1983,
+  "cues": [
+    {
+      "id": "concrete1",
+      "at": 0,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "concrete",
+        "variation": 0
+      }
+    },
+    {
+      "id": "concrete2",
+      "at": 18960,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "concrete",
+        "variation": 1
+      }
+    },
+    {
+      "id": "gravel1",
+      "at": 48000,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "gravel",
+        "variation": 0
+      }
+    },
+    {
+      "id": "gravel2",
+      "at": 66960,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "gravel",
+        "variation": 1
+      }
+    },
+    {
+      "id": "metal1",
+      "at": 96000,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "metal",
+        "variation": 0
+      }
+    },
+    {
+      "id": "metal2",
+      "at": 114960,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "metal",
+        "variation": 1
+      }
+    },
+    {
+      "id": "wood1",
+      "at": 144000,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "wood",
+        "variation": 0
+      }
+    },
+    {
+      "id": "wood2",
+      "at": 162960,
+      "sound": {
+        "kind": "noise",
+        "patch": "footstep",
+        "surface": "wood",
+        "variation": 1
+      }
+    }
+  ]
+}
