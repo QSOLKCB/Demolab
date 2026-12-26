@@ -17,14 +17,15 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| conduct | recipe | One sample-timed schedule per conductor cue, including the target frame of every trace input and the winning ticks |
 | mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
 | inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
 | cell | recipe, cell | Validated recipe after inserting, replacing or clearing one tracker note |
 | patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
 | variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
 | voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
-| freeze | recipe | Recipe with generated voice phones, noise layers and checked spectral notes materialised for editing |
+| freeze | recipe | Recipe with generated voice phones, noise layers, checked spectral notes and conductor decisions materialised for editing |
 | check | recipe | Normalized recipe, frames, event count and hashes |
 | edit | recipe, changes | Validated recipe with all requested replacements |
 | plan | recipe | Timing, identities and the resolved event plan |
@@ -53,9 +54,11 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| cues[].sound | Exactly one spectral, tracker, noise, voice, speech, sfx or music definition |
+| cues[].sound | Exactly one conductor, spectral, tracker, noise, voice, speech, sfx or music definition |
 
-Normalized recipes containing spectral, tracker, noise or voice cues must fit within 65,280 bytes.
+Normalized recipes containing conductor, spectral, tracker, noise or voice cues must fit within 65,280 bytes.
+
+**Conductor** uses the music bus. Supply `style`, `bpm`, `root`, `bars` and an ordered `trace` of 60 Hz game inputs. Customize `grid`, `fade_rows` and `states` as needed. `describe` exposes defaults under `result.conductor`. The `conduct` operation resolves the timeline without generating PCM. Reports and receipts include `runs` with trace and schedule SHA-256 values. See the [Conductor contract](CONDUCTOR.md) for performance recording, state arbitration and JSON Lines examples.
 
 **Spectral** maps a versioned integer series onto the music bus. Use `mappings` for discovery and `freeze` for a checked note snapshot. `result.lineage` accompanies spectral recipes in check, plan, render, inspect and export receipts. Each track's `spectral` object in the plan carries its source, per-row scale degrees and resolved lane seeds. See the [Spectral Engine contract](SPECTRAL.md).
 

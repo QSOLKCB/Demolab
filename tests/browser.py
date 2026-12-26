@@ -39,10 +39,8 @@ def main():
         compare("chase","music")
         assert page.locator("#runInputs button").count()==12
         assert "11 decisions" in page.inner_text("#runSummary")
-        page.screenshot(path="conductor.jpg",quality=88,full_page=True)
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
         page.set_viewport_size({"width":1440,"height":960})
         def run_plan(r):
             reply=subprocess.check_output(["target/release/demolab","conduct","-"],input=json.dumps(r).encode())
@@ -65,7 +63,16 @@ def main():
         assert trace[2]==dict(tick=100,intensity=76,stinger="hit")
         click("runDelete")
         assert page.locator("#runInputs button").count()==12
+        click("runDelete")
+        assert page.locator("#runInputs button").count()==11
         page.set_input_files("#traceFile","examples/chase-trace.json")
+        expect(page.locator("#runInputs button")).to_have_count(12)
+        assert json.loads(save("runExport"))==chase["cues"][0]["sound"]["trace"]
+        page.locator("#runStates summary").click()
+        page.get_by_label("chase lead",exact=True).fill("41")
+        page.get_by_label("chase lead",exact=True).press("Tab")
+        assert json.loads(save("runLock"))["cues"][0]["sound"]["states"][2]["layers"]["lead"]==41
+        page.locator("#runStates summary").click()
         click("undo")
         click("pin")
         click("runRecord")

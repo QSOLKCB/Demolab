@@ -58,13 +58,13 @@ function plotRun(){
     c.lineTo(w,bottom);c.lineTo(0,bottom);c.fillStyle=runColours[i]+'38';c.fill();
   });
   const marks=s.decisions.filter(d=>d.stinger);
-  let last=-1;
-  for(const d of marks){
+  for(const [index,d] of marks.entries()){
     const a=x(d.at),y=h-17;
     c.fillStyle='#f9c281';
     c.beginPath();c.moveTo(a-5,y);c.lineTo(a,y-5);c.lineTo(a+5,y);c.lineTo(a,y+5);c.fill();
     const size=c.measureText(d.stinger).width;
-    if(a+7>last&&a+size+8<w){c.fillText(d.stinger,a+7,y+4);last=a+size+13}
+    const limit=marks[index+1]?x(marks[index+1].at)-6:w;
+    if(a+size+9<limit)c.fillText(d.stinger,a+7,y+4);
   }
   el.onclick=e=>{
     stop();
@@ -250,16 +250,19 @@ async function performRun(cue){
   }
   function finish(keep){
     if(ended)return;
+    let kept;
+    if(keep){
+      try{kept=render(take,current.solo)}
+      catch(err){message.textContent=err.message;return}
+    }
     ended=true;
     cancelAnimationFrame(animation);
     for(const node of nodes){node.stop();node.disconnect()}
     document.removeEventListener('visibilitychange',pause);
     modal.close();
-    if(keep){
-      try{
-        selectedTick=active.sound.trace.at(-1)?.tick??0;
-        commit(render(take,current.solo));
-      }catch(err){setHint(err.message,true)}
+    if(kept){
+      selectedTick=active.sound.trace.at(-1)?.tick??0;
+      commit(kept);
     }
   }
   function pause(){
@@ -278,6 +281,8 @@ async function performRun(cue){
     const item=Object.assign({tick},merge?old.at(-1):{},action);
     active.sound.trace=[...(merge?old.slice(0,-1):old),item];
     try{
+      // Enforce the budget of the complete scene as well as the solo preview.
+      invoke({op:'check',recipe:take});
       const next=runSchedule(preview,active.id);
       const at=next.targets.at(-1);
       if(at==null)throw Error('Past the last grid boundary.');

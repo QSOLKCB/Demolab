@@ -25,6 +25,14 @@ The first change in this experiment occurs at stereo frame 31,220. The requested
 
 For a string change, the last argument is JSON. For example, use `demolab set take-b.json /cues/1/sound/text '"Access granted."'`. Use a new destination for shell redirection. Redirecting into the input file truncates it before the program starts.
 
+## Score gameplay
+
+1. Read `result.conductor` from `demolab describe`. Start from `demolab conductor chase` or pipe an ordered array of 60 Hz inputs into `demolab conductor patrol --trace -`. Each tick can set intensity, request a stinger or do both.
+2. Use `demolab conduct FILE` before rendering. Match the cue ID in `result.schedules`. Inspect `targets` for null deadlines and compare each decision’s winning ticks with the requested inputs. Use `grid` and `fade_rows` to change timing.
+3. Compare like-for-like takes with the same root, style, tempo and seed. Use `freeze` on the chosen run and render into a fresh directory. Verify the result and keep the input trace, decision schedule and receipt together. Strip `sound.frozen` before deliberate schedule edits.
+
+See the [Conductor guide](docs/CONDUCTOR.md) for the collision policy and the [chase trace](examples/chase-trace.json) for an example.
+
 ## Map and inspect game data
 
 1. Run `demolab mappings` to discover scales, limits and lanes. Start with `demolab spectral orbit --values '[8,3,5,7,1,0]' --source speed --revision lap-1 > lap.json`. The input must contain 1–64 integers.
