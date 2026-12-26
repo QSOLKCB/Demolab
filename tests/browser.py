@@ -48,9 +48,7 @@ def main():
         assert page.inner_text("#spatialToggle")=="Spatial"
         assert "Frame" in page.inner_text("#position")
         assert save("export")==native_recipe(indoor)
-        page.screenshot(path="mixer.jpg",full_page=True,quality=88,clip={"x":0,"y":0,"width":1440,"height":1254})
         page.set_viewport_size({"width":390,"height":844})
-        page.screenshot(path="mobile.jpg",full_page=True,quality=80,clip={"x":0,"y":0,"width":390,"height":2400})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
         assert json.loads(save("saveMeters"))["meters"]["music"]["duck_pct"]==68
