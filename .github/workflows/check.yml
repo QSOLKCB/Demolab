@@ -1,7 +1,7 @@
 name: Sound engine
 on:
   push:
-    branches: [main, dml-008/the-cartridge]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -17,12 +17,9 @@ jobs:
         run: |
           rustc -Vv
           cargo fetch --locked
-      - name: Format review
-        run: |
-          cargo fmt --all
-          git diff -- '*.rs' | gzip -n | base64 -w 160 | sed 's/^/FMT /'
       - run: cargo test --frozen
       - run: cargo build --release --lib --target wasm32-unknown-unknown --frozen
+      - run: cargo fmt --all -- --check
       - run: cargo build --release --bin demolab --lib --frozen
       - run: cargo build --release --example relay_run --frozen
       - run: python3 tests/cli.py
@@ -36,10 +33,14 @@ jobs:
         run: |
           python3 tools/build.py
           sha256sum dist/index.html
-          cp dist/index.html index.html
+          cmp dist/index.html index.html || {
+            echo "Refresh the Pages studio with python3 tools/build.py && cp dist/index.html index.html"
+            exit 1
+          }
       - name: Package native CLI and examples
         run: |
-          mkdir -p dist/Demolab
+          mkdir -p dist/Demolab/tests
+          cp tests/device.c dist/Demolab/tests/
           cp target/release/demolab dist/Demolab/
           cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json bank.schema.json events.schema.json dist/Demolab/
           cp dist/index.html dist/Demolab/
@@ -61,11 +62,5 @@ jobs:
           if-no-files-found: error
       - name: Offline browser controls and exports
         run: pipx run --spec uv==0.9.6 uv run --no-project --with playwright==1.55.0 python tests/browser.py
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: browser-review
-          path: |
-            cartridge.jpg
-            mobile.jpg
-          if-no-files-found: warn
+      - name: Sweep 6500 stock effect variations
+        run: python3 tests/sweep.py

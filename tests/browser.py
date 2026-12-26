@@ -38,9 +38,7 @@ def main():
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
         click("gameTab")
         expect(page.locator("#bankCount")).to_have_text("6 / 32")
-        page.screenshot(path="cartridge.jpg",quality=92,full_page=True)
         page.set_viewport_size({"width":390,"height":844})
-        page.screenshot(path="mobile.jpg",quality=84,full_page=True)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
         cli="target/release/demolab"
