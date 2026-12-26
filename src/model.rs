@@ -81,6 +81,7 @@ pub enum Patch {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Sound {
+    Conductor(crate::Conductor),
     Spectral(crate::Spectral),
     Tracker(crate::Tracker),
     Voice(crate::Voice),
@@ -140,6 +141,8 @@ pub(crate) struct Track {
     pub tracker: Option<crate::tracker::Timeline>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spectral: Option<crate::spectral::Lineage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub conductor: Option<crate::Run>,
     pub events: Vec<Event>,
 }
 #[derive(Debug, Serialize)]
@@ -152,12 +155,26 @@ pub(crate) struct Event {
 #[derive(Debug, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Source {
+    Stinger {
+        signal: crate::Stinger,
+        instrument: Instrument,
+        midi: u32,
+    },
     TrackerNote(crate::tracker::TrackerNote),
     Layer(crate::foundry::LayerEvent),
     Vocal(crate::factory::Vocal),
-    Phone { symbol: char, pitch: u32 },
-    Effect { patch: Patch, tone: u32 },
-    Note { instrument: Instrument, midi: u32 },
+    Phone {
+        symbol: char,
+        pitch: u32,
+    },
+    Effect {
+        patch: Patch,
+        tone: u32,
+    },
+    Note {
+        instrument: Instrument,
+        midi: u32,
+    },
 }
 #[derive(Debug, Serialize, Clone, Copy)]
 #[serde(rename_all = "snake_case")]
@@ -237,7 +254,17 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
         let mut tracker = None;
         let mut spectral = None;
+        let mut conductor = None;
         let (bus, len) = match &c.sound {
+            Sound::Conductor(sound) => {
+                let run = sound.sequence(c.at, seed, &mut events).map_err(|mut e| {
+                    e.path = format!("{p}.sound.{}", e.path);
+                    e
+                })?;
+                let len = run.frames;
+                conductor = Some(run);
+                ("music", len)
+            }
             Sound::Spectral(sound) => {
                 let path = format!("{p}.sound");
                 let (t, info) = sound.compile(&path, seed)?;
@@ -368,6 +395,7 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             seed,
             tracker,
             spectral,
+            conductor,
             events,
         });
     }
@@ -376,7 +404,11 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     if r.cues.iter().any(|c| {
         matches!(
             c.sound,
-            Sound::Voice(_) | Sound::Noise(_) | Sound::Tracker(_) | Sound::Spectral(_)
+            Sound::Voice(_)
+                | Sound::Noise(_)
+                | Sound::Tracker(_)
+                | Sound::Spectral(_)
+                | Sound::Conductor(_)
         )
     }) && crate::compact(r).len() > MAX_INPUT - 256
     {

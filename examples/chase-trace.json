@@ -1,0 +1,14 @@
+[
+  {"tick": 0, "intensity": 12},
+  {"tick": 81, "intensity": 32, "stinger": "spot"},
+  {"tick": 149, "intensity": 43},
+  {"tick": 164, "intensity": 64},
+  {"tick": 238, "intensity": 89, "stinger": "boost"},
+  {"tick": 311, "stinger": "hit"},
+  {"tick": 350, "intensity": 56},
+  {"tick": 407, "intensity": 36},
+  {"tick": 461, "intensity": 68, "stinger": "spot"},
+  {"tick": 545, "intensity": 95, "stinger": "boost"},
+  {"tick": 642, "intensity": 52},
+  {"tick": 704, "intensity": 8, "stinger": "clear"}
+]

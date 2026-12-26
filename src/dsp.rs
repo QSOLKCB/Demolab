@@ -132,12 +132,12 @@ fn event_into(
     gain: u32,
     pan: i32,
     out: &mut [i32],
-    timeline: Option<&crate::tracker::Timeline>,
+    track: &crate::model::Track,
 ) {
     if let Source::TrackerNote(note) = &e.source {
         return crate::tracker::render_note(
             note,
-            timeline.expect("compiled tracker timeline"),
+            track.tracker.as_ref().expect("compiled tracker timeline"),
             e,
             gain,
             pan,
@@ -162,7 +162,7 @@ fn event_into(
         _ => 72,
     };
     let release = match e.source {
-        Source::Note { .. } => n / 5,
+        Source::Note { .. } | Source::Stinger { .. } => n / 5,
         _ => 240,
     };
     for t in 0..n {
@@ -171,7 +171,10 @@ fn event_into(
             Source::TrackerNote(_) => unreachable!(),
             Source::Layer(ref l) => (l.sample(t, n, &mut layer_phase), l.pan),
             Source::Vocal(v) => (throat.sample(v, t, n, noise), 0),
-            Source::Note { instrument, midi } => note(instrument, midi, t, n, noise, &mut phase),
+            Source::Note { instrument, midi }
+            | Source::Stinger {
+                instrument, midi, ..
+            } => note(instrument, midi, t, n, noise, &mut phase),
             Source::Phone { symbol, pitch } => {
                 (crate::voice::sample(symbol, pitch, t, noise, prev), 0)
             }
@@ -187,6 +190,10 @@ fn event_into(
             (t.min(attack) * 1024 / attack).min((n - 1 - t).min(release) * 1024 / release)
         };
         let x = (i64::from(s) * i64::from(gain) * i64::from(env) / 102400) as i32;
+        let x = match (&track.conductor, &e.source) {
+            (Some(run), Source::Note { instrument, .. }) => run.scale(x, *instrument, e.at + t),
+            _ => x,
+        };
         let p = (pan + offset).clamp(-100, 100);
         let i = 2 * (e.at + t) as usize;
         out[i] += x * (100 - p.max(0)) / 100;
@@ -217,17 +224,11 @@ pub fn render(plan: &Plan, select: &str) -> Result<Audio> {
                 // A lane mute or scheduling another cue cannot reseed existing hits.
                 let salt = match e.source {
                     Source::Note { instrument, .. } => instrument as u32 + 1,
+                    Source::Stinger { instrument, .. } => instrument as u32 + 101,
                     _ => 0,
                 };
                 let seed = track.seed ^ (e.at - track.at).wrapping_mul(0x9e3779b9) ^ salt;
-                event_into(
-                    e,
-                    seed,
-                    track.gain,
-                    track.pan,
-                    &mut bus,
-                    track.tracker.as_ref(),
-                );
+                event_into(e, seed, track.gain, track.pan, &mut bus, track);
             }
         }
         for (x, y) in master.iter_mut().zip(bus.iter()) {

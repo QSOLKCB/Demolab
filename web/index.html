@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Spectral Engine</title>
+<title>Demolab · The Conductor</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-005 &nbsp; / &nbsp; The Spectral Engine</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-006 &nbsp; / &nbsp; The Conductor</span></div>
 <div class="buttons"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
 <div class="transport">
@@ -23,6 +23,45 @@
 <div class="tracks"><div class="bar"><span>TIME / S</span><div id="ruler"></div></div><div id="rows"></div><div id="marker"></div></div>
 <div class="status"><div class="row"><button id="spectrumToggle" aria-pressed="false">Spectrum</button><button id="pin">Pin A</button><button id="hearA" hidden>Play A</button><button id="undo" hidden>Restore A</button><span id="hint" role="status">Loading Rust renderer…</span></div><span class="meter" id="meter"></span></div>
 </section>
+<section id="conductor" class="strip" aria-label="The Conductor" hidden>
+  <div class="runBar runTop">
+    <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 7h14m4 0h2M2 17h4m4 0h12"/><circle cx="18" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Adaptive score</h2>
+    <label>BPM<input id="runBpm" type="number" min="60" max="220"></label>
+    <label>Grid<select id="runGrid"><option value="half_beat">½ beat</option><option value="beat">Beat</option><option value="bar">Bar</option></select></label>
+    <label>Fade · rows<input id="runFade" type="number" min="0" max="4"></label>
+    <button id="runRecord"><i></i>Perform live</button>
+  </div>
+  <div class="runBar runReadout">
+    <span id="runState"></span><span id="runClock" class="small"></span><span id="runSummary" class="small"></span>
+  </div>
+  <div id="runGraph">
+    <div class="runNames"><span>Bar</span><span>Bass</span><span>Lead</span><span>Arp</span><span>Drums</span><span>Stingers</span></div>
+    <div class="runSurface"><canvas id="runCanvas" aria-label="Four gain envelopes and stinger triggers by bar"></canvas><i id="runNeedle"></i></div>
+  </div>
+  <div class="runBar runTraceHead"><h3>Gameplay trace</h3><span class="eyebrow">60 Hz</span>
+    <button id="runImport">Load trace</button><input type="file" id="traceFile" accept=".json" hidden>
+    <button id="runExport">Save trace</button><button id="runLock">Save frozen</button>
+  </div>
+  <div id="runInputs" aria-label="Input ticks"></div>
+  <div id="runForm">
+    <label>Game tick<input type="number" id="runTick" min="0" max="1799"></label>
+    <label>Intensity<input type="number" id="runIntensity" min="0" max="100" placeholder="Hold"></label>
+    <label>Stinger<select id="runSignal"><option value="">None</option><option value="spot">Spot</option><option value="boost">Boost</option><option value="hit">Hit</option><option value="clear">Clear</option></select></label>
+    <div class="runBar"><button id="runApply">Apply</button><button id="runInsert">Insert</button><button id="runDelete">Remove</button></div>
+  </div>
+  <div class="runBar"><span id="runDecision" role="status" class="small"></span><button id="runSave">Decisions JSON</button></div>
+  <details id="runStates"><summary>State thresholds &amp; layer levels</summary><div id="runMatrix"></div></details>
+</section>
+<dialog id="performance">
+  <div class="runBar"><h2>Live performance</h2><span class="eyebrow">60 Hz</span></div>
+  <p>Start in the lowest state. Tap a state or stinger to cue the next grid change. Keep the take to replace this cue’s trace.</p>
+  <div id="liveNow" class="runBar"><b id="liveState"></b><span id="liveClock"></span></div>
+  <progress id="liveProgress" value="0" max="1" aria-label="Take progress"></progress>
+  <h3>Intensity</h3><div id="liveStates" class="livePads"></div>
+  <h3>Stingers</h3><div id="liveSignals" class="livePads"></div>
+  <p id="liveMessage" role="status"></p>
+  <div class="runBar"><button id="liveCancel">Discard</button><button class="primary" id="liveKeep">Keep take</button></div>
+</dialog>
 <section id="spectral" class="strip" hidden aria-label="Spectral Engine">
   <div id="specTools" class="specRow">
     <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 17 8 6l7 9 7-12M2 21h20"/></svg>Source mapping</h2>
@@ -191,7 +230,7 @@
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Spectral-Engine.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Conductor.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
 <p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved patterns, note timing, layers and phones. Open JSON takes an editable recipe.</p>
@@ -200,7 +239,9 @@
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Spectral Engine</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>The Conductor</h2><button class="flat" data-close>Close</button></div>
+<p>Midnight intercept turns 60 Hz gameplay inputs into four continuous music layers. Select a tick to see where it lands, then edit the intensity or stinger. Insert adds the entered tick. Apply replaces the selected one. A blank intensity holds the preceding value.</p>
+<p>Perform live starts a fresh run. State and stinger pads schedule changes on the chosen grid. Keep take replaces the selected cue’s trace. Save trace exports just the inputs. Save frozen includes the checked decisions. Pin A before performing to retain the original.</p>
 <p>Ion trail maps synthetic reactor readings onto a minor pentatonic scale. Pin A and change the mapping to compare the same data. Select Edit data to paste integer values. Applying a new source records its parent hash. Change a lane seed or set its density to zero to mute it. Save frozen keeps a checked copy of the generated notes.</p>
 <p>Spectrum measures the current export, including solo selections. At cursor centres a 4,096-frame window where you click on the timeline. The plot shows relative power from the first non-DC bin to 24 kHz. Report JSON includes all bins, the full WAV hash and any source lineage.</p>
 <p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns.</p>
@@ -219,6 +260,7 @@ __ENGINE__
 const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
 __FACTORY__
 __FOUNDRY__
+__CONDUCTOR__
 __SPECTRAL__
 __TRACKER__
 __DESK__
