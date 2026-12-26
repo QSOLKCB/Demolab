@@ -1,18 +1,25 @@
 # Demolab
 
-**DML-006 · THE CONDUCTOR** · v0.6.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-007 · THE MIXING DESK** · v0.7.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
-![Midnight intercept in the offline studio showing the four layer envelopes, beat grid, stinger markers and editable gameplay trace.](docs/studio.jpg)
+![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
 ## Try the studio
 
 Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
-1. Play **Midnight intercept**. The score starts in Cruise. The first sighting at tick 81 brings in drums and the Spot stinger at 1.6 seconds. Click the layer chart to seek.
+1. Play **Airlock · indoor**. Listen for the flyby moving left to right and the score dropping under the two radio calls. Use **Solo** on Music to hear the gain changes in isolation.
+2. **Pin A**, then choose **Outdoor** in the desk. The same seven cues now play with shorter reflections and a brighter effects bus. **Play A** recalls the original. **Restore A** brings its settings back.
+3. Drag an EQ point or enter a gain in dB. **FFT pair** saves the flat and processed bus measurements. Move the start or end of the flyby on the listener map and change **Block %** to hear occlusion.
+4. **Meters JSON** reports channel peaks, RMS, clipping and gain reduction. **Recipe** saves the settings, **Export WAV** saves the selected audio and **Verify replay** compares a second render. Select **Mixer** on any earlier scene to add a neutral desk.
+
+### Perform an adaptive score
+
+1. Select **Midnight intercept**. The score starts in Cruise. The first sighting at tick 81 brings in drums and the Spot stinger at 1.6 seconds. Click the layer chart to seek.
 2. Select **Pin A**, then change **Grid** from Beat to Bar. Audition the new take against the original. Select a tick to see when its input landed and whether a later input superseded it.
 3. Choose **Perform live**. Tap states to change the intensity and trigger Spot, Boost, Hit or Clear. **Keep take** replaces the selected trace. **Discard** leaves it unchanged.
 4. Change a tick, intensity or stinger and choose **Apply**. **Insert** adds a new tick. Expand **State thresholds & layer levels** to change the mix for each state.
@@ -26,6 +33,8 @@ For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surfac
 
 | Scene | Duration | Try changing |
 | --- | ---: | --- |
+| [Airlock](examples/airlock.json) · indoor | 5.7 s | Speech key, music ducking and reverb sends |
+| Airlock · outdoor | 5.7 s | Listener positions, motion, occlusion and bus EQ |
 | [Midnight intercept](examples/chase.json) | 12.8 s | 60 Hz pursuit trace, layer gains, transition grid and stingers |
 | Midnight intercept · Patrol | 12.8 s | Start a live take or import a game trace |
 | [Ion trail](examples/orbit.json) | 6⅔ s | Reactor readings, mapping, seed and lane density |
@@ -43,6 +52,21 @@ For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surfac
 | [Highway pursuit](examples/pursuit.json) | 6 s | The siren tone and four music parts |
 | [Orbital sprint](examples/orbital.json) | 5⅓ s | The 180 BPM score seed |
 | [Launch bay](examples/launch.json) | 6⅔ s | The countdown and ignition cue |
+
+## Mix a game scene
+
+```sh
+demolab mixer
+demolab new indoor > hall.json
+demolab mix hall.json --preset outdoor > yard.json
+demolab set yard.json /mixer/music/duck 85 > radio.json
+demolab meters radio.json
+demolab diff yard.json radio.json --select music
+demolab render radio.json --out airlock --stems
+demolab verify airlock
+```
+
+The [Mixing Desk](docs/MIXER.md) routes each cue to speech, SFX or music. A stereo compressor, filters and EQ shape each bus. The sidechain follows a chosen bus, with separate duck amounts for the other two. A damped room adds reflections. The linked limiter keeps stem exports aligned with the master. The spatial model uses distance, stereo delay and filtering. Both room presets reserve 700 ms for decay within the 30-second budget.
 
 ## Conduct an adaptive score
 
@@ -169,7 +193,7 @@ The final command renders three jobs into their own directories. Every input lin
 - Adaptive scores with up to eight editable intensity states, four continuous layers, quantized fades, stingers and deterministic trace replay.
 - Tracker scores with up to 12 wavetable instruments, 32 patterns and 32 order entries. Each entry can repeat or transpose a pattern and arrive by cut, gap or crossfade.
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
-- Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Streaming, long arrangements and spatial processing are future missions.
+- Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Each bus supports EQ, filters, compression, reverb sends and ducking. Spatial cues use listener-relative centimetres. Runtime streaming remains planned.
 
 The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTRAL. The original JavaScript Soundcheck study has a separate format. The new Rust renderer uses integer audio arithmetic and the profile `demolab.pcm.v1`. Its WAVs have new reference hashes. Device playback and resampling can vary.
 
@@ -183,11 +207,11 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-003 | The Noise Foundry | Layered patches, looping textures and reproducible sound families |
 | DML-004 | The Demoscene | Tracker patterns, custom wavetable instruments and arrangement transitions |
 | DML-005 | The Spectral Engine | Data sonification, independent seeded lanes, stereo spectrum and source lineage |
-| DML-006 | **The Conductor** | Live performance, 60 Hz traces, adaptive layers, quantized transitions and stingers |
-| DML-007 | The Mixing Desk | Spatial audio, dynamics and room effects |
+| DML-006 | The Conductor | Live performance, 60 Hz traces, adaptive layers, quantized transitions and stingers |
+| DML-007 | **The Mixing Desk** | Routing, sidechain ducking, dynamics, filters, EQ, reverb and spatial audio |
 | DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
 
-DML-001 through DML-006 are implemented. DML-007 and DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-007 are implemented. DML-008 is planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
@@ -203,4 +227,4 @@ bun tests/parity.mjs "$(mktemp -d)/bank"
 
 The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover 17 reference WAV hashes, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover 19 reference WAV hashes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.

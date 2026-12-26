@@ -43,8 +43,12 @@ def main():
             return (path/f"{bus}.wav").read_bytes()
         indoor=json.loads(subprocess.check_output(["target/release/demolab","new","indoor"]))
         assert page.input_value("#scene")=="indoor"
+        ids=page.locator("[id]").evaluate_all("nodes=>nodes.map(node=>node.id)")
+        assert len(set(ids))==len(ids),[k for k in ids if ids.count(k)>1]
+        assert page.inner_text("#spatialToggle")=="Spatial"
+        assert "Frame" in page.inner_text("#position")
         assert save("export")==native_recipe(indoor)
-        page.screenshot(path="mixer.jpg",full_page=True,quality=88,clip={"x":0,"y":0,"width":1440,"height":1360})
+        page.screenshot(path="mixer.jpg",full_page=True,quality=88,clip={"x":0,"y":0,"width":1440,"height":1254})
         page.set_viewport_size({"width":390,"height":844})
         page.screenshot(path="mobile.jpg",full_page=True,quality=80,clip={"x":0,"y":0,"width":390,"height":2400})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -74,6 +78,14 @@ def main():
         click("mute-sfx")
         assert json.loads(save("saveMeters"))["meters"]["sfx"]["peak"]==[0,0]
         click("mute-sfx")
+        page.locator("#masterControls summary").first.click()
+        page.select_option("#keyBus","sfx")
+        assert page.is_disabled("#bus-sfx-duck")
+        assert not page.is_disabled("#bus-speech-duck")
+        page.locator("#masterControls summary").last.click()
+        page.fill("#room-feedback","50")
+        page.locator("#room-feedback").press("Tab")
+        assert page.input_value("#room-feedback")=="50"
         click("solo2")
         click("edit")
         changed=json.loads(page.input_value("#code"))

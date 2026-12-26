@@ -2,6 +2,7 @@
 // The desk edits recipes. Only the shared Rust engine measures or processes PCM.
 let emitterId, eqPair, eqCache=[];
 const deskPanels=new Set();
+const reduction=n=>(n?'−':'')+n+'%';
 const deskDb=value=>value?(20*Math.log10(value/32768)).toFixed(1):'−∞';
 const newNode=(tag,parent,cls='')=>{
   const node=document.createElement(tag);
@@ -66,7 +67,7 @@ function buildStrip(parent,bus,i,m,meters){
   }
   const caption=newNode('div',card,'mixCaption');
   newNode('span',caption).textContent=deskDb(Math.max(...meter.peak))+' dBFS';
-  newNode('span',caption).textContent=meter.clipped?meter.clipped+' clips':'Comp −'+meter.compression_pct+'%';
+  newNode('span',caption).textContent=meter.clipped?meter.clipped+' clips':'Comp '+reduction(meter.compression_pct);
   const face=newNode('div',card,'mixFace');
   for(const [field,name,min,max,unit] of [['gain','Gain',0,200,'%'],['pan','Pan',-100,100,''],['duck','Duck',0,100,'%'],['send','Room',0,100,'%']]){
     const el=deskInput(face,'bus-'+bus+'-'+field,name,ch[field],min,max,v=>edit(c=>c[field]=v),unit);
@@ -93,7 +94,7 @@ function masterSection(m,meters){
   for(const [k,name,lo,hi] of [['threshold','Threshold',1,32767],['attack_ms','Attack ms',0,500],['hold_ms','Hold ms',0,2000],['release_ms','Release ms',0,3000]]){
     deskInput(group,'sc-'+k,name,sc[k],lo,hi,v=>change(r=>r.mixer.sidechain[k]=v));
   }
-  const room=deskGroup(parent,'room','Room · '+m.room.size_ms+' ms  /  Tail · '+m.tail_ms+' ms  /  Limiter · '+(m.ceiling?'−'+meters.limiter_reduction_pct+'%':'off'));
+  const room=deskGroup(parent,'room','Room · '+m.room.size_ms+' ms  /  Tail · '+m.tail_ms+' ms  /  Limiter · '+(m.ceiling?reduction(meters.limiter_reduction_pct):'off'));
   for(const [k,name,lo,hi] of [['size_ms','Size ms',15,90],['feedback','Feedback %',0,90],['damping','Damping %',0,100]]){
     deskInput(room,'room-'+k,name,m.room[k],lo,hi,v=>change(r=>r.mixer.room[k]=v));
   }
@@ -244,8 +245,8 @@ function drawEmitter(){
     if($('route').value==='auto')delete c.bus;else c.bus=$('route').value;
   });
   const s=cue.spatial;
-  $('position').setAttribute('aria-pressed',!!s);
-  $('position').onclick=()=>edit(c=>{
+  $('spatialToggle').setAttribute('aria-pressed',!!s);
+  $('spatialToggle').onclick=()=>edit(c=>{
     if(s)delete c.spatial;else c.spatial={x_cm:0,z_cm:100};
   });
   $('moveCue').setAttribute('aria-pressed',!!s?.to);
@@ -284,6 +285,7 @@ function drawEmitter(){
   path();
   $('mapScale').textContent='Ring '+(scale/200).toFixed(2)+' m';
   el.style.cursor=s?'crosshair':'default';
+  el.style.touchAction=s?'none':'auto';
   if(!s){el.onpointerdown=el.onpointermove=el.onpointerup=el.onpointercancel=null;return}
   points.forEach((pt,i)=>pt.forEach((v,j)=>{
     const key=j?'z_cm':'x_cm';

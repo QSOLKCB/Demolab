@@ -117,11 +117,11 @@ function drawFoundry(cue){
   $('nextTake').disabled=s.variation===4294967295;
   $('nextTake').onclick=()=>edit(c=>c.sound.variation++);
   const variants=count=>invoke({op:'variants',recipe:single,count}).jobs;
-  $('hearNoise').onclick=()=>run(()=>play(render(single,'sfx')));
+  $('hearNoise').onclick=()=>run(()=>play(render(single,cue.bus||'sfx')));
   $('hearLayer').onclick=()=>run(()=>{
     const copy=structuredClone(single);
     copy.cues[0].sound.layers=[layer];
-    play(render(copy,'sfx'));
+    play(render(copy,cue.bus||'sfx'));
   });
   $('saveNoise').onclick=()=>run(()=>{
     const job=variants(1)[0];

@@ -222,7 +222,7 @@ function drawTracker(cue){
         synth.patterns=[{id:pattern.id,rows:4,notes:[{row:0,instrument:ins.id,midi:Number($('note').value),length:4}]}];
         synth.order[0].transpose=0;
       }
-      const b=render(recipe,'music');
+      const b=render(recipe,cue.bus||'music');
       if(mode==='export')download(b.wav,'audio/wav','.wav',b);
       else play({...b,previewPattern:mode==='pattern'});
     }catch(err){error(err)}

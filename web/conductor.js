@@ -229,7 +229,7 @@ async function performRun(cue){
   const nodes=new Set();
   let ended=false,epoch,run,tail,animation;
   function makeBuffer(){
-    const {wav,frames}=invoke({op:'render',recipe:preview,select:'music'});
+    const {wav,frames}=invoke({op:'render',recipe:preview,select:active.bus||'music'});
     const pcm=decodePcm(wav),buffer=context.createBuffer(2,frames,rate);
     for(let channel=0;channel<2;channel++){
       const out=buffer.getChannelData(channel);
