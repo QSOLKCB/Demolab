@@ -10,14 +10,16 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-003    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-004    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
+  demolab tracker suite|title|stage|boss [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
+  demolab cell FILE PATTERN ROW INSTRUMENT MIDI|off [--cue ID] [--length ROWS] [--velocity PCT]
   demolab patches                           Discover foundry presets and sources
   demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -35,7 +37,7 @@ const HELP: &str = r#"Demolab • DML-003    48 kHz stereo PCM16
   demolab api [--out BANK_DIR] [--stems]     Read one request per line from stdin
 
 FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
-recipe unless --out NEW_DIR is provided. New, freeze, set, schema and recipes are raw JSON.
+recipe unless --out NEW_DIR is provided. New, cell, freeze, set, schema and recipes are raw JSON.
 Variants and noise --count print JSON Lines. Other data commands emit JSON envelopes. --json is accepted for scripts.
 Exit 0 success, 1 file or verification failure, 2 invalid input, 3 batch errors."#;
 
@@ -77,6 +79,13 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
+    if op=="tracker" {
+        let mut recipe=example(&words[0])?;
+        let Sound::Tracker(t)=&mut recipe.cues[0].sound else{return Err(invalid("preset","choose suite, title, stage or boss"));};
+        t.bpm=take_num(f,"--bpm",t.bpm)?;
+        recipe.seed=take_num(f,"--seed",recipe.seed)?;
+        return Ok(recipe);
+    }
     let seed = take_num(f, "--seed", 0)?;
     let sound = match op {
         "noise" => {
@@ -286,10 +295,11 @@ fn dispatch() -> Result<u8> {
     }
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" | "noise" | "variants" => 1,
+        | "freeze" | "noise" | "variants" | "tracker" => 1,
         "api" | "schema" | "describe" | "music" | "voices" | "patches" => 0,
         "diff" => 2,
         "set" => 3,
+        "cell"=>5,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
     };
     if words.len() != count {
@@ -304,7 +314,7 @@ fn dispatch() -> Result<u8> {
     if out.is_some()
         && !matches!(
             op,
-            "api" | "render" | "noise" | "variants" | "music" | "speech" | "sfx" | "voice" | "cry"
+            "api" | "render" | "tracker" | "noise" | "variants" | "music" | "speech" | "sfx" | "voice" | "cry"
         )
     {
         return Err(invalid("--out", "only for audio exports"));
@@ -345,6 +355,21 @@ fn dispatch() -> Result<u8> {
     }
     let raw = match op {
         "schema" => Some(schema()),
+        "cell"=>{
+            let recipe=read_recipe(&words[0])?;
+            let cue=if let Some(id)=f.remove("--cue"){id}else{
+                let mut scores=recipe.cues.iter().filter(|c|matches!(c.sound, Sound::Tracker(_)));
+                let first=scores.next().ok_or_else(||invalid("cue","no tracker cue"))?;
+                if scores.next().is_some(){return Err(invalid("--cue","select a tracker cue by ID"));}
+                first.id.clone()
+            };
+            let note=if words[4]=="off"{CellValue::Clear(Clear::Off)}else{
+                CellValue::Note(NoteValue{midi:words[4].parse().map_err(|_|invalid("midi","expected MIDI pitch or off"))?,
+                    length:take_num(&mut f,"--length",1)?,velocity:take_num(&mut f,"--velocity",100)?})
+            };
+            let cell=CellEdit{cue,pattern:words[1].clone(),row:words[2].parse().map_err(|_|invalid("row","expected a row number"))?,instrument:words[3].clone(),note};
+            Some(json!(edit_cell(&recipe,&cell)?))
+        }
         "freeze" => Some(json!(freeze(&read_recipe(&words[0])?)?)),
         "new" => Some(json!(example(&words[0])?)),
         "set" => {
@@ -353,7 +378,7 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
+        "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {
