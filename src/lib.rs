@@ -2,8 +2,8 @@
 mod dsp;
 mod factory;
 mod foundry;
-pub use foundry::{Noise,NoisePatch,Layer,Surface,Wave,patches,variants};
 pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
+pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
 mod model;
 mod score;
 mod voice;
@@ -57,24 +57,23 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    let source = match name {
-        "foundry" => include_str!("../examples/foundry.json"),
-        "steps" => include_str!("../examples/steps.json"),
-        "engine" => include_str!("../examples/engine.json"),
-        "rollcall" => include_str!("../examples/rollcall.json"),
-        "cries" => include_str!("../examples/cries.json"),
-        "relay" => include_str!("../examples/relay.json"),
-        "pursuit" => include_str!("../examples/pursuit.json"),
-        "orbital" => include_str!("../examples/orbital.json"),
-        "launch" => include_str!("../examples/launch.json"),
-        _ => {
-            return Err(Error::new(
+    let source =
+        match name {
+            "foundry" => include_str!("../examples/foundry.json"),
+            "steps" => include_str!("../examples/steps.json"),
+            "engine" => include_str!("../examples/engine.json"),
+            "rollcall" => include_str!("../examples/rollcall.json"),
+            "cries" => include_str!("../examples/cries.json"),
+            "relay" => include_str!("../examples/relay.json"),
+            "pursuit" => include_str!("../examples/pursuit.json"),
+            "orbital" => include_str!("../examples/orbital.json"),
+            "launch" => include_str!("../examples/launch.json"),
+            _ => return Err(Error::new(
                 "preset",
                 "preset",
                 "choose foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
-            ))
-        }
-    };
+            )),
+        };
     decode(source.as_bytes())
 }
 pub fn schema() -> Value {
@@ -110,7 +109,8 @@ pub struct Request {
     pub changes: Option<std::collections::BTreeMap<String, Value>>,
     #[serde(default)]
     pub select: Option<String>,
-    #[serde(default)] pub count:Option<u32>,
+    #[serde(default)]
+    pub count: Option<u32>,
 }
 impl Request {
     pub fn new(op: &str) -> Self {
@@ -122,7 +122,7 @@ impl Request {
             other: None,
             changes: None,
             select: None,
-            count:None,
+            count: None,
         }
     }
     pub fn selection(&self) -> &str {
@@ -140,7 +140,9 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "patches" | "variants" | "voices"
+                | "patches"
+                | "variants"
+                | "voices"
                 | "describe"
                 | "schema"
                 | "check"
@@ -160,9 +162,12 @@ impl Request {
             (
                 "recipe",
                 self.recipe.is_some(),
-                matches!(op, "check" | "plan" | "render" | "diff" | "edit" | "freeze" | "variants"),
+                matches!(
+                    op,
+                    "check" | "plan" | "render" | "diff" | "edit" | "freeze" | "variants"
+                ),
             ),
-            ("count", self.count.is_some(),op=="variants"),
+            ("count", self.count.is_some(), op == "variants"),
             ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
             ("preset", self.preset.is_some(), op == "example"),
@@ -243,8 +248,8 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
-        "patches"=>patches(),
-        "variants"=>json!({"jobs":variants(q.recipe.as_ref().unwrap(),q.count.unwrap())?}),
+        "patches" => patches(),
+        "variants" => json!({"jobs":variants(q.recipe.as_ref().unwrap(),q.count.unwrap())?}),
         "voices" => voices(),
         "freeze" => json!(freeze(q.recipe.as_ref().unwrap())?),
         "edit" => json!(edit(

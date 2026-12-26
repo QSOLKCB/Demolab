@@ -228,7 +228,10 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
         let seed = c.seed ^ r.seed.rotate_left(13);
         let check = |field: &str, n, lo, hi| range(n, lo, hi, &format!("{p}.sound.{field}"));
         let (bus, len) = match &c.sound {
-            Sound::Noise(s)=>("sfx",crate::foundry::sequence(s,&format!("{p}.sound"),c.at,seed,&mut events)?),
+            Sound::Noise(s) => (
+                "sfx",
+                crate::foundry::sequence(s, &format!("{p}.sound"), c.at, seed, &mut events)?,
+            ),
             Sound::Voice(v) => (
                 "speech",
                 crate::factory::sequence(v, &format!("{p}.sound"), c.at, &mut events)?,
@@ -336,7 +339,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
     }
     // Normalization can expand defaults on short user-supplied segments.
     // Leave room for the JSON Lines envelope when replaying the export.
-    if r.cues.iter().any(|c| matches!(c.sound, Sound::Voice(_) | Sound::Noise(_)))
+    if r.cues
+        .iter()
+        .any(|c| matches!(c.sound, Sound::Voice(_) | Sound::Noise(_)))
         && crate::compact(r).len() > MAX_INPUT - 256
     {
         return Err(Error::new(

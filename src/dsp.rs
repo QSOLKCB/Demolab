@@ -131,7 +131,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
     let mut throat = crate::factory::Throat::default();
     let (mut prev, mut low, mut phase) = (0, 0, 0u32);
     let n = e.frames;
-    let mut layer_phase=0u64;
+    let mut layer_phase = 0u64;
     let attack = match e.source {
         Source::Note {
             instrument: Instrument::Pad,
@@ -151,7 +151,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
     for t in 0..n {
         let noise = rng.noise();
         let (s, offset) = match e.source {
-            Source::Layer(ref l) => (l.sample(t,n,&mut layer_phase),l.pan),
+            Source::Layer(ref l) => (l.sample(t, n, &mut layer_phase), l.pan),
             Source::Vocal(v) => (throat.sample(v, t, n, noise), 0),
             Source::Note { instrument, midi } => note(instrument, midi, t, n, noise, &mut phase),
             Source::Phone { symbol, pitch } => {
@@ -163,7 +163,11 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
         };
         prev = noise;
         // Foundry events already carry their own envelope or periodic seam.
-        let env=if matches!(e.source,Source::Layer(_)){1024}else{(t.min(attack)*1024/attack).min((n-1-t).min(release)*1024/release)};
+        let env = if matches!(e.source, Source::Layer(_)) {
+            1024
+        } else {
+            (t.min(attack) * 1024 / attack).min((n - 1 - t).min(release) * 1024 / release)
+        };
         let x = (i64::from(s) * i64::from(gain) * i64::from(env) / 102400) as i32;
         let p = (pan + offset).clamp(-100, 100);
         let i = 2 * (e.at + t) as usize;

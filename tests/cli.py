@@ -74,3 +74,26 @@ with tempfile.TemporaryDirectory() as tmp:
     assert [row["id"] for row in replies]==["dispatch","impact","scout"]
     assert all(call("verify",root/row["id"])["result"]["verified"] for row in replies)
     print("PASS Voice Factory prompts, overrides, freeze, segment edit, cries and bank replay")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    assert call("patches")["result"] == call("describe")["result"]["patches"]
+    flags=["noise","footstep","--surface","metal","--variation","7","--seed","13"]
+    foot=call(*flags)
+    frozen=call("freeze","-",data=json.dumps(foot).encode())
+    assert frozen["cues"][0]["sound"]["layers"][0]["id"]=="heel"
+    jobs=subprocess.check_output(["target/release/demolab","variants","-","--count","4"],input=json.dumps(foot).encode())
+    assert jobs==subprocess.check_output(["target/release/demolab",*flags,"--count","4"])
+    expected=batch(jobs,root/"api")
+    result=subprocess.check_output(["target/release/demolab",*flags,"--count","4","--out",root/"direct"])
+    actual=[json.loads(line) for line in result.splitlines()]
+    assert [r["id"] for r in actual]==[f"footstep-metal-v{i:04}" for i in range(7,11)]
+    for a,b in zip(actual,expected,strict=True):
+        assert a["result"]["wav_sha256"]==b["result"]["wav_sha256"]
+        assert call("verify",root/"direct"/a["id"])["result"]["verified"]
+    assert call("noise","engine","--throttle","100","--duration-ms","1000","--out",root/"loop")["result"]["frames"]==48000
+    assert not call("noise","rain","--throttle","10",code=2)["ok"]
+    assert not call("noise","engine","--count","0",code=2)["ok"]
+    assert not call("noise","footstep","--count","2","--variation","4294967295","--out",root/"overflow",code=2)["ok"]
+    assert not (root/"overflow").exists()
+    print("PASS patch discovery, identical direct and piped variant exports, replay and overflow")

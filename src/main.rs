@@ -80,12 +80,23 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     let seed = take_num(f, "--seed", 0)?;
     let sound = match op {
         "noise" => {
-            let mut number=|key:&str| if f.contains_key(key){take_num(f,key,0).map(Some)}else{Ok(None)};
-            Sound::Noise(Noise{
-                patch:decode(&compact(&words[0]))?,
-                duration_ms:number("--duration-ms")?,throttle:number("--throttle")?,
-                surface:f.remove("--surface").map(|s|decode(&compact(&s))).transpose()?,
-                variation:take_num(f,"--variation",0)?,layers:Vec::new(),
+            let mut number = |key: &str| {
+                if f.contains_key(key) {
+                    take_num(f, key, 0).map(Some)
+                } else {
+                    Ok(None)
+                }
+            };
+            Sound::Noise(Noise {
+                patch: decode(&compact(&words[0]))?,
+                duration_ms: number("--duration-ms")?,
+                throttle: number("--throttle")?,
+                surface: f
+                    .remove("--surface")
+                    .map(|s| decode(&compact(&s)))
+                    .transpose()?,
+                variation: take_num(f, "--variation", 0)?,
+                layers: Vec::new(),
             })
         }
         "voice" | "cry" => {
@@ -305,22 +316,29 @@ fn dispatch() -> Result<u8> {
         no_extras(&f)?;
         return batch(out.as_deref(), stems);
     }
-    if op=="variants" || (op=="noise"&&f.contains_key("--count")) {
-        let count=take_num(&mut f,"--count",0)?;
-        let recipe=if op=="variants" {read_recipe(&words[0])?}else{quick(op,&words,&mut f)?};
+    if op == "variants" || (op == "noise" && f.contains_key("--count")) {
+        let count = take_num(&mut f, "--count", 0)?;
+        let recipe = if op == "variants" {
+            read_recipe(&words[0])?
+        } else {
+            quick(op, &words, &mut f)?
+        };
         no_extras(&f)?;
-        let jobs=variants(&recipe,count)?;
-        let mut failed_any=false;
-        for job in jobs{
-            let value=if out.is_some(){
-                let render:Request=decode(&compact(&job))?;
-                request(&render,out.as_deref(),stems,true).unwrap_or_else(|e|{
-                    failed_any=true;failed(render.id.as_deref(),e).json
+        let jobs = variants(&recipe, count)?;
+        let mut failed_any = false;
+        for job in jobs {
+            let value = if out.is_some() {
+                let render: Request = decode(&compact(&job))?;
+                request(&render, out.as_deref(), stems, true).unwrap_or_else(|e| {
+                    failed_any = true;
+                    failed(render.id.as_deref(), e).json
                 })
-            }else{job};
-            print_json(&value).map_err(|e| Error::new("io","stdout",e.to_string()))?;
+            } else {
+                job
+            };
+            print_json(&value).map_err(|e| Error::new("io", "stdout", e.to_string()))?;
         }
-        return Ok(if failed_any{3}else{0});
+        return Ok(if failed_any { 3 } else { 0 });
     }
     if matches!(op, "diff" | "render") {
         q.select = f.remove("--select")
