@@ -12,6 +12,9 @@ def build():
     subprocess.run(["cargo", "build", "--frozen", "--lib", "--release", "--target", TARGET],
                    cwd=ROOT, check=True)
     wasm = ROOT / "target" / TARGET / "release" / "demolab_core.wasm"
+    bundle(wasm)
+
+def bundle(wasm):
     page = (WEB / "index.html").read_text(encoding="utf-8")
     for marker, value in {
         "__STYLE__": (WEB / "style.css").read_text(encoding="utf-8"),

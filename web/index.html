@@ -3,6 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
 <title>Demolab · The Voice Factory</title>
 <style>__STYLE__</style>
@@ -25,7 +27,7 @@
 <div class="vf-head">
   <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-14v10m4-12v14m4-9v4"/></svg>Voice Factory</h2>
   <div id="cast" class="row" aria-label="Voice cues"></div>
-  <button id="audition">Play cue</button>
+  <div class="row cue-buttons"><button id="audition">Play cue</button><button id="exportCue">Cue WAV</button></div>
 </div>
 <div class="voice-fields">
   <label>Character<select id="character"></select></label>
@@ -60,7 +62,7 @@
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Voice-Factory.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
 <p>Share this JSON with a human or an AI. Edit a value and apply it to hear the result. Use at for the start frame (800 frames per 60 Hz tick). Save plan exports the resolved notes and phones. Open JSON takes an editable recipe.</p>

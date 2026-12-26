@@ -38,10 +38,13 @@ def main():
         page.screenshot(path="factory.jpg",quality=85,full_page=True)
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        page.screenshot(path="mobile.jpg",quality=78,full_page=True)
         page.set_viewport_size({"width":1440,"height":960})
         page.locator("#cast button").nth(1).click()
         assert page.input_value("#character")=="scout"
+        cue=save("exportCue")
+        roll=(Path(tmp)/"rollcall/mix.wav").read_bytes()
+        start=44+72000*4
+        assert len(cue)==44+51504*4 and cue[44:]==roll[start:start+len(cue)-44]
         click("audition")
         expect(page.locator("#now")).not_to_have_text("0.000")
         click("play")
@@ -123,7 +126,7 @@ def main():
         # Simulate a GitHub project subpath, including the trailing slash.
         site=Path(tmp)/"www"
         (site/"Demolab").mkdir(parents=True)
-        shutil.copy("dist/index.html",site/"Demolab/index.html")
+        shutil.copy("index.html",site/"Demolab/index.html")
         with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(site))) as server:
             worker=Thread(target=server.serve_forever,daemon=True)
             worker.start()
@@ -139,6 +142,9 @@ def main():
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)
+                with online.expect_download() as offline:
+                    online.click("#offline")
+                assert offline.value.path().read_bytes()==Path("dist/index.html").read_bytes()
             finally:
                 server.shutdown()
                 worker.join()

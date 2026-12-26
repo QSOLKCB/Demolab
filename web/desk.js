@@ -101,7 +101,31 @@ function drawControls() {
     if(cue)pick.value=cue.id;
     pick.onchange=()=>{chosen[bus]=pick.value;drawControls()};
     strip.firstChild.append(pick,add);
-    if(!cue)return;
+    if(!cue){
+      pick.hidden=true;
+      const empty=document.createElement('div');
+      empty.className='empty';
+      const caption=document.createElement('p');
+      caption.textContent='Add at the playhead';
+      empty.append(caption);
+      for(const [label,sound] of [
+        [['Voice',{kind:'voice',text:'Relay online!'}],['Cry',{kind:'voice',delivery:'fall'}]],
+        ['pickup','lock','siren'].map(patch=>[titleCase(patch),{kind:'sfx',patch}]),
+        ['demoscene','drift'].map(style=>[titleCase(style),{kind:'music',style}])
+      ][i]){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.onclick=()=>change(r=>{
+          let n=1;
+          while(r.cues.some(c=>c.id===bus+n))n++;
+          chosen[bus]=bus+n;
+          r.cues.push({id:chosen[bus],at:frame,sound});
+        });
+        empty.append(button);
+      }
+      strip.append(empty);
+      return;
+    }
     const edit=fn=>change(r=>fn(r.cues.find(c=>c.id===cue.id)));
     function control(key,caption,options,top,unit='') {
       const sound=Object.hasOwn(cue.sound,key);
@@ -352,6 +376,7 @@ try {
   }
   const custom=new Option('Custom','custom');
   custom.disabled=true;custom.id='custom';$('scene').add(custom);
+  $('offline').hidden=!['http:','https:'].includes(location.protocol);
   setupFactory();
   bind();
   commit(render(presets.get('rollcall')));

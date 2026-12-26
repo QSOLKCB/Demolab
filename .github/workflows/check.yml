@@ -30,6 +30,10 @@ jobs:
         run: |
           python3 tools/build.py
           sha256sum dist/index.html
+          cmp dist/index.html index.html || {
+            echo "Refresh the Pages studio with python3 tools/build.py && cp dist/index.html index.html"
+            exit 1
+          }
       - name: Package native CLI and examples
         run: |
           mkdir -p dist/Demolab

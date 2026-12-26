@@ -58,6 +58,12 @@ function drawFactory(cue){
       play({pcm,signal,frames});
     }catch(err){setHint(err.message,true)}
   }
+  $('exportCue').onclick=()=>{
+    try{
+      const {wav}=invoke({op:'render',recipe:single});
+      download(wav,'audio/wav','.wav',{recipe:single,solo:'voice'});
+    }catch(err){setHint(err.message,true)}
+  };
   $('audition').onclick=()=>audition(0,track.frames);
   $('hear-phone').onclick=()=>audition(event.at,event.frames);
   $('hear-phone').disabled=event.symbol==='_';

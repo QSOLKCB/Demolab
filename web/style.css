@@ -139,7 +139,7 @@ button:disabled{cursor:default}
   #factory{padding:14px}
   #cast{order:3;flex-basis:100%;margin:0}
   #cast button{font-size:12px;padding:0 8px}
-  #audition{margin-left:auto}
+  .cue-buttons{margin-left:auto;gap:6px}
   #factory h2{font-size:16px}
   .voice-fields,.phone-fields{gap:11px 8px;grid-template-columns:repeat(2,minmax(0,1fr))}
   #scriptLine{grid-template-columns:1fr}
@@ -151,3 +151,8 @@ button:disabled{cursor:default}
   .vf-head{gap:9px}
   .status .row{min-width:0;overflow-wrap:anywhere}
 }
+#offline{font-size:12px;text-underline-offset:3px}
+.empty p{color:var(--soft);font-size:13px;margin:18px 0 10px}
+.empty button{padding:0 10px;height:32px;font-size:13px;margin:0 6px 6px 0;color:var(--t)}
+.pick[hidden]+button{margin-left:auto}
+@media(max-width:740px){#factory .cue-buttons button{padding:0 7px;height:33px}#factory h2{gap:5px}.foot .row{flex-wrap:wrap}}
