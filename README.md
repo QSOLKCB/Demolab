@@ -1,10 +1,35 @@
 # Demolab
 
-**DML-008 · THE CARTRIDGE** · v0.8.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-005A · THE CURVE EDITOR** · v0.9.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+
+## Turn a curve into a tracker score
+
+[Open Ion trail](https://qsolkcb.github.io/Demolab/#curve) or choose it in **Studio**. The green line holds the source readings. The violet bars show the scale degrees that Rust maps from those readings.
+
+1. Drag a point vertically or choose **Draw** and sketch across rows. The bars update as you move. Release to hear the result with **Play mix**. **Undo** reverses one stroke. Use **Row** and **Value** for exact changes.
+2. Select **Play original** to compare with the first mapping. Open **Source lineage** to download the original. **Save frozen** captures the current mapping and its generated notes.
+3. Click a coloured note in any stream or choose **Edit notes**. The tracker opens at that row. Choose a pitch, length in rows and velocity, then press **Set note**. **Save score** downloads a recipe with the original data, frozen mapping and the edit history. Reopen it through **Recipe**.
+
+![Ion trail with a reshaped source curve, mapped degrees, measured spectrum and four clickable note lanes.](docs/spectral.jpg)
+
+The same handoff works in a build script. Try this from the repository root after installing the CLI.
+
+```sh
+demolab curve examples/orbit.json '{"points":[{"row":0,"value":87},{"row":1,"value":61}]}' > shaped.json
+demolab derive shaped.json > tracker.json
+demolab diff shaped.json tracker.json
+demolab cell tracker.json series 0 bass 50 --length 2 --velocity 62 > score.json
+demolab original score.json > original.json
+demolab diff original.json score.json
+demolab render score.json --out scored
+demolab verify scored
+```
+
+The first diff reports identical PCM, including the seeded drums. The second compares your edits with the original. See the [editing contract](docs/SPECTRAL.md#edit-a-curve-and-its-notes) for undo, the JSON Lines API and history checks.
 
 ![Relay Run cartridge workshop with a 3D driving game, six assets, packed size and active event lanes.](docs/cartridge.jpg)
 
@@ -57,7 +82,7 @@ For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surfac
 | Airlock · outdoor | 5.7 s | Listener positions, motion, occlusion and bus EQ |
 | [Midnight intercept](examples/chase.json) | 12.8 s | 60 Hz pursuit trace, layer gains, transition grid and stingers |
 | Midnight intercept · Patrol | 12.8 s | Start a live take or import a game trace |
-| [Ion trail](examples/orbit.json) | 6⅔ s | Reactor readings, mapping, seed and lane density |
+| [Ion trail](examples/orbit.json) | 6⅔ s | Reactor readings, editable curve, tracker handoff and lane density |
 | Ion trail · Flux | 6⅔ s | Signed changes from the same readings |
 | [Night relay](examples/suite.json) | 17.4 s | Pattern chain, crossfade into the stage and gap before the boss |
 | Night relay · Title | 3.2 s | Lead wavetable and halo release |
@@ -229,11 +254,12 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-003 | The Noise Foundry | Layered patches, looping textures and reproducible sound families |
 | DML-004 | The Demoscene | Tracker patterns, custom wavetable instruments and arrangement transitions |
 | DML-005 | The Spectral Engine | Data sonification, independent seeded lanes, stereo spectrum and source lineage |
+| DML-005A | **The Curve Editor** | Direct drawing, precise row edits, undo, generated tracker notes and checked source history |
 | DML-006 | The Conductor | Live performance, 60 Hz traces, adaptive layers, quantized transitions and stingers |
 | DML-007 | The Mixing Desk | Routing, sidechain ducking, dynamics, filters, EQ, reverb and spatial audio |
-| DML-008 | **The Cartridge** | Verified banks, Rust, C99 and WASM playback, 2D and 3D game integrations |
+| DML-008 | The Cartridge | Verified banks, Rust, C99 and WASM playback, 2D and 3D game integrations |
 
-DML-001 through DML-008 are implemented. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-008 and the DML-005A editing follow-up are implemented. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
@@ -252,4 +278,4 @@ bun tests/runtime.mjs
 
 The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover 20 reference WAV hashes, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover 20 reference WAV hashes, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, pointer and keyboard curve edits, recorded tracker revisions, browser-to-CLI history and WAV comparisons, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.

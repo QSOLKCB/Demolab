@@ -300,6 +300,7 @@ function showTime(b,n){
 }
 function playLabels(){
   const active=isA;
+  for(const id of ['curveListen','scoreListen'])$(id).textContent=hearing?.original?'Stop original':'Play original';
   $("play").innerHTML=source?art('<rect x="5" y="5" width="14" height="14" fill="currentColor"/>')+(active?"Stop A":"Stop"):art('<path d="M6 4 20 12 6 20Z" fill="currentColor"/>')+"Play "+(current?.solo==="mix"?"mix":"solo");
   $("hearA").textContent=active?"Stop A":"Play A";
 }
@@ -379,7 +380,10 @@ function bind() {
         const recipe=JSON.parse($('code').value);
         const normalized=invoke({op:'check',recipe}).recipe;
         if(id==='apply'){
-          commit(render(normalized));
+          const b=render(normalized);
+          resetSpectrum();resetTracker();
+          for(const lane of lanes)delete chosen[lane];
+          commit(b);
           $('editor').close();
         }else{
           const data=id==='save'?normalized:invoke({op:'plan',recipe}).plan;
@@ -423,7 +427,7 @@ try {
   setupTracker();
   bind();
   setupMixer();
-  commit(render(presets.get('indoor')));
+  commit(render(presets.get(location.hash==='#curve'?'orbit':'indoor')));
   document.querySelector('main').inert=false;
   setupCartridge();
 }catch(err){

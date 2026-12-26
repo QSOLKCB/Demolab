@@ -51,6 +51,13 @@ for (const mapping of ['linear','delta','rank','quadratic']){
   const recipe=run({op:'example',preset:'orbit'}).json.result;
   recipe.cues[0].sound.mapping=mapping;
   const frozen=run({op:'freeze',recipe}).json.result;
+  const curve={op:'curve',recipe:frozen,cue:'signal',curve:{points:[{row:0,value:89},{row:1,value:55}]}};
+  const derive={op:'derive',recipe:run(curve).json.result};
+  const cell={op:'cell',recipe:run(derive).json.result,cell:{cue:'signal',pattern:'series',instrument:'bass',
+    row:0,note:{midi:51,length:2,velocity:69}}};
+  const take=run(cell).json.result;
+  queries.push(curve,derive,cell,{op:'undo',recipe:take},{op:'original',recipe:take},{op:'remap',recipe:take},
+    {op:'render',recipe:take,id:'derived-'+mapping});
   queries.push({op:'plan',recipe},{op:'freeze',recipe},{op:'render',recipe:frozen,id:'spectral-'+mapping},
     {op:'inspect',recipe,select:'music',at:54000},{op:'inspect',recipe:frozen});
 }
@@ -73,7 +80,7 @@ for(const preset of ['indoor','outdoor']){
   }
 }
 const native=spawnSync('target/release/demolab',['api','--out',root],
-  {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
+  {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:8*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));
 const lines=native.stdout.trim().split('\n').map(s=>JSON.parse(s));
 assert.equal(lines.length,queries.length);

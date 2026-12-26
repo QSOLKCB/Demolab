@@ -55,6 +55,8 @@ See the [Conductor guide](docs/CONDUCTOR.md) for the collision policy and the [c
 3. Compare `result.lineage` from `check` and the matching track in `result.plan.tracks` from `plan`. Keep the data and source hashes with your A/B listening notes. Use `demolab inspect lap.json --select music` for the actual stereo power spectrum.
 4. Freeze the chosen take before handoff. A frozen score rejects stale source, seed, settings or notes. Remove its `frozen` field before deliberately remapping. Render into a new directory and verify the receipt.
 
+For a recorded revision, use `demolab curve lap.json '{"points":[{"row":1,"value":8}]}' > shaped.json`. Group all rows in one gesture. Use `demolab derive shaped.json > score.json` and check `diff` for identical PCM before changing a note. Target the generated pattern `series` with `cell`. Use `original` to recover the first mapping, `remap` for the tracker handoff or `undo` to step back once. Keep each result in a fresh file. Compare `lineage[].edition.history_sha256` as well as the WAV hash on replay.
+
 See the [Spectral guide](docs/SPECTRAL.md) for exact units, hash inputs and JSON Lines requests.
 
 ## Edit a tracker score

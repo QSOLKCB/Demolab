@@ -39,6 +39,8 @@ function drawTracker(cue){
   const pattern=t.patterns.find(p=>p.id===entry.pattern);
   const ins=t.instruments[tr.lane];
   tr.row=Math.min(tr.row,pattern.rows-1);
+  const covering=pattern.notes.find(n=>n.instrument===ins.id&&n.row<=tr.row&&tr.row<n.row+n.length);
+  if(covering)tr.row=covering.row;
   const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[{...cue,at:0}]};
   const timeline=invoke({op:'plan',recipe:single}).plan.tracks[0].tracker;
   const spans=timeline.spans.map(s=>({...s,at:s.at+cue.at}));
@@ -46,7 +48,7 @@ function drawTracker(cue){
   const info='Order '+two(tr.order+1)+' · '+(here.at/rate).toFixed(3)+' s';
   trClock={spans,bpm:t.bpm,start:cue.at,info};
   $('tr-position').textContent=info;
-  $('tr-message').textContent='Changes to a pattern affect every use. Clone to edit one copy.';
+  $('tr-message').textContent=t.origin&&pattern.id==='series'?'Set a note in series to record the edit. Clear a neighbouring note to make room for a longer sound.':'Changes to a pattern affect every use. Clone to edit one copy.';
   const error=err=>{$('tr-message').textContent=err.message;setHint(err.message,true)};
   const update=fn=>{
     const r=structuredClone(current.recipe);
@@ -219,6 +221,7 @@ function drawTracker(cue){
       recipe.name=pattern.id;
       synth.order=[{...entry,transition:'cut',transition_rows:0,repeat:1}];
       if(mode==='instrument'){
+        delete synth.origin;
         synth.patterns=[{id:pattern.id,rows:4,notes:[{row:0,instrument:ins.id,midi:Number($('note').value),length:4}]}];
         synth.order[0].transpose=0;
       }

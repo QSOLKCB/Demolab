@@ -27,6 +27,11 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | conduct | recipe | One sample-timed schedule per conductor cue, including the target frame of every trace input and the winning ticks |
 | mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
 | inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
+| curve | recipe, curve, optional cue | Revised spectral recipe with one gesture appended to the checked source history |
+| derive | recipe, optional cue | Tracker recipe with a generated `series` pattern and frozen spectral origin |
+| undo | recipe, optional cue | Rewind one curve gesture on a spectral cue or one recorded series edit on a derived tracker |
+| original | recipe, optional cue | Recover the first mapping of the selected cue as a frozen spectral recipe |
+| remap | recipe, optional cue | Recover the frozen mapping used at the tracker handoff |
 | cell | recipe, cell | Validated recipe after inserting, replacing or clearing one tracker note |
 | patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
 | variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
@@ -94,6 +99,14 @@ Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Ev
 ## Inspecting audio
 
 `demolab inspect FILE [--select mix|music|speech|sfx] [--at FRAME]` and `op: "inspect"` measure the rendered audio for any recipe. Omit `at` for the mean power across overlapping windows or supply an absolute frame inside the file. The result adds `spectrum` to the render metadata. `spectrum.power_q20[k]` represents bin *k* at `k × 48000 / 4096` Hz. Peak and centroid frequencies use millihertz. An all-zero spectrum has no peaks and a null centroid. See [measurement details](SPECTRAL.md#spectral-inspection).
+
+## Editing a mapped score
+
+Use the [curve and score contract](SPECTRAL.md#edit-a-curve-and-its-notes) for the change object and replay rules. The five source operations return whole recipes. Give `cue` as a top-level ID when several cues qualify. For `cell`, continue to put the ID inside `cell.cue`. Pass the preceding result as the next recipe. The API keeps no session state.
+
+```jsonl
+{"op":"curve","cue":"speed","curve":{"points":[{"row":1,"value":9}]},"recipe":{"format":"demolab.v1","name":"Lap","cues":[{"id":"speed","sound":{"kind":"spectral","bpm":140,"root":40,"mapping":"rank","source":{"id":"lap","revision":"a","values":[1,2,3,4]}}}]}}
+```
 
 ## Editing a recipe
 
