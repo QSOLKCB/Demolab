@@ -1,39 +1,70 @@
-# Demolab
+# [![Demolab — deterministic game audio for speech, sound effects and music](docs/demolab.svg)](https://qsolkcb.github.io/Demolab/)
 
-**DML-005A · THE CURVE EDITOR** · v0.9.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge)**
 
-Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
+Demolab turns JSON recipes into speech, sound effects and music for games. Shape a sound in the browser, hand the recipe to a developer or AI agent, and reproduce the WAV from the command line. The WebAssembly studio and native CLI share one Rust renderer. Both work offline.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+**v0.9.0** · DML-005A · The Curve Editor · QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP.md) · [CI](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml)
+
+| Start with | Where to go |
+| --- | --- |
+| A voice line or sound effect | [Voice Factory](docs/VOICE.md) · [Noise Foundry](docs/NOISE.md) |
+| A soundtrack or gameplay trace | [Tracker](docs/TRACKER.md) · [Spectral Engine](docs/SPECTRAL.md) · [Conductor](docs/CONDUCTOR.md) |
+| A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
+| A script or AI agent | [Build the CLI](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
 ## Turn a curve into a tracker score
 
-[Open Ion trail](https://qsolkcb.github.io/Demolab/#curve) or choose it in **Studio**. The green line holds the source readings. The violet bars show the scale degrees that Rust maps from those readings.
+[Open Ion trail](https://qsolkcb.github.io/Demolab/#curve) and press **Play mix**. The mint line shows 64 synthetic reactor readings. The violet bars show the scale degrees Rust assigns to them. The banner above uses the first 32 readings and their four generated note lanes.
 
-1. Drag a point vertically or choose **Draw** and sketch across rows. The bars update as you move. Release to hear the result with **Play mix**. **Undo** reverses one stroke. Use **Row** and **Value** for exact changes.
-2. Select **Play original** to compare with the first mapping. Open **Source lineage** to download the original. **Save frozen** captures the current mapping and its generated notes.
-3. Click a coloured note in any stream or choose **Edit notes**. The tracker opens at that row. Choose a pitch, length in rows and velocity, then press **Set note**. **Save score** downloads a recipe with the original data, frozen mapping and the edit history. Reopen it through **Recipe**.
+1. **Change a point.** Select **Pin A** to keep the original mix. With **Point** selected, drag the first point up or set **Row** to `0` and **Value** to `76`. Press Enter. The first bass note changes from D2 to A2.
+2. **Draw a phrase.** Choose **Draw** and sweep across rows 8–22. **Undo** reverses the entire stroke. **Redo** brings it back. Compare **Play original** with **Play mix**.
+3. **Edit a generated note.** Click the first coloured block in the **Bass** lane. The tracker opens on row 0 with the same audio. Choose **F3 · 53**, set **Length** to `1` and **Velocity** to `46`, then click **Set note**.
+4. **Check the result.** Select **Save score** and **Export WAV**. Reopen the score with **Recipe → Open JSON → Apply recipe**. **Verify replay** should report **Identical WAV**. The score keeps the original data, frozen mapping and undo history. Redo lasts for the current session.
 
 ![Ion trail with a reshaped source curve, mapped degrees, measured spectrum and four clickable note lanes.](docs/spectral.jpg)
 
-The same handoff works in a build script. Try this from the repository root after installing the CLI.
+<details>
+<summary>See the generated tracker and its note controls</summary>
+
+![The first bass note selected in the tracker with F3, one row and velocity 46.](docs/derived.jpg)
+
+Use Tab to reach a note lane, ← and → to move between notes and Enter to open one. **Source lineage** lets you save the original take or the frozen mapping. Save your edited score before changing the curve again.
+
+</details>
+
+### Reproduce a studio export
+
+With [the CLI on your PATH](#build-and-run), run these commands in the directory containing the two downloads. Use the mix with no solo bus selected.
 
 ```sh
-demolab curve examples/orbit.json '{"points":[{"row":0,"value":87},{"row":1,"value":61}]}' > shaped.json
+demolab render ion-trail-mix.score.json --out replay
+demolab verify replay
+cmp ion-trail-mix.wav replay/mix.wav
+```
+
+A successful `cmp` prints nothing. The [editing contract](docs/SPECTRAL.md#edit-a-curve-and-its-notes) explains the source, history and score hashes recorded in `replay/receipt.json`.
+
+### Edit from the command line
+
+To try the point and bass edits without drawing the intervening stroke, run this example from the repository root.
+
+```sh
+demolab curve examples/orbit.json '{"points":[{"row":0,"value":76}]}' > shaped.json
 demolab derive shaped.json > tracker.json
 demolab diff shaped.json tracker.json
-demolab cell tracker.json series 0 bass 50 --length 2 --velocity 62 > score.json
+demolab cell tracker.json series 0 bass 53 --length 1 --velocity 46 > score.json
 demolab original score.json > original.json
 demolab diff original.json score.json
 demolab render score.json --out scored
 demolab verify scored
 ```
 
-The first diff reports identical PCM, including the seeded drums. The second compares your edits with the original. See the [editing contract](docs/SPECTRAL.md#edit-a-curve-and-its-notes) for undo, the JSON Lines API and history checks.
-
-![Relay Run cartridge workshop with a 3D driving game, six assets, packed size and active event lanes.](docs/cartridge.jpg)
+The first diff reports identical PCM, including the seeded drums. The second compares the edited score with the original. At 48 kHz, one stereo frame lasts 1/48,000 second and a 60 Hz game tick spans 800 frames.
 
 ## Run a soundbank in a game
+
+![Relay Run cartridge workshop with a 3D driving game, six assets, packed size and active event lanes.](docs/cartridge.jpg)
 
 Open **Cartridge** and choose **Play demo**. Switch between 2D and 3D while the engine and score loop. Choose **Drive** to record a run. Use A, S and D for the left, centre and right lanes, the arrow keys or the on-screen controls. Collect the green cells and avoid orange barriers. **Save .dmlb** and **Save JSON** keep the bank and log together. **Run WAV** prints the recorded mix.
 
@@ -51,9 +82,9 @@ The [Rust, C99 and JavaScript SDKs](docs/CARTRIDGE.md) provide 16 playback slots
 
 To build your own bank, edit a mix or solo a stem in **Studio**. In **Cartridge**, enter an asset ID and choose **Use take only** for a new bank or **+ Studio take** to append it. **Manifest** exports editable JSON. **Open bank** accepts either the manifest or a packed bank.
 
-![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
-
 ## Try the studio
+
+![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
 Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
@@ -69,6 +100,8 @@ Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Sav
 3. Choose **Perform live**. Tap states to change the intensity and trigger Spot, Boost, Hit or Clear. **Keep take** replaces the selected trace. **Discard** leaves it unchanged.
 4. Change a tick, intensity or stinger and choose **Apply**. **Insert** adds a new tick. Expand **State thresholds & layer levels** to change the mix for each state.
 5. **Save trace** downloads the gameplay inputs. **Save frozen** captures the recipe and checked decisions. **Export WAV** saves the mix or solo bus. Use **Recipe** to exchange JSON with an agent and **Verify replay** to check a second WASM render.
+
+### Explore the other scenes
 
 For data sonification, choose **Ion trail** and compare Linear with Delta. **Edit data** accepts an integer series. **Spectrum** on any scene measures the rendered audio. Choose **At cursor**, click the waveform and use **Report JSON** for all 2,049 bins, peak frequencies, centroid and WAV hash.
 
@@ -238,6 +271,7 @@ The final command renders three jobs into their own directories. Every input lin
 - Mechanical English speech using a small pronunciation dictionary, voiced formants and seeded consonants. Unknown words use approximate letter rules.
 - Eight classic effects covering laser, explosion, pickup, patrol siren, lock, ignition, hit and jump.
 - Adaptive scores with up to eight editable intensity states, four continuous layers, quantized fades, stingers and deterministic trace replay.
+- Editable data curves with four integer mappings, independent seeds for each lane and a checked history of source and note edits.
 - Tracker scores with up to 12 wavetable instruments, 32 patterns and 32 order entries. Each entry can repeat or transpose a pattern and arrive by cut, gap or crossfade.
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
 - Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Each bus supports EQ, filters, compression, reverb sends and ducking. Spatial cues use listener-relative centimetres. The runtime streams prepared samples in blocks and keeps the entire bank in memory.

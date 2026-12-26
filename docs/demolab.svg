@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1320" height="360" viewBox="0 0 1320 360" role="img" aria-labelledby="title desc">
+  <title id="title">Demolab — deterministic game audio</title>
+  <desc id="desc">QSOL-IMC. Speech, sound effects and music. The first 32 Ion trail readings form a mint curve above the generated lead, bass, harmony and drum patterns.</desc>
+  <defs>
+    <linearGradient id="bg" x2="1" y2=".2">
+      <stop stop-color="#13171c"/>
+      <stop offset=".52" stop-color="#101318"/>
+      <stop offset="1" stop-color="#111419"/>
+    </linearGradient>
+    <radialGradient id="light" cx=".7" cy=".54" r=".55" gradientTransform="translate(0 -.216) scale(1 1.4)">
+      <stop stop-color="#32334c"/>
+      <stop offset="1" stop-color="#252844" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="curtain" x2="0" y2="1">
+      <stop stop-color="#64efcb" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#1a523f" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="bar" x2="0" y2="1">
+      <stop stop-color="#c7b5ff" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#7960ee" stop-opacity=".17"/>
+    </linearGradient>
+    <linearGradient id="ink">
+      <stop stop-color="#9694ff"/>
+      <stop offset=".57" stop-color="#b59aff"/>
+      <stop offset="1" stop-color="#7ce3ff"/>
+    </linearGradient>
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#b1bce6" stroke-opacity=".11" stroke-width="1"/>
+    </pattern>
+    <path id="trace" d="M10 -8 L30 -19 L50 -42 L70 -50 L90 -83 L110 -62 L130 -43 L150 -33 L170 -16 L190 -33 L210 -64 L230 -84 L250 -111 L270 -93 L290 -62 L310 -53 L330 -8 L350 -16 L370 -42 L390 -69 L410 -83 L430 -59 L450 -39 L470 -32 L490 -42 L510 -62 L530 -91 L550 -107 L570 -128 L590 -108 L610 -87 L630 -63" stroke-linejoin="round"/>
+    <path id="cross" d="M-6 0H6M0-6V6" stroke="#839399" stroke-width="1.5"/>
+    <path id="lane" d="M1 0h18v10h-18z M21 0h18v10h-18z M41 0h18v10h-18z M61 0h18v10h-18z M81 0h18v10h-18z M101 0h18v10h-18z M121 0h18v10h-18z M141 0h18v10h-18z M161 0h18v10h-18z M181 0h18v10h-18z M201 0h18v10h-18z M221 0h18v10h-18z M241 0h18v10h-18z M261 0h18v10h-18z M281 0h18v10h-18z M301 0h18v10h-18z M321 0h18v10h-18z M341 0h18v10h-18z M361 0h18v10h-18z M381 0h18v10h-18z M401 0h18v10h-18z M421 0h18v10h-18z M441 0h18v10h-18z M461 0h18v10h-18z M481 0h18v10h-18z M501 0h18v10h-18z M521 0h18v10h-18z M541 0h18v10h-18z M561 0h18v10h-18z M581 0h18v10h-18z M601 0h18v10h-18z M621 0h18v10h-18z"/>
+    <path id="ticks" d="M10 0v8 M30 0v4 M50 0v4 M70 0v4 M90 0v8 M110 0v4 M130 0v4 M150 0v4 M170 0v8 M190 0v4 M210 0v4 M230 0v4 M250 0v8 M270 0v4 M290 0v4 M310 0v4 M330 0v8 M350 0v4 M370 0v4 M390 0v4 M410 0v8 M430 0v4 M450 0v4 M470 0v4 M490 0v8 M510 0v4 M530 0v4 M550 0v4 M570 0v8 M590 0v4 M610 0v4 M630 0v4"/>
+    <circle id="handle" r="3.3" stroke="#7ff8d4" stroke-width="2.2" fill="#10262c"/>
+  </defs>
+
+  <!-- The studio palette and six-bar signal mark. -->
+  <rect x="1" y="1" width="1318" height="358" rx="22" fill="url(#bg)" stroke="#383e42" stroke-width="2"/>
+  <rect x="2" y="2" width="1316" height="356" rx="21" fill="url(#light)"/>
+  <g transform="translate(61 52)">
+    <path d="M2 0v5M9-6v17M16-12v29M23-4V9M30-9v23M37-2v9" fill="none" stroke="#d4fa85" stroke-width="5" stroke-linecap="round"/>
+    <text x="56" y="10" fill="#d4fa85" font-family="ui-monospace,monospace" font-size="19" font-weight="bold" letter-spacing="3">QSOL-IMC</text>
+  </g>
+
+  <!-- Custom Demolab lettering. -->
+  <g transform="translate(57 99) scale(.86)" fill="#f8f9f4" fill-rule="evenodd">
+    <path d="M0 0H34Q85 0 85 50T34 100H0ZM22 19V81H34Q62 81 62 50T34 19Z"/>
+    <path d="M167 69H114Q116 86 132 86Q143 86 148 77L166 82Q158 102 131 102Q93 102 93 63Q93 24 131 24Q167 24 167 62ZM114 55H146Q145 40 131 40Q117 40 114 55Z"/>
+    <path d="M177 26H197V35Q204 24 219 24Q235 24 241 37Q250 24 265 24Q290 24 290 53V100H269V57Q269 42 256 42Q243 42 243 58V100H222V57Q222 42 210 42Q198 42 198 58V100H177Z"/>
+    <path d="M338 24C361 24 377 39 377 63S361 102 338 102S299 87 299 63S315 24 338 24ZM338 42Q321 42 321 63T338 84T355 63T338 42Z"/>
+    <path d="M387 0H408V100H387Z"/>
+    <path d="M420 47Q424 24 455 24Q487 24 487 53V100H467V91Q458 102 443 102Q417 102 417 79Q417 58 447 55L466 53V51Q466 40 454 40Q442 40 440 50ZM466 66L451 68Q438 70 438 78Q438 86 450 86Q466 86 466 69Z"/>
+    <path d="M501 0H522V35Q530 24 546 24C567 24 579 41 579 63S567 102 546 102Q530 102 521 91V100H501ZM540 42Q522 42 522 63T540 84T557 63T540 42Z"/>
+  </g>
+  <text x="58" y="234" fill="#dce1e6" font-family="Arial,Helvetica,sans-serif" font-size="32" letter-spacing=".2">Deterministic game audio</text>
+  <g font-family="ui-monospace,monospace" font-size="20" font-weight="bold" letter-spacing="2">
+    <g transform="translate(60 297)" fill="#ffad74">
+      <path fill="none" stroke="#ffad74" stroke-width="2.5" stroke-linecap="round" d="M2-9v2a9 9 0 0 0 18 0v-2M11 2v4M6 6h10"/>
+      <rect x="7" y="-19" width="8" height="16" rx="4"/>
+      <text x="35">SPEECH</text>
+    </g>
+    <g transform="translate(238 297)" fill="#6fe6ce">
+      <path d="M11-21L0-4h9L6 8 22-11H12l5-10Z"/>
+      <text x="35">SFX</text>
+    </g>
+    <g transform="translate(376 297)" fill="#bfaaff">
+      <path d="M7-16L24-20V0H21V-13L10-10V3H7Z"/>
+      <ellipse cx="5" cy="3" rx="5" ry="4"/><ellipse cx="19" cy="0" rx="5" ry="4"/>
+      <text x="38">MUSIC</text>
+    </g>
+  </g>
+
+  <!-- Ion trail, rows 00–31. Axis skew follows the four note lanes. -->
+  <g transform="matrix(1 -.073 0 1 602 241)">
+    <path d="M0-184H645V0H0Z" fill="url(#grid)"/>
+    <g fill="none" stroke="url(#ink)" stroke-width="1.6" stroke-linejoin="round">
+      <use xlink:href="#trace" transform="translate(52.5 -58.5) scale(1 0.865)" opacity="0.16"/>
+      <use xlink:href="#trace" transform="translate(49 -54.6) scale(1 0.874)" opacity="0.20"/>
+      <use xlink:href="#trace" transform="translate(45.5 -50.699999999999996) scale(1 0.883)" opacity="0.23"/>
+      <use xlink:href="#trace" transform="translate(42 -46.8) scale(1 0.892)" opacity="0.27"/>
+      <use xlink:href="#trace" transform="translate(38.5 -42.9) scale(1 0.901)" opacity="0.30"/>
+      <use xlink:href="#trace" transform="translate(35 -39) scale(1 0.910)" opacity="0.34"/>
+      <use xlink:href="#trace" transform="translate(31.5 -35.1) scale(1 0.919)" opacity="0.38"/>
+      <use xlink:href="#trace" transform="translate(28 -31.2) scale(1 0.928)" opacity="0.41"/>
+      <use xlink:href="#trace" transform="translate(24.5 -27.3) scale(1 0.937)" opacity="0.45"/>
+      <use xlink:href="#trace" transform="translate(21 -23.4) scale(1 0.946)" opacity="0.48"/>
+      <use xlink:href="#trace" transform="translate(17.5 -19.5) scale(1 0.955)" opacity="0.52"/>
+      <use xlink:href="#trace" transform="translate(14 -15.6) scale(1 0.964)" opacity="0.56"/>
+      <use xlink:href="#trace" transform="translate(10.5 -11.7) scale(1 0.973)" opacity="0.59"/>
+      <use xlink:href="#trace" transform="translate(7 -7.8) scale(1 0.982)" opacity="0.63"/>
+      <use xlink:href="#trace" transform="translate(3.5 -3.9) scale(1 0.991)" opacity="0.66"/>
+    </g>
+    <path d="M10 -8 L30 -19 L50 -42 L70 -50 L90 -83 L110 -62 L130 -43 L150 -33 L170 -16 L190 -33 L210 -64 L230 -84 L250 -111 L270 -93 L290 -62 L310 -53 L330 -8 L350 -16 L370 -42 L390 -69 L410 -83 L430 -59 L450 -39 L470 -32 L490 -42 L510 -62 L530 -91 L550 -107 L570 -128 L590 -108 L610 -87 L630 -63 V0H10Z" fill="#151d29"/>
+    <path d="M10 -8 L30 -19 L50 -42 L70 -50 L90 -83 L110 -62 L130 -43 L150 -33 L170 -16 L190 -33 L210 -64 L230 -84 L250 -111 L270 -93 L290 -62 L310 -53 L330 -8 L350 -16 L370 -42 L390 -69 L410 -83 L430 -59 L450 -39 L470 -32 L490 -42 L510 -62 L530 -91 L550 -107 L570 -128 L590 -108 L610 -87 L630 -63 V0H10Z" fill="url(#curtain)"/>
+    <g fill="url(#bar)">
+      <rect x="4" y="-4" width="12" height="4" rx="1.5"/>
+      <rect x="24" y="-14" width="12" height="14" rx="1.5"/>
+      <rect x="44" y="-34" width="12" height="34" rx="1.5"/>
+      <rect x="64" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="84" y="-64" width="12" height="64" rx="1.5"/>
+      <rect x="104" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="124" y="-34" width="12" height="34" rx="1.5"/>
+      <rect x="144" y="-24" width="12" height="24" rx="1.5"/>
+      <rect x="164" y="-14" width="12" height="14" rx="1.5"/>
+      <rect x="184" y="-24" width="12" height="24" rx="1.5"/>
+      <rect x="204" y="-54" width="12" height="54" rx="1.5"/>
+      <rect x="224" y="-64" width="12" height="64" rx="1.5"/>
+      <rect x="244" y="-94" width="12" height="94" rx="1.5"/>
+      <rect x="264" y="-74" width="12" height="74" rx="1.5"/>
+      <rect x="284" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="304" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="324" y="-4" width="12" height="4" rx="1.5"/>
+      <rect x="344" y="-14" width="12" height="14" rx="1.5"/>
+      <rect x="364" y="-34" width="12" height="34" rx="1.5"/>
+      <rect x="384" y="-54" width="12" height="54" rx="1.5"/>
+      <rect x="404" y="-64" width="12" height="64" rx="1.5"/>
+      <rect x="424" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="444" y="-34" width="12" height="34" rx="1.5"/>
+      <rect x="464" y="-24" width="12" height="24" rx="1.5"/>
+      <rect x="484" y="-34" width="12" height="34" rx="1.5"/>
+      <rect x="504" y="-44" width="12" height="44" rx="1.5"/>
+      <rect x="524" y="-74" width="12" height="74" rx="1.5"/>
+      <rect x="544" y="-84" width="12" height="84" rx="1.5"/>
+      <rect x="564" y="-104" width="12" height="104" rx="1.5"/>
+      <rect x="584" y="-84" width="12" height="84" rx="1.5"/>
+      <rect x="604" y="-74" width="12" height="74" rx="1.5"/>
+      <rect x="624" y="-54" width="12" height="54" rx="1.5"/>
+    </g>
+    <use xlink:href="#trace" stroke="#54f5cf" stroke-opacity=".12" stroke-width="11" fill="none"/>
+    <use xlink:href="#trace" stroke="#7af7d4" stroke-width="3.5" fill="none"/>
+    <use xlink:href="#handle" x="10" y="-8"/>
+    <use xlink:href="#handle" x="30" y="-19"/>
+    <use xlink:href="#handle" x="50" y="-42"/>
+    <use xlink:href="#handle" x="70" y="-50"/>
+    <use xlink:href="#handle" x="90" y="-83"/>
+    <use xlink:href="#handle" x="110" y="-62"/>
+    <use xlink:href="#handle" x="130" y="-43"/>
+    <use xlink:href="#handle" x="150" y="-33"/>
+    <use xlink:href="#handle" x="170" y="-16"/>
+    <use xlink:href="#handle" x="190" y="-33"/>
+    <use xlink:href="#handle" x="210" y="-64"/>
+    <use xlink:href="#handle" x="230" y="-84"/>
+    <use xlink:href="#handle" x="250" y="-111"/>
+    <use xlink:href="#handle" x="270" y="-93"/>
+    <use xlink:href="#handle" x="290" y="-62"/>
+    <use xlink:href="#handle" x="310" y="-53"/>
+    <use xlink:href="#handle" x="330" y="-8"/>
+    <use xlink:href="#handle" x="350" y="-16"/>
+    <use xlink:href="#handle" x="370" y="-42"/>
+    <use xlink:href="#handle" x="390" y="-69"/>
+    <use xlink:href="#handle" x="410" y="-83"/>
+    <use xlink:href="#handle" x="430" y="-59"/>
+    <use xlink:href="#handle" x="450" y="-39"/>
+    <use xlink:href="#handle" x="470" y="-32"/>
+    <use xlink:href="#handle" x="490" y="-42"/>
+    <use xlink:href="#handle" x="510" y="-62"/>
+    <use xlink:href="#handle" x="530" y="-91"/>
+    <use xlink:href="#handle" x="550" y="-107"/>
+    <use xlink:href="#handle" x="570" y="-128"/>
+    <use xlink:href="#handle" x="590" y="-108"/>
+    <use xlink:href="#handle" x="610" y="-87"/>
+    <use xlink:href="#handle" x="630" y="-63"/>
+    <path d="M0 6H640" stroke="#748692" stroke-opacity=".6"/>
+    <use xlink:href="#ticks" y="7" stroke="#8e9bad" stroke-width="1.5"/>
+    <!-- Lead, bass, harmony and drums. Coloured onsets are taken from the Rust plan. -->
+    <g transform="translate(-6 23) skewX(-39)">
+      <g transform="translate(0 0)">
+        <use xlink:href="#lane" fill="#2b303b"/>
+        <path d="M1 0h18v10h-18z M21 0h18v10h-18z M41 0h18v10h-18z M81 0h18v10h-18z M101 0h18v10h-18z M121 0h18v10h-18z M161 0h18v10h-18z M181 0h18v10h-18z M221 0h18v10h-18z M241 0h18v10h-18z M261 0h18v10h-18z M281 0h18v10h-18z M301 0h18v10h-18z M321 0h18v10h-18z M341 0h18v10h-18z M381 0h18v10h-18z M401 0h18v10h-18z M421 0h18v10h-18z M441 0h18v10h-18z M461 0h18v10h-18z M501 0h18v10h-18z M521 0h18v10h-18z M561 0h18v10h-18z M581 0h18v10h-18z M601 0h18v10h-18z M621 0h18v10h-18z" fill="#b29afb"/>
+      </g>
+      <g transform="translate(0 17)">
+        <use xlink:href="#lane" fill="#2b303b"/>
+        <path d="M1 0h18v10h-18z M41 0h18v10h-18z M81 0h18v10h-18z M121 0h18v10h-18z M161 0h18v10h-18z M201 0h18v10h-18z M241 0h18v10h-18z M281 0h18v10h-18z M321 0h18v10h-18z M361 0h18v10h-18z M401 0h18v10h-18z M441 0h18v10h-18z M481 0h18v10h-18z M521 0h18v10h-18z M561 0h18v10h-18z M601 0h18v10h-18z" fill="#60e4c2"/>
+      </g>
+      <g transform="translate(0 34)">
+        <use xlink:href="#lane" fill="#2b303b"/>
+        <path d="M1 0h18v10h-18z M81 0h18v10h-18z M161 0h18v10h-18z M241 0h18v10h-18z M321 0h18v10h-18z M401 0h18v10h-18z M481 0h18v10h-18z M561 0h18v10h-18z" fill="#ffae73"/>
+      </g>
+      <g transform="translate(0 51)">
+        <use xlink:href="#lane" fill="#2b303b"/>
+        <path d="M1 0h18v10h-18z M121 0h18v10h-18z M201 0h18v10h-18z M241 0h18v10h-18z M281 0h18v10h-18z M321 0h18v10h-18z M341 0h18v10h-18z M361 0h18v10h-18z M401 0h18v10h-18z M441 0h18v10h-18z M501 0h18v10h-18z M521 0h18v10h-18z M561 0h18v10h-18z M601 0h18v10h-18z" fill="#d4fa85"/>
+      </g>
+    </g>
+    <path d="M250 -198V19L189 94" stroke="#dcff99" stroke-width="1.7" fill="none"/>
+    <path d="M243-199H257L250-190Z" fill="#d4fa85"/>
+    <circle cx="250" cy="-111" r="15" fill="#d4fa85" opacity=".16"/>
+    <circle cx="250" cy="-111" r="8" stroke="#121f23" stroke-width="3" fill="#d4fa85"/>
+  </g>
+  <use xlink:href="#cross" x="1268" y="309"/>
+  <use xlink:href="#cross" x="608" y="53"/>
+</svg>
