@@ -75,26 +75,41 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     let seed = take_num(f, "--seed", 0)?;
     let sound = match op {
         "voice" | "cry" => {
-            let mut pronunciations=BTreeMap::new();
-            if let Some(list)=f.remove("--pronounce") {
+            let mut pronunciations = BTreeMap::new();
+            if let Some(list) = f.remove("--pronounce") {
                 for pair in list.split(',') {
-                    let (key,value)=pair.split_once('=').ok_or_else(|| invalid("--pronounce","expected word=phones,word=phones"))?;
-                    if pronunciations.insert(key.into(),value.into()).is_some() {
-                        return Err(invalid("--pronounce","duplicate word"));
+                    let (key, value) = pair.split_once('=').ok_or_else(|| {
+                        invalid("--pronounce", "expected word=phones,word=phones")
+                    })?;
+                    if pronunciations.insert(key.into(), value.into()).is_some() {
+                        return Err(invalid("--pronounce", "duplicate word"));
                     }
                 }
             }
-            let character=f.remove("--character").unwrap_or_else(||"pilot".into());
-            let accent=f.remove("--accent").unwrap_or_else(||"neutral".into());
-            let (text,delivery)=if op=="cry" {
-                if words[0]=="speech" {return Err(invalid("cry","choose charge, hurt, fall or victory"));}
-                (String::new(),decode(&compact(&words[0]))?)
-            } else {(words[0].clone(),Delivery::Speech)};
-            Sound::Voice(Voice{
-                text,delivery,pronunciations,phones:Vec::new(),
-                character:decode(&compact(&character))?,accent:decode(&compact(&accent))?,
-                pitch:if f.contains_key("--pitch"){Some(take_num(f,"--pitch",0)?)}else{None},
-                speed:take_num(f,"--speed",100)?,radio:take_num(f,"--radio",0)?,
+            let character = f.remove("--character").unwrap_or_else(|| "pilot".into());
+            let accent = f.remove("--accent").unwrap_or_else(|| "neutral".into());
+            let (text, delivery) = if op == "cry" {
+                if words[0] == "speech" {
+                    return Err(invalid("cry", "choose charge, hurt, fall or victory"));
+                }
+                (String::new(), decode(&compact(&words[0]))?)
+            } else {
+                (words[0].clone(), Delivery::Speech)
+            };
+            Sound::Voice(Voice {
+                text,
+                delivery,
+                pronunciations,
+                phones: Vec::new(),
+                character: decode(&compact(&character))?,
+                accent: decode(&compact(&accent))?,
+                pitch: if f.contains_key("--pitch") {
+                    Some(take_num(f, "--pitch", 0)?)
+                } else {
+                    None
+                },
+                speed: take_num(f, "--speed", 100)?,
+                radio: take_num(f, "--radio", 0)?,
             })
         }
         "speech" => {
@@ -245,7 +260,8 @@ fn dispatch() -> Result<u8> {
         }
     }
     let count = match op {
-        "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry" | "freeze" => 1,
+        "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
+        | "freeze" => 1,
         "api" | "schema" | "describe" | "music" | "voices" => 0,
         "diff" => 2,
         "set" => 3,
@@ -260,7 +276,12 @@ fn dispatch() -> Result<u8> {
     let mut q = Request::new(op);
     let out = f.remove("--out");
     let stems = f.remove("--stems").is_some();
-    if out.is_some() && !matches!(op, "api" | "render" | "music" | "speech" | "sfx" | "voice" | "cry") {
+    if out.is_some()
+        && !matches!(
+            op,
+            "api" | "render" | "music" | "speech" | "sfx" | "voice" | "cry"
+        )
+    {
         return Err(invalid("--out", "only for audio exports"));
     }
     if stems && out.is_none() {

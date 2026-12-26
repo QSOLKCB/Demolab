@@ -1,7 +1,7 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
 mod dsp;
 mod factory;
-pub use factory::{freeze,voices,Accent,Character,Delivery,Segment,Voice};
+pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
 mod model;
 mod score;
 mod voice;
@@ -132,7 +132,16 @@ impl Request {
         let op = self.op.as_str();
         if !matches!(
             op,
-            "example" | "voices" | "describe" | "schema" | "check" | "plan" | "render" | "diff" | "edit" | "freeze"
+            "example"
+                | "voices"
+                | "describe"
+                | "schema"
+                | "check"
+                | "plan"
+                | "render"
+                | "diff"
+                | "edit"
+                | "freeze"
         ) {
             return Err(Error::new(
                 "operation",

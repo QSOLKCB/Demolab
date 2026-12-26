@@ -150,7 +150,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
     for t in 0..n {
         let noise = rng.noise();
         let (s, offset) = match e.source {
-            Source::Vocal(v) => (throat.sample(v,t,n,noise),0),
+            Source::Vocal(v) => (throat.sample(v, t, n, noise), 0),
             Source::Note { instrument, midi } => note(instrument, midi, t, n, noise, &mut phase),
             Source::Phone { symbol, pitch } => {
                 (crate::voice::sample(symbol, pitch, t, noise, prev), 0)
