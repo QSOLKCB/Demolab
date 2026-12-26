@@ -36,6 +36,49 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        compare("orbit","music")
+        assert page.locator("#specLanes .specLane").count()==4
+        assert "Peak" in page.inner_text("#specStats")
+        page.screenshot(path="spectral.jpg",quality=88,full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
+        page.set_viewport_size({"width":1440,"height":960})
+        def native_report(recipe,*flags):
+            p=subprocess.check_output(["target/release/demolab","inspect","-",*flags],input=json.dumps(recipe).encode())
+            return json.loads(p)["result"]
+        orbit=json.loads(Path("examples/orbit.json").read_bytes())
+        report=json.loads(save("specDownload"))
+        assert report==native_report(orbit)
+        click("pin")
+        page.select_option("#specMap","delta")
+        change=json.loads(save("specDownload"))
+        assert change["lineage"][0]["source_sha256"]==report["lineage"][0]["source_sha256"]
+        assert change["wav_sha256"]!=report["wav_sha256"]
+        assert "First change" in page.inner_text("#hint")
+        page.select_option("#specMode","cursor")
+        page.locator("#mappingPlot").click(position={"x":120,"y":70})
+        cursor=json.loads(save("specDownload"))
+        at=cursor["spectrum"]["center_frame"]
+        assert at>0
+        orbit["cues"][0]["sound"]["mapping"]="delta"
+        assert cursor==native_report(orbit,"--at",str(at))
+        page.fill("#drums-density","0")
+        page.locator("#drums-density").press("Tab")
+        assert page.locator("#specLanes .specLane").last.locator(".hit").count()==0
+        click("specEdit")
+        page.fill("#seriesRev","flight-2")
+        page.fill("#seriesValues","-4, 5, 0, 7, 23, 2, 11, -1")
+        click("seriesApply")
+        frozen=json.loads(save("specFreeze"))
+        new=frozen["cues"][0]["sound"]
+        assert new["source"]["parent_sha256"]==report["lineage"][0]["source_sha256"]
+        assert new["frozen"]["notes"] and new["streams"]["drums"]["density"]==0
+        assert hashlib.sha256(save("export")).hexdigest()==native_report(frozen)["wav_sha256"]
+        click("undo")
+        click("pin")
+        print("PASS data revision, stream mute, mapping A/B, cursor and whole FFT reports, frozen WAV parity")
+        page.select_option("#scene","suite")
         compare("suite","music")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
@@ -92,6 +135,9 @@ def main():
         print("PASS tracker cells, pattern cloning, transitions, custom wavetable and WAV parity")
         page.select_option("#scene","foundry")
         compare("foundry")
+        click("spectrumToggle")
+        assert json.loads(save("specDownload"))==native_report(json.loads(Path("examples/foundry.json").read_bytes()))
+        click("spectrumToggle")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
@@ -241,7 +287,7 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/Demolab/"
                 assert online.goto(url).status==200
                 online.wait_for_selector("main:not([inert])",timeout=8000)
-                assert online.input_value("#scene")=="suite"
+                assert online.input_value("#scene")=="orbit"
                 online.click("#verify")
                 assert "Identical" in online.inner_text("#verified")
                 assert requests==[url] and not errors,(requests,errors)
