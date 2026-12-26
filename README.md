@@ -6,6 +6,8 @@ Write a game sound as JSON, listen to it in an offline browser studio and render
 
 [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
+![Demolab running Relay station in Chrome. Three aligned waveforms show radio speech, a lock sequence and a four-part demoscene score.](docs/studio.jpg)
+
 ## Try the studio
 
 Download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
@@ -70,6 +72,22 @@ The final command renders three jobs into their own directories. Every input lin
 - Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Streaming, long arrangements and spatial processing are future missions.
 
 The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTRAL. The original JavaScript Soundcheck study has a separate format. The new Rust renderer uses integer audio arithmetic and the profile `demolab.pcm.v1`. Its WAVs have new reference hashes. Device playback and resampling can vary.
+
+## Missions
+
+| Mission | Workshop | Goal |
+| --- | --- | --- |
+| DML-000 | The Soundcheck | Original JavaScript listening study |
+| DML-001 | **The Sound Engine** | Current Rust core, CLI, API and WASM studio |
+| DML-002 | The Voice Factory | Editable phonemes, accents, callouts and battle cries |
+| DML-003 | The Noise Foundry | Layered effects, vehicles and environments |
+| DML-004 | The Demoscene | Tracker patterns and custom instruments |
+| DML-005 | The Spectral Engine | Mathematical synthesis and analysis |
+| DML-006 | The Conductor | Gameplay-driven music and transitions |
+| DML-007 | The Mixing Desk | Spatial audio, dynamics and room effects |
+| DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
+
+DML-002 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
