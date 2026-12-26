@@ -19,7 +19,6 @@ def main():
         page.on("request",lambda req: errors.append(req.url) if req.url.startswith("http") else None)
         page.goto(Path("dist/index.html").resolve().as_uri())
         page.wait_for_selector("main:not([inert])")
-        page.screenshot(path="desktop.jpg",quality=82,full_page=True)
         def click(key):
             page.locator("#"+key).click()
         def save(key):
@@ -39,7 +38,7 @@ def main():
         click("play")
         click("pin")
         page.locator("#speech-pitch").press("ArrowRight")
-        assert "First change" in page.inner_text("#hint")
+        assert "First change at frame 31,220" in page.inner_text("#hint")
         print(page.inner_text("#hint"))
         click("undo")
         assert "Identical" in page.inner_text("#hint")
@@ -63,7 +62,6 @@ def main():
         click("apply")
         compare("orbital")
         page.set_viewport_size({"width":390,"height":844})
-        page.screenshot(path="mobile.jpg",quality=78,full_page=True)
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors, errors
         browser.close()

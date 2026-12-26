@@ -1,7 +1,7 @@
 name: Sound engine
 on:
   push:
-    branches: [main, dml-001/sound-engine]
+    branches: [main]
   pull_request:
 permissions:
   contents: read
@@ -19,11 +19,7 @@ jobs:
           cargo fetch --locked
       - run: cargo test --frozen
       - run: cargo build --release --lib --target wasm32-unknown-unknown --frozen
-      - name: Format review
-        if: always()
-        run: |
-          cargo fmt --all
-          git diff -- '*.rs' | gzip -n | base64 -w 160 | sed 's/^/FMT /'
+      - run: cargo fmt --all -- --check
       - run: cargo build --release --bin demolab --frozen
       - run: python3 tests/cli.py
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
@@ -34,6 +30,19 @@ jobs:
         run: |
           python3 tools/build.py
           sha256sum dist/index.html
+      - name: Package native CLI and examples
+        run: |
+          mkdir -p dist/Demolab
+          cp target/release/demolab dist/Demolab/
+          cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json dist/Demolab/
+          cp dist/index.html dist/Demolab/
+          tar -C dist --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf dist/Demolab-linux-x86_64.tar.gz Demolab
+          sha256sum dist/Demolab-linux-x86_64.tar.gz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Demolab-linux-x86_64
+          path: dist/Demolab-linux-x86_64.tar.gz
+          if-no-files-found: error
       - uses: actions/upload-artifact@v6
         with:
           name: Demolab-studio
@@ -41,8 +50,3 @@ jobs:
           if-no-files-found: error
       - name: Offline browser controls and exports
         run: pipx run --spec uv==0.9.6 uv run --no-project --with playwright==1.55.0 python tests/browser.py
-      - name: Inspect layout
-        if: always()
-        run: |
-          if test -f desktop.jpg; then base64 -w 160 desktop.jpg | sed 's/^/DESK /'; fi
-          if test -f mobile.jpg; then base64 -w 160 mobile.jpg | sed 's/^/MOBILE /'; fi

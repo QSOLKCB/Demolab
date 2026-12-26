@@ -30,7 +30,13 @@ fn put(dir: &Path, name: &str, data: &[u8]) -> Result<()> {
         .map_err(|e| io(&path, e))
 }
 
-fn bundle<F>(r: &Recipe, select: &str, stems: bool, mut emit: F) -> Result<Value>
+fn bundle<F>(
+    r: &Recipe,
+    select: &str,
+    stems: bool,
+    selected: Option<&Reply>,
+    mut emit: F,
+) -> Result<Value>
 where
     F: FnMut(&str, &[u8]) -> Result<()>,
 {
@@ -41,9 +47,20 @@ where
     emit("recipe.json", &compact(r))?;
     emit("plan.json", &compact(&p))?;
     for bus in std::iter::once(select).chain(BUSES.into_iter().filter(|_| stems)) {
+        let file = format!("{bus}.wav");
+        // Export the exact bytes already returned by the shared API. Verification
+        // never supplies a cached result and always re-synthesizes every file.
+        if let Some(reply) = selected.filter(|_| bus == select) {
+            let info = &reply.json["result"];
+            receipt["files"][&file] = json!({
+                "sha256": info["wav_sha256"], "bytes": reply.wav.len(),
+                "peak": info["peak"], "clipped": info["clipped"]
+            });
+            emit(&file, &reply.wav)?;
+            continue;
+        }
         let a = render(&p, bus)?;
         let wav = a.wav();
-        let file = format!("{bus}.wav");
         receipt["files"][&file] =
             json!({"sha256":digest(&wav),"bytes":wav.len(),"peak":a.peak,"clipped":a.clipped});
         emit(&file, &wav)?;
@@ -59,7 +76,9 @@ pub fn export(dir: &Path, q: &Request, stems: bool, reply: &mut Reply) -> Result
         .as_ref()
         .ok_or_else(|| Error::new("recipe", "input", "expected a recipe"))?;
     fs::create_dir(dir).map_err(|e| io(dir, e))?;
-    let receipt = bundle(r, q.selection(), stems, |name, bytes| put(dir, name, bytes))?;
+    let receipt = bundle(r, q.selection(), stems, Some(reply), |name, bytes| {
+        put(dir, name, bytes)
+    })?;
     // Final commit marker. An interrupted export cannot be mistaken for a verified bank.
     put(dir, "receipt.json", &compact(&receipt))?;
     reply.json["result"]["output"] = json!(dir);
@@ -88,7 +107,7 @@ pub fn verify(path: &Path) -> Result<Value> {
         .as_bool()
         .ok_or_else(|| Error::new("receipt", "stems", "expected boolean"))?;
     let r: Recipe = decode(&read(&dir.join("recipe.json"), MAX_INPUT)?)?;
-    let expected = bundle(&r, select, stems, |name, bytes| {
+    let expected = bundle(&r, select, stems, None, |name, bytes| {
         let got = read(&dir.join(name), bytes.len())?;
         if got != bytes {
             let offset = got

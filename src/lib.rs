@@ -183,19 +183,35 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
         "recipe_sha256":digest(&compact(r)),"plan_sha256":digest(&compact(p))})
 }
 /// Replace admitted fields on a normalized recipe. Never mutate the input.
-pub fn edit(r:&Recipe,changes:&std::collections::BTreeMap<String,Value>)->Result<Recipe>{
-    if !(1..=32).contains(&changes.len()){
-        return Err(Error::new("length","changes","expected 1–32 JSON Pointer replacements"));
+pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> Result<Recipe> {
+    if !(1..=32).contains(&changes.len()) {
+        return Err(Error::new(
+            "length",
+            "changes",
+            "expected 1–32 JSON Pointer replacements",
+        ));
     }
-    let mut v=json!(r);
-    for (key,value) in changes{
-        if !key.starts_with('/') || key.contains('~') || key.match_indices('/').skip(1).any(|(i,_)|changes.contains_key(&key[..i])){
-            return Err(Error::new("pointer",key,"use distinct, non-overlapping field pointers"));
+    let mut v = json!(r);
+    for (key, value) in changes {
+        if !key.starts_with('/')
+            || key.contains('~')
+            || key
+                .match_indices('/')
+                .skip(1)
+                .any(|(i, _)| changes.contains_key(&key[..i]))
+        {
+            return Err(Error::new(
+                "pointer",
+                key,
+                "use distinct, non-overlapping field pointers",
+            ));
         }
-        let slot=v.pointer_mut(key).ok_or_else(||Error::new("pointer",key,"field not found on normalized recipe"))?;
-        *slot=value.clone();
+        let slot = v
+            .pointer_mut(key)
+            .ok_or_else(|| Error::new("pointer", key, "field not found on normalized recipe"))?;
+        *slot = value.clone();
     }
-    let result:Recipe=decode(&compact(&v))?;
+    let result: Recipe = decode(&compact(&v))?;
     plan(&result)?;
     Ok(result)
 }
@@ -205,7 +221,10 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
-        "edit"=>json!(edit(q.recipe.as_ref().unwrap(),q.changes.as_ref().unwrap())?),
+        "edit" => json!(edit(
+            q.recipe.as_ref().unwrap(),
+            q.changes.as_ref().unwrap()
+        )?),
         "example" => json!(example(q.preset.as_deref().unwrap())?),
         _ => {
             let r = q.recipe.as_ref().unwrap();

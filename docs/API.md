@@ -1,0 +1,84 @@
+# Demolab API v1
+
+The CLI, the native Rust library and the browser use one compiler. Input is UTF-8 JSON. There is no HTTP service or background process.
+
+## Protocol
+
+`demolab api` reads one request per line until EOF. Each response is a complete JSON line, flushed immediately. Pass `--out DIRECTORY` on the command line to enable exports. A request cannot choose an arbitrary destination. The job ID becomes a child directory name for renders. Use 1–40 ASCII letters, digits, hyphens or underscores. Give each exported render a fresh ID.
+
+```jsonl
+{"id":"discover","op":"describe"}
+{"id":"sample","op":"example","preset":"relay"}
+{"id":"door","op":"render","recipe":{"format":"demolab.v1","name":"Latch","cues":[{"id":"lock","sound":{"kind":"sfx","patch":"lock","duration_ms":250}}]}}
+{"id":"broken","op":"check","recipe":{"format":"demolab.v1","name":"Bad","cues":[]}}
+```
+
+| Operation | Inputs in addition to op and optional id | result |
+| --- | --- | --- |
+| describe | None | Profile, rate, budget, operations, schema and example request |
+| schema | None | Recipe JSON Schema |
+| example | preset | Editable recipe for relay, pursuit, orbital or launch |
+| check | recipe | Normalized recipe, frames, event count and hashes |
+| edit | recipe, changes | Validated recipe with all requested replacements |
+| plan | recipe | Timing, identities and the resolved event plan |
+| render | recipe, optional select | WAV hash, frame count, peak, clipping, silence and any export metadata |
+| diff | recipe, other, optional select | PCM identity and first differing frame and channel, or nulls if equal |
+
+Responses use `{"api":"demolab.api.v1","id":"sample","ok":true,"result":...}` on success. An error has a stable category, a location and a diagnostic. For the last request above the response is
+
+```json
+{"api":"demolab.api.v1","id":"broken","ok":false,"error":{"code":"budget","path":"cues","message":"expected 1–32 cues"}}
+```
+
+A malformed or oversized input can lose its ID. Preserve record order as a fallback. The API rejects extra fields. Omitted optional request values and null mean absent. The input budget is 65,536 bytes per request, excluding the line terminator. Even an oversized line produces just one error before the next job.
+
+CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, **2** for an invalid command or input and **3** after a stream with any failed records. A successful diff may report different audio. Inspect `identical_pcm`. Diagnostics are returned on stdout as JSON. The single-command shortcuts, new, set and schema print their raw documents on success for use in pipes. Help and version are plain text.
+
+## Recipe rules
+
+Use the [machine-readable schema](../recipe.schema.json) for structure and `check` for cross-field constraints. The compiler accepts one to 32 cues. Cue IDs must be unique. An optional explicit frame count adds trailing silence or rejects cues that overrun it. Otherwise the last cue determines the length. Maximum duration is 1,440,000 frames (30 s). The sum of all event lengths, including concurrent notes, cannot exceed 8,640,000 frames.
+
+| Field | Meaning |
+| --- | --- |
+| format, name | `demolab.v1` and a printable nonblank title of 1–64 characters |
+| seed | Global unsigned 32-bit seed, default 0 |
+| cues[].at | Absolute start frame, default 0. Frame 0 starts the file |
+| cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
+| cues[].gain | Linear percentage 0–100, default 80 |
+| cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
+| cues[].sound | Exactly one speech, sfx or music definition |
+
+**Speech** takes `text`, optional `pitch` (65–260 Hz, default 118) and `speed` (60–180%, default 100). The dictionary handles common callouts. The plan lists phonetic symbols, inferred pitch, pauses and timing. A plosive may have a gap before the event. CLI voice presets radio and industrial select 118 and 83 Hz respectively. Use an explicit pitch to override them.
+
+**SFX** takes `patch` (laser, explosion, pickup, siren, lock, ignition, hit or jump), optional `duration_ms` (20–8000, default 600) and `tone` (50–200%, default 100).
+
+**Music** takes `style` (demoscene, industrial, drift or disco). Options include `bpm` (60–220, default 144), `bars` (1–16, default 4), `root` (MIDI 28–55, default 36) and `parts` (0–15, default 15). Add 1 for bass, 2 for lead, 4 for arp and 8 for drums. Zero gives a silent timeline. Supply `lead` as 16 absolute MIDI pitches (24–96) or null rests, repeated each bar. Omit the whole array for generated notes.
+
+Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Every event uses an absolute start frame and a duration in frames. The plan sorts tracks by start frame then ID. Events are ordered within each track. Changing cue order leaves the plan and PCM unchanged. Adding another cue cannot consume the first cue's random stream.
+
+## Editing a recipe
+
+```json
+{
+  "id":"take_2",
+  "op":"edit",
+  "recipe":{"format":"demolab.v1","name":"Alert","cues":[{"id":"voice","sound":{"kind":"speech","text":"Warning."}}]},
+  "changes":{"/cues/0/sound/pitch":96,"/cues/0/at":1600}
+}
+```
+
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers must reference existing fields. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+
+## Files and verification
+
+For `render`, select `mix` (default), `speech`, `sfx` or `music`. The CLI writes a fresh directory containing `recipe.json`, `plan.json`, the selected WAV and `receipt.json`. With mix and `--stems` it adds all three bus WAVs, including any silent ones. The parent directory must exist for a single render. Batch mode creates the parent if needed. The receipt is written last. Ignore unfinished directories without a valid receipt. Extra unrelated files are outside verification.
+
+The profile `demolab.pcm.v1` uses 48 kHz interleaved stereo signed 16-bit little-endian PCM, a 44-byte WAV header, explicit integer synthesis, seeded 32-bit generators and saturation. Individual stems are clamped before their sum is clamped to the master. `peak` is the largest absolute sample in the selected WAV. `clipped` counts saturation operations, including those at the constituent buses. An all-zero result is flagged by `silent`.
+
+SHA-256 covers complete WAV bytes, including the header. Recipe and plan hashes cover the exact compact Rust-serialized files in the export directory. Object key order and whitespace in pretty-printed output can differ. For verification use `demolab verify DIRECTORY` or the path to its receipt. The verifier regenerates the expected files and reports the first mismatch, with zero-based frame and channel for PCM. Receipts establish consistency with the saved inputs. They are unsigned.
+
+## Embedding
+
+Native callers can use `demolab_core::decode::<Recipe>`, `plan`, `render` and `Audio::wav` or pass request bytes to `demolab_core::handle` for the same JSON contract. The reply owns the JSON value and any WAV bytes. A caller should inspect `ok` before using the audio.
+
+In JavaScript import `soundEngine` from [web/engine.js](../web/engine.js), pass the WASM bytes once, and call the returned function with an API object. It returns `{json, wav}`. The adapter copies input to `input()`, calls `run(length)` and copies the JSON at `response()` and the WAV at `audio()` before the next call. The ABI uses one synchronous staging area per instance. Do not retain memory views across calls. The studio embeds the module for offline use.
