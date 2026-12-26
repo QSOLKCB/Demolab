@@ -935,6 +935,220 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind",
+                  "style",
+                  "bpm",
+                  "bars",
+                  "root",
+                  "trace"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "conductor"
+                  },
+                  "style": {
+                    "enum": [
+                      "demoscene",
+                      "industrial",
+                      "drift",
+                      "disco"
+                    ]
+                  },
+                  "bpm": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 220
+                  },
+                  "bars": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 16
+                  },
+                  "root": {
+                    "type": "integer",
+                    "minimum": 28,
+                    "maximum": 55
+                  },
+                  "grid": {
+                    "enum": [
+                      "half_beat",
+                      "beat",
+                      "bar"
+                    ],
+                    "default": "beat"
+                  },
+                  "fade_rows": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 16,
+                    "default": 2
+                  },
+                  "states": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "min",
+                        "layers"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                        },
+                        "min": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "layers": {
+                          "$ref": "#/$defs/conductorLevels"
+                        }
+                      }
+                    },
+                    "minItems": 1,
+                    "maxItems": 8
+                  },
+                  "trace": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "tick"
+                      ],
+                      "properties": {
+                        "tick": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1799
+                        },
+                        "intensity": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "stinger": {
+                          "enum": [
+                            "boost",
+                            "spot",
+                            "hit",
+                            "clear"
+                          ]
+                        }
+                      },
+                      "anyOf": [
+                        {
+                          "required": [
+                            "intensity"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "stinger"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 0,
+                    "maxItems": 1800
+                  },
+                  "frozen": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "schedule_sha256",
+                      "decisions"
+                    ],
+                    "properties": {
+                      "schedule_sha256": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      },
+                      "decisions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "row",
+                            "at",
+                            "state",
+                            "intensity",
+                            "layers",
+                            "fade_frames",
+                            "intensity_tick",
+                            "stinger",
+                            "stinger_tick"
+                          ],
+                          "properties": {
+                            "row": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 255
+                            },
+                            "at": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1439999
+                            },
+                            "state": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,40}$"
+                            },
+                            "intensity": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "layers": {
+                              "$ref": "#/$defs/conductorLevels"
+                            },
+                            "fade_frames": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 192000
+                            },
+                            "intensity_tick": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 1799
+                            },
+                            "stinger": {
+                              "enum": [
+                                null,
+                                "boost",
+                                "spot",
+                                "hit",
+                                "clear"
+                              ]
+                            },
+                            "stinger_tick": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 1799
+                            }
+                          }
+                        },
+                        "minItems": 1,
+                        "maxItems": 128
+                      }
+                    }
+                  }
+                }
               }
             ]
           }
@@ -954,6 +1168,38 @@
           "maximum": 4294967295
         },
         "density": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "conductorLevels": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bass",
+        "lead",
+        "arp",
+        "drums"
+      ],
+      "properties": {
+        "bass": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "lead": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "arp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "drums": {
           "type": "integer",
           "minimum": 0,
           "maximum": 100

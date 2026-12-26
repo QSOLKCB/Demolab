@@ -1,4 +1,6 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
+mod conductor;
+pub use conductor::{conductor_info,Conductor,GameInput,Grid,Stinger,Stage,Levels,Decision,Run,FrozenRun};
 mod dsp;
 mod factory;
 mod foundry;
@@ -66,6 +68,16 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
+    if matches!(name,"chase" | "patrol"){
+        let mut r:Recipe=decode(include_bytes!("../examples/chase.json"))?;
+        if name=="patrol"{
+            if let Sound::Conductor(s)=&mut r.cues[0].sound{
+                s.trace.clear();
+            }
+            r.name="Midnight intercept · Patrol".into();
+        }
+        return Ok(r)
+    }
     if matches!(name, "orbit" | "flux") {
         let mut r: Recipe = decode(include_bytes!("../examples/orbit.json"))?;
         if name == "flux" {
@@ -109,7 +121,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             _ => return Err(Error::new(
                 "preset",
                 "preset",
-                "choose orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
+                "choose chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             )),
         };
     decode(source.as_bytes())
@@ -120,14 +132,14 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "presets":["orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
-    "patches":patches(),"voices":voices(),"spectral":mappings(),
+    "presets":["chase","patrol","orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":{"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}},
-    "operations":{"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    "operations":{"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["conductor","conduct","mappings","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -186,7 +198,7 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "inspect"
+                | "conduct" | "inspect"
                 | "mappings"
                 | "cell"
                 | "patches"
@@ -221,7 +233,7 @@ impl Request {
                         | "freeze"
                         | "variants"
                         | "cell"
-                        | "inspect"
+                        | "conduct" | "inspect"
                 ),
             ),
             ("cell", self.cell.is_some(), op == "cell"),
@@ -277,6 +289,12 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
     if !lineage.is_empty() {
         result["lineage"] = json!(lineage);
     }
+    let runs:Vec<_>=p.tracks.iter().filter_map(|t|t.conductor.as_ref().map(|v|json!({
+        "cue":t.id,"trace_sha256":v.trace_sha256,"schedule_sha256":v.schedule_sha256,
+        "decisions":v.decisions.len(),"stingers":v.decisions.iter().filter(|d|d.stinger.is_some()).count(),
+        "past_last_grid":v.targets.iter().filter(|t|t.is_none()).count()
+    }))).collect();
+    if !runs.is_empty(){result["runs"]=json!(runs)}
     result
 }
 /// Replace admitted fields on a normalized recipe. Never mutate the input.
@@ -337,6 +355,11 @@ pub fn execute(q: &Request) -> Result<Reply> {
             let p = plan(r)?;
             let mut data = report(r, &p);
             match q.op.as_str() {
+                "conduct"=>{
+                    let schedules:Vec<_>=p.tracks.iter().filter_map(|t|t.conductor.as_ref().map(|schedule|json!({"cue":t.id,"schedule":schedule}))).collect();
+                    if schedules.is_empty(){return Err(Error::new("conductor","cues","expected a conductor cue"))}
+                    data["schedules"]=json!(schedules);
+                }
                 "check" => data["recipe"] = json!(r),
                 "plan" => data["plan"] = json!(p),
                 "inspect" | "render" => {

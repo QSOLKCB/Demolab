@@ -1,4 +1,4 @@
-Demolab · DML-005 · The Spectral Engine
+Demolab · DML-006 · The Conductor
 QSOL-IMC / Trent Slade and contributors
 Apache License 2.0
 
@@ -29,3 +29,7 @@ The Spectral Engine draws on the independent composer lanes and source
 lineage of the SPECTRAL revision above. Its integer mappings, FFT and
 Ion Trail score use original code, wavetables and synthetic telemetry.
 No SPECTRAL audio, external measurements or live services are used.
+
+Midnight Intercept uses an original synthetic pursuit trace and short
+stinger phrases. Its four continuous score layers use the existing seeded
+Demolab sequencer. No samples, third-party tracks or recordings are used.

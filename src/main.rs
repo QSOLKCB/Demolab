@@ -10,8 +10,11 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-005    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-006    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
+  demolab conductor chase|patrol [--trace FILE|-] [--grid half_beat|beat|bar]
+    [--bpm N] [--bars N] [--root MIDI] [--style NAME] [--fade-rows N] [--seed U32] [--out NEW_DIR] [--stems]
+  demolab conduct FILE                       Resolve 60 Hz inputs into a transition schedule
   demolab mappings                           Discover spectral maps, lanes and limits
   demolab spectral orbit|flux [--mapping linear|quadratic|delta|rank] [--values JSON_ARRAY]
     [--source ID] [--revision ID] [--seed U32] [--root MIDI] [--bpm N] [--out NEW_DIR] [--stems]
@@ -23,13 +26,13 @@ const HELP: &str = r#"Demolab • DML-005    48 kHz stereo PCM16
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new chase|patrol|orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
     Both accept --character pilot|scout|warden|droid --accent neutral|broad|rhotic
     --pitch HZ --speed PCT --radio PCT --seed U32 [--out NEW_DIR] [--stems]
-  demolab freeze FILE                       Print recipe with editable phones and layers
+  demolab freeze FILE                       Print recipe with resolved phones, layers, notes and decisions
   demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
   demolab sfx pickup [--duration-ms MS] [--tone PCT]
   demolab music [--style demoscene] [--bpm N] [--bars N] [--root MIDI] [--parts MASK]
@@ -63,7 +66,8 @@ fn no_extras(f: &Flags) -> Result<()> {
     }
     Ok(())
 }
-fn read_recipe(file: &str) -> Result<Recipe> {
+fn read_recipe(file:&str)->Result<Recipe>{ read_json(file) }
+fn read_json<T:serde::de::DeserializeOwned>(file: &str) -> Result<T> {
     if file == "-" {
         let mut bytes = Vec::new();
         io::stdin()
@@ -83,6 +87,20 @@ fn print_json(v: &Value) -> io::Result<()> {
     out.flush()
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
+    if op=="conductor"{
+        if !matches!(words[0].as_str(),"chase"|"patrol"){return Err(invalid("preset","choose chase or patrol"))}
+        let mut recipe=example(&words[0])?;
+        let Sound::Conductor(s)=&mut recipe.cues[0].sound else{unreachable!()};
+        if let Some(v)=f.remove("--trace"){s.trace=read_json(&v)?;}
+        if let Some(v)=f.remove("--style"){s.style=decode(&compact(&v))?;}
+        if let Some(v)=f.remove("--grid"){s.grid=decode(&compact(&v))?;}
+        s.bpm=take_num(f,"--bpm",s.bpm)?;
+        s.bars=take_num(f,"--bars",s.bars)?;
+        s.root=take_num(f,"--root",s.root)?;
+        s.fade_rows=take_num(f,"--fade-rows",s.fade_rows)?;
+        recipe.seed=take_num(f,"--seed",recipe.seed)?;
+        return Ok(recipe)
+    }
     if op == "spectral" {
         if !matches!(words[0].as_str(), "orbit" | "flux") {
             return Err(invalid("preset", "choose orbit or flux"));
@@ -328,7 +346,7 @@ fn dispatch() -> Result<u8> {
     }
     let count = match op {
         "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry"
-        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" => 1,
+        | "freeze" | "noise" | "variants" | "tracker" | "spectral" | "inspect" | "conduct" | "conductor" => 1,
         "api" | "schema" | "describe" | "music" | "voices" | "patches" | "mappings" => 0,
         "diff" => 2,
         "set" => 3,
@@ -350,7 +368,7 @@ fn dispatch() -> Result<u8> {
             "api"
                 | "render"
                 | "tracker"
-                | "spectral"
+                | "spectral" | "conductor"
                 | "noise"
                 | "variants"
                 | "music"
@@ -448,7 +466,7 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "spectral" | "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
+        "conductor" | "spectral" | "tracker" | "noise" | "speech" | "sfx" | "music" | "voice" | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {

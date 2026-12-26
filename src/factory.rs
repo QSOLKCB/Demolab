@@ -346,6 +346,10 @@ pub fn freeze(r: &Recipe) -> Result<Recipe> {
     crate::plan(r)?;
     let mut result = r.clone();
     for cue in &mut result.cues {
+        if let Sound::Conductor(s)=&mut cue.sound{
+            let run=s.schedule(cue.at,cue.seed^result.seed.rotate_left(13))?;
+            s.frozen=Some(crate::FrozenRun{schedule_sha256:run.schedule_sha256,decisions:run.decisions});
+        }
         if let Sound::Spectral(s) = &mut cue.sound {
             s.freeze(cue.seed ^ result.seed.rotate_left(13))?;
         }
