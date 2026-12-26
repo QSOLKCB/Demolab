@@ -36,6 +36,49 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        click("gameTab")
+        expect(page.locator("#bankCount")).to_have_text("6 / 32")
+        page.screenshot(path="cartridge.jpg",quality=92,full_page=True)
+        page.set_viewport_size({"width":390,"height":844})
+        page.screenshot(path="mobile.jpg",quality=84,full_page=True)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        cli="target/release/demolab"
+        bank=Path(tmp)/"run.dmlb"
+        subprocess.run([cli,"pack","examples/relay-bank.json","--out",bank],capture_output=True,check=True)
+        assert save("bankDownload")==bank.read_bytes()
+        assert json.loads(save("bankManifest"))==json.loads(subprocess.check_output([cli,"unpack",bank]))
+        log=json.loads(Path("examples/relay-events.json").read_bytes())
+        assert json.loads(save("logSave"))==log
+        click("raceDemo")
+        expect(page.locator("#raceMode")).to_have_text("Finish",timeout=23000)
+        assert page.inner_text("#cellScore")=="10 / 12 cells"
+        assert json.loads(save("logSave"))==log
+        assert hashlib.sha256(save("logWav")).hexdigest()=="21f3ad034ebf5d075f4291f257d05522e09a6b823e4db67e06cc61e86f0fb9de"
+        click("road2")
+        click("raceStart")
+        expect(page.locator("#raceMode")).to_have_text("Drive")
+        page.keyboard.press("a")
+        page.wait_for_timeout(320)
+        click("raceStop")
+        live=save("logSave")
+        assert any(e["command"]["op"]=="set" and e["command"]["pan"]==-65 for e in json.loads(live)["events"])
+        path=Path(tmp)/"drive.wav"
+        subprocess.run([cli,"replay",bank,"-","--block","107","--out",path],input=live,capture_output=True,check=True)
+        assert path.read_bytes()==save("logWav")
+        page.set_input_files("#logFile","examples/relay-events.json")
+        expect(page.locator("#logMeta")).to_contain_text("28 events")
+        click("emptyBank")
+        expect(page.locator("#bankCount")).to_have_text("1 / 32")
+        assert page.is_disabled("#raceStart")
+        assert hashlib.sha256(save("logWav")).hexdigest()=="3070059fcde57f2794a846aacd6956348bd5d3139aeca5c664154d1c4051ab5e"
+        page.set_input_files("#logFile","examples/relay-events.json")
+        expect(page.locator("#cartStatus")).to_contain_text("another bank")
+        page.set_input_files("#bankFile",str(bank))
+        expect(page.locator("#bankCount")).to_have_text("6 / 32")
+        assert save("bankDownload")==bank.read_bytes()
+        click("studioTab")
+        print("PASS DMLB studio export, 3D demo, live 2D steering, imported log and native replay")
         def native_recipe(recipe, bus="mix"):
             path=Path(tmp)/("desk-"+bus)
             subprocess.run(["target/release/demolab","render","-","--select",bus,"--out",str(path)],

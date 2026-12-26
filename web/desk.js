@@ -401,7 +401,7 @@ function bind() {
   };
   for(const n of document.querySelectorAll('[data-close]'))n.onclick=()=>n.closest('dialog').close();
   window.addEventListener('keydown',e=>{
-    if(e.code==='Space'&&!e.repeat&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,button,summary')){
+    if(!$('studio').hidden&&e.code==='Space'&&!e.repeat&&!document.querySelector('dialog[open]')&&!e.target.closest('input,textarea,select,button,summary')){
       e.preventDefault();$('play').click();
     }
   });
@@ -424,6 +424,7 @@ try {
   bind();
   setupMixer();
   commit(render(presets.get('indoor')));
+  setupCartridge();
   document.querySelector('main').inert=false;
 }catch(err){
   setHint('Startup failed. '+err.message,true);

@@ -495,3 +495,79 @@ button:disabled{cursor:default}
   .plotKey{font-size:10px;gap:6px}
   #emitter{max-width:40%}
 }
+
+/* Cartridge workshop */
+.viewTabs{display:inline-flex;gap:3px;align-items:center;background:#111316;padding:3px;border:1px solid var(--edge);border-radius:9px}
+.viewTabs button{font:13px var(--mono);height:31px;padding:0 14px;border:0;background:none;color:#b4b9c2}
+.viewTabs button[aria-pressed=true]{color:var(--lime);background:#282e26}
+.viewTabs button:hover{color:var(--lime)}
+#workshopTabs{margin-left:auto;margin-right:10px}
+#cartridge{--t:var(--lime)}
+.cartTop,.cartLine,.cartLayout,.cartBottom,#bankStats,.cartAdd label,.eventRow{display:flex;align-items:center;gap:12px}
+.cartTop,.cartLine{justify-content:space-between;flex-wrap:wrap}
+.cartTop{margin:26px 0 20px}
+.cartTop>div{min-width:0;max-width:100%}
+.cartTop .row,.cartLog .row{flex-wrap:wrap}
+#bankTitle{font-size:clamp(25px,3vw,37px);letter-spacing:-1.15px;margin:0;overflow-wrap:anywhere}
+.cartLayout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(340px,1fr);gap:17px;align-items:stretch}
+#cartridge h2{font-size:18px;letter-spacing:-.4px}
+.cartLine .viewTabs button{font-size:12px;height:26px;padding:0 11px}
+.cartLine .viewTabs{margin-right:auto}
+.raceDisplay{position:relative;background:#101113;margin-top:16px;border:1px solid #3c3d4a;border-radius:8px;overflow:hidden}
+#race{display:block;width:100%;aspect-ratio:900 / 454;cursor:crosshair;touch-action:manipulation}
+.raceHud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
+.raceHud span{background:#111421ca;padding:6px 9px;border:1px solid #424c6266;border-radius:5px;font:12px var(--mono);color:var(--lime);text-transform:uppercase;letter-spacing:1px}
+.raceHud #raceTime{color:white}
+.cartPlay{justify-content:flex-start;margin-top:15px;gap:8px}
+.cartPlay #steer{margin:0 0 0 auto}
+.cartPlay #steer button{background:#21242a;min-width:34px;height:30px}
+.cartHelp{color:var(--soft);line-height:1.5;margin-top:11px}
+#bankStats{border-block:1px solid var(--edge);margin:17px 0 10px;padding:15px 0;justify-content:space-between;gap:4px}
+#bankStats div{display:grid;gap:5px}
+#bankStats span,#bankCount,.assetList button span:first-of-type{font:10px var(--mono);color:var(--soft);letter-spacing:1px;text-transform:uppercase}
+#bankStats b{font:600 15px var(--mono);color:var(--b)}
+#bankStats div:first-child b{color:var(--lime)}
+.assetList{display:grid;gap:3px;max-height:260px;overflow-y:auto}
+.assetList button{display:grid;width:100%;grid-template-columns:20px minmax(0,1fr) 67px 51px;gap:7px;align-items:center;text-align:left;border-color:transparent;background:#141619;color:#c5c9d1;padding:0 9px;height:40px;border-radius:6px;font:12px var(--mono)}
+.assetList button:last-child{margin-bottom:0}
+.assetList strong{overflow:hidden;text-overflow:ellipsis;color:var(--ink);font:600 14px var(--font)}
+.assetList button svg{color:var(--b);width:15px}
+.assetList button span:last-child{text-align:right}
+.assetList button:hover,.assetList button[aria-pressed=true]{background:#202e2b;border-color:#395b51}
+.cartAdd{margin:14px 0 4px;padding-top:14px;border-top:1px solid var(--edge);gap:8px}
+.cartAdd input[type=text],#assetName{flex:1;min-width:60px;width:65px;font:13px var(--mono);padding:8px;background:#111316;border:1px solid var(--edge);border-radius:6px}
+.cartAdd label{gap:3px;color:var(--soft);font-size:12px}
+.cartAdd button,.cartLog button,.cartFoot button,.cartBottom button{font:12px var(--mono);padding:0 10px;height:32px}
+.cartFoot button{background:none;border:none;color:var(--soft);padding:0}
+.cartFoot button:hover{color:var(--lime)}
+.cartLog{margin-top:17px}
+#logMeta{margin-right:auto;color:var(--soft)}
+#logLanes{margin:17px 0 15px}
+.eventRow{font:12px var(--mono);color:#c1c6cf;gap:12px;margin:6px 0}
+.eventRow span{width:103px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.eventTrack{height:18px;border-radius:3px;position:relative;flex:1;background:repeating-linear-gradient(90deg,#26292e 0 1px,#111316 1px 6.25%);overflow:hidden}
+.eventTrack b{position:absolute;top:3px;bottom:3px;min-width:3px;opacity:.8;border-radius:2px}
+#cartStatus:not(.error){color:var(--b)}
+.cartBottom{margin:18px 0;color:var(--soft);overflow-wrap:anywhere}
+@media(max-width:1000px){.cartLayout{grid-template-columns:1fr}.cartAdd{justify-content:flex-end}.assetList{grid-template-columns:1fr 1fr}}
+@media(max-width:740px){
+  header{height:auto;flex-wrap:wrap;padding:12px 0}
+  #workshopTabs{order:3;width:100%;margin:0}
+  #workshopTabs button{flex:1}
+  .cartTop{margin-top:18px}
+  .cartTop .row{width:100%;gap:6px}
+  .cartTop button{flex:1;padding:0 6px;font-size:12px}
+  .assetList{grid-template-columns:1fr}
+  .cartLog .row{gap:6px}
+  .cartLog button,.cartPlay button{font-size:11px;padding:0 7px}
+  .cartPlay #steer button{padding:0 6px;min-width:30px}
+  .cartPlay button{height:36px}
+  .cartGame .cartLine{gap:6px}
+  #cartridge h2{font-size:16px}
+  #bankStats b{font-size:13px}
+  .eventRow span{width:76px}
+  .raceHud{top:5px;left:5px;right:5px}
+  .raceHud span{padding:3px 6px;font-size:10px}
+  .cartLine .viewTabs button{padding:0 8px}
+  .cartBottom{font-size:11px}
+}
