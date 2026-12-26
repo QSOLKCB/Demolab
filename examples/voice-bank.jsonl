@@ -1,0 +1,3 @@
+{"id":"dispatch","op":"render","recipe":{"format":"demolab.v1","name":"dispatch","seed":41,"cues":[{"id":"dispatch","at":0,"sound":{"kind":"voice","text":"QSOL, come in.","pronunciations":{"qsol":"kUsOl","come":"kum"},"radio":85,"character":"pilot"}}]}}
+{"id":"impact","op":"render","recipe":{"format":"demolab.v1","name":"impact","seed":41,"cues":[{"id":"impact","at":0,"sound":{"kind":"voice","character":"warden","delivery":"hurt"}}]}}
+{"id":"scout","op":"render","recipe":{"format":"demolab.v1","name":"scout","seed":41,"cues":[{"id":"scout","at":0,"sound":{"kind":"voice","character":"scout","text":"Incoming!"}}]}}

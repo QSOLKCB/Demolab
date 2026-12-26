@@ -2,7 +2,7 @@
 //! Adapted from QSOLKCB/Gmakyr src/voice.js (see NOTICE).
 use crate::model::{Event, Source};
 
-fn word(w: &str) -> String {
+pub(crate) fn word(w: &str) -> String {
     match w {
         "relay" => "riilEy",
         "online" => "onlAyn",
@@ -64,7 +64,7 @@ fn word(w: &str) -> String {
 }
 
 // First three formants, duration in ms, aperiodic fraction out of 16.
-fn phone(c: char) -> ([u32; 3], u32, i32) {
+pub(crate) fn phone(c: char) -> ([u32; 3], u32, i32) {
     match c {
         'a' => ([760, 1600, 2500], 118, 0),
         'A' => ([815, 1250, 2400], 118, 0),

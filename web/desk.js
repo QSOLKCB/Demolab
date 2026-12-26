@@ -18,24 +18,24 @@ function invoke(request) {
   if (!json.ok) throw Error(json.error.path + ' — ' + json.error.message);
   return { ...json.result, wav };
 }
+function decodePcm(wav) {
+    const data=new DataView(wav.buffer,wav.byteOffset+44);
+    return Int16Array.from({length:data.byteLength/2},(_,i)=>data.getInt16(i*2,true));
+  }
 function render(recipe, solo='mix') {
   const normalized = invoke({op:'check',recipe}).recipe;
   const read = select => invoke({op:'render',recipe:normalized,select});
   const stems = lanes.map(read);
   const result = solo==='mix' ? read('mix') : stems[lanes.indexOf(solo)];
-  function pcm(wav) {
-    const data=new DataView(wav.buffer,wav.byteOffset+44);
-    return Int16Array.from({length:data.byteLength/2},(_,i)=>data.getInt16(i*2,true));
-  }
   const signal=stems.map(({wav})=>{
-    const samples=pcm(wav), mono=new Int16Array(result.frames);
+    const samples=decodePcm(wav), mono=new Int16Array(result.frames);
     for(let i=0;i<mono.length;i++){
       const l=samples[2*i], r=samples[2*i+1];
       mono[i]=Math.abs(l)>Math.abs(r)?l:r;
     }
     return mono;
   });
-  return {...result, pcm:pcm(result.wav), recipe:normalized, solo, signal};
+  return {...result, pcm:decodePcm(result.wav), recipe:normalized, solo, signal};
 }
 function firstChange(a,b) {
   for(let i=0;i<Math.min(a.pcm.length,b.pcm.length);i++){
@@ -73,8 +73,9 @@ function drawControls() {
   const focus=document.activeElement?.id;
   $('rack').replaceChildren();
   lanes.forEach((bus,i)=>{
-    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus);
+    const cues=current.recipe.cues.filter(c=>c.sound.kind===bus||(i===0&&c.sound.kind==='voice'));
     const cue=cues.find(c=>c.id===chosen[bus])||cues[0];
+    if(i===0)drawFactory(cue);
     const strip=document.createElement('div');
     strip.className='strip';
     strip.style.setProperty('--t',colours[i]);
@@ -84,7 +85,7 @@ function drawControls() {
     add.textContent='+';
     add.setAttribute('aria-label','Add '+labels[i]);
     add.onclick=()=>change(r=>{
-      const fresh=structuredClone(presets.get('relay').cues.find(c=>c.sound.kind===bus));
+      const fresh=structuredClone(i===0?presets.get('rollcall').cues[0]:presets.get('relay').cues.find(c=>c.sound.kind===bus));
       let n=1;
       while(r.cues.some(c=>c.id===bus+n))n++;
       fresh.id=bus+n;
@@ -100,7 +101,31 @@ function drawControls() {
     if(cue)pick.value=cue.id;
     pick.onchange=()=>{chosen[bus]=pick.value;drawControls()};
     strip.firstChild.append(pick,add);
-    if(!cue)return;
+    if(!cue){
+      pick.hidden=true;
+      const empty=document.createElement('div');
+      empty.className='empty';
+      const caption=document.createElement('p');
+      caption.textContent='Add at the playhead';
+      empty.append(caption);
+      for(const [label,sound] of [
+        [['Voice',{kind:'voice',text:'Relay online!'}],['Cry',{kind:'voice',delivery:'fall'}]],
+        ['pickup','lock','siren'].map(patch=>[titleCase(patch),{kind:'sfx',patch}]),
+        ['demoscene','drift'].map(style=>[titleCase(style),{kind:'music',style}])
+      ][i]){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.onclick=()=>change(r=>{
+          let n=1;
+          while(r.cues.some(c=>c.id===bus+n))n++;
+          chosen[bus]=bus+n;
+          r.cues.push({id:chosen[bus],at:frame,sound});
+        });
+        empty.append(button);
+      }
+      strip.append(empty);
+      return;
+    }
     const edit=fn=>change(r=>fn(r.cues.find(c=>c.id===cue.id)));
     function control(key,caption,options,top,unit='') {
       const sound=Object.hasOwn(cue.sound,key);
@@ -130,10 +155,20 @@ function drawControls() {
         edit(c=>{(sound?c.sound:c)[key]=typeof v==='number'?Number(node.value):node.value});
       };
     }
-    if(i===0){
+    if(cue.sound.kind==='voice'){
+      const label=document.createElement('p');
+      label.className='cue-info';
+      label.textContent=titleCase(cue.sound.character)+' · '+(cue.sound.text||titleCase(cue.sound.delivery));
+      strip.append(label);
+    }else if(i===0){
       control('text','Radio line','text');
       control('pitch','Pitch',65,260,' Hz');
       control('speed','Speed',60,180,'%');
+      const convert=document.createElement('button');
+      convert.textContent='Open in Voice Factory';
+      convert.className='convert';
+      convert.onclick=()=>edit(c=>{c.sound={...c.sound,kind:'voice'}});
+      strip.append(convert);
     }else if(i===1){
       control('patch','Effect',['laser','explosion','pickup','siren','lock','ignition','hit','jump']);
       control('tone','Tone',50,200,'%');
@@ -178,6 +213,7 @@ function commit(b) {
   $('custom').textContent=entry?'Custom':b.recipe.name+' · Edited';
   $('scene').value=entry?entry[0]:'custom';
   for(const [i,k] of lanes.entries()){
+    $('track'+i).hidden=i>0&&b.recipe.cues.every(c=>c.sound.kind==='voice')&&b.solo!==k;
     $('solo'+i).setAttribute('aria-pressed',k===b.solo);
     $('track'+i).classList.toggle('dim',b.solo!=='mix'&&b.solo!==k);
   }
@@ -272,7 +308,11 @@ function bind() {
       if(resume)play(current,frame);
     };
   }
-  $('scene').onchange=()=>commit(render(presets.get($('scene').value)));
+  $('scene').onchange=()=>{
+    activeCue=null;
+    for(const lane of lanes)delete chosen[lane];
+    commit(render(presets.get($('scene').value)));
+  };
   $('play').onclick=()=>source?stop():play(current,frame);
   $('loop').onclick=()=>{loop=!loop;$('loop').setAttribute('aria-pressed',loop);if(source)source.loop=loop};
   $('pin').onclick=()=>{base=base?null:current;commit(current)};
@@ -302,7 +342,9 @@ function bind() {
           $('editor').close();
         }else{
           const data=id==='save'?normalized:invoke({op:'plan',recipe}).plan;
-          download(pretty(data),'application/json',id==='save'?'.json':'.plan.json',{recipe:normalized,solo:'mix'});
+          const formatted=pretty(data);
+          const safe=id==='save'&&new TextEncoder().encode(formatted).length>65400?JSON.stringify(data):formatted;
+          download(safe,'application/json',id==='save'?'.json':'.plan.json',{recipe:normalized,solo:'mix'});
         }
         $('invalid').textContent='';
       }catch(err){$('invalid').textContent=err.message}
@@ -334,8 +376,10 @@ try {
   }
   const custom=new Option('Custom','custom');
   custom.disabled=true;custom.id='custom';$('scene').add(custom);
+  $('offline').hidden=!['http:','https:'].includes(location.protocol);
+  setupFactory();
   bind();
-  commit(render(presets.get('relay')));
+  commit(render(presets.get('rollcall')));
   document.querySelector('main').inert=false;
 }catch(err){
   setHint('Startup failed. '+err.message,true);

@@ -1,0 +1,43 @@
+{
+  "format": "demolab.v1",
+  "name": "Battle cries",
+  "seed": 41,
+  "cues": [
+    {
+      "id": "charge",
+      "at": 0,
+      "sound": {
+        "kind": "voice",
+        "character": "warden",
+        "delivery": "charge"
+      }
+    },
+    {
+      "id": "hurt",
+      "at": 48000,
+      "sound": {
+        "kind": "voice",
+        "character": "scout",
+        "delivery": "hurt"
+      }
+    },
+    {
+      "id": "fall",
+      "at": 76800,
+      "sound": {
+        "kind": "voice",
+        "character": "pilot",
+        "delivery": "fall"
+      }
+    },
+    {
+      "id": "victory",
+      "at": 142400,
+      "sound": {
+        "kind": "voice",
+        "character": "scout",
+        "delivery": "victory"
+      }
+    }
+  ]
+}

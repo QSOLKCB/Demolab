@@ -55,3 +55,22 @@ with tempfile.TemporaryDirectory() as tmp:
     assert not (root/"again"/"bad").exists()
     assert not batch(good.splitlines()[0],root/"again",3)[0]["ok"]
     print("PASS CLI recipes, edits, diff, stems, tamper detection, batch recovery and safe paths")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    catalog=call("voices")["result"]
+    assert catalog==call("describe")["result"]["voices"]
+    r=call("voice","QSOL","--pronounce","qsol=kUsOl","--accent","broad","--character","scout","--radio","40")
+    frozen=call("freeze","-",data=json.dumps(r).encode())
+    assert batch(json.dumps({"op":"freeze","recipe":r}).encode(),root)[0]["result"]==frozen
+    phones=frozen["cues"][0]["sound"]["phones"]
+    assert "".join(p["symbol"] for p in phones)=="_kUsOl"
+    assert call("set","-","/cues/0/sound/phones/2/stress","2",data=json.dumps(frozen).encode())["cues"][0]["sound"]["phones"][2]["stress"]==2
+    assert call("cry","fall","--seed","3","--out",root/"fall","--stems")["result"]["clipped"]==0
+    assert call("verify",root/"fall")["result"]["verified"]
+    for args in [("voice","Go","--pronounce","go=gO,go=go"),("cry","speech"),("voice","Go","--radio","101"),("cry","fall","--pronounce","go=gO")]:
+        assert not call(*args,code=2)["ok"]
+    replies=batch(Path("examples/voice-bank.jsonl").read_bytes(),root)
+    assert [row["id"] for row in replies]==["dispatch","impact","scout"]
+    assert all(call("verify",root/row["id"])["result"]["verified"] for row in replies)
+    print("PASS Voice Factory prompts, overrides, freeze, segment edit, cries and bank replay")

@@ -9,9 +9,11 @@ const run = await soundEngine(readFileSync('target/wasm32-unknown-unknown/releas
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const root = process.argv[2];
 const queries = [];
-for (const preset of ['relay','pursuit','orbital','launch']) {
+for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries']) {
   const recipe = JSON.parse(readFileSync('examples/'+preset+'.json','utf8'));
-  for (const select of ['mix','speech','sfx','music']) {
+  const voice = ['rollcall','cries'].includes(preset);
+  if (voice) queries.push({id:preset+'-freeze',op:'freeze',recipe});
+  for (const select of voice ? ['mix','speech'] : ['mix','speech','sfx','music']) {
     queries.push({id:preset+'-'+select,op:'render',recipe,select});
   }
   queries.push({id:preset,op:'plan',recipe});
@@ -21,6 +23,11 @@ for(const patch of ['laser','explosion','pickup','siren','lock','ignition','hit'
   queries.push({id:patch,op:'render',recipe:one({kind:'sfx',patch,tone:200,duration_ms:800})});
 for(const style of ['drift','disco'])
   queries.push({id:style,op:'render',recipe:one({kind:'music',style,root:55,bpm:137})});
+queries.push({id:'catalog',op:'voices'});
+queries.push({id:'custom',op:'render',recipe:one({kind:'voice',radio:93,pitch:65,speed:60,
+  phones:[{symbol:'a',ms:450,bend:-120,stress:2},{symbol:'_',ms:80},{symbol:'S',ms:90}]})});
+queries.push({id:'callsign',op:'render',recipe:one({kind:'voice',text:'QSOL!',accent:'broad',
+  pronunciations:{qsol:'kUsOl'}})});
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:4*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

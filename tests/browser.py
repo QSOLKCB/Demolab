@@ -1,4 +1,7 @@
-"""Exercise the actual standalone file with Chrome. No HTTP server or CDN."""
+"""Test the offline studio and the project Pages path in Chrome."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 import hashlib
 import json
 from pathlib import Path
@@ -31,6 +34,61 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        compare("rollcall")
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        page.locator("#cast button").nth(1).click()
+        assert page.input_value("#character")=="scout"
+        cue=save("exportCue")
+        roll=(Path(tmp)/"rollcall/mix.wav").read_bytes()
+        start=44+72000*4
+        assert len(cue)==44+51504*4 and cue[44:]==roll[start:start+len(cue)-44]
+        click("audition")
+        expect(page.locator("#now")).not_to_have_text("0.000")
+        click("play")
+        click("pin")
+        click("freeze")
+        assert "Identical" in page.inner_text("#hint")
+        page.locator("#phones button").nth(1).click()
+        assert page.input_value("#symbol")=="i"
+        page.select_option("#stress","2")
+        assert "First change" in page.inner_text("#hint")
+        click("insert")
+        page.fill("#ms","220")
+        page.locator("#ms").press("Tab")
+        click("hear-phone")
+        click("edit")
+        edited=json.loads(save("save"))
+        assert edited["cues"][1]["sound"]["phones"][2]["ms"]==220
+        assert json.loads(save("plan"))["tracks"][1]["events"][2]["frames"]==10560
+        page.locator("#editor [data-close]").click()
+        out=Path(tmp)/"edited"
+        subprocess.run(["target/release/demolab","render","-","--out",str(out)],
+                       input=json.dumps(edited).encode(),check=True,capture_output=True)
+        assert save("export")== (out/"mix.wav").read_bytes()
+        click("delete")
+        click("revert")
+        click("pin")
+        page.fill("#dictionary","qsol=kUsOl")
+        page.locator("#dictionary").press("Tab")
+        page.fill("#callout","QSOL online!")
+        page.locator("#callout").press("Tab")
+        page.select_option("#accent","rhotic")
+        page.fill("#radio","90")
+        page.locator("#radio").press("Tab")
+        click("roll")
+        click("edit")
+        cast=json.loads(save("save"))["cues"]
+        assert len(set(c["sound"]["character"] for c in cast))==4
+        assert all(c["sound"]["text"]=="QSOL online!" and c["sound"]["radio"]==90 for c in cast)
+        page.locator("#editor [data-close]").click()
+        click("pin")
+        page.select_option("#scene","cries")
+        compare("cries")
+        page.select_option("#delivery","hurt")
+        assert not page.is_visible("#scriptLine")
+        page.select_option("#scene","relay")
         compare("relay")
         click("play")
         expect(page.locator("#now")).not_to_have_text("0.000")
@@ -64,6 +122,32 @@ def main():
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         assert not errors, errors
+        # Simulate a GitHub project subpath, including the trailing slash.
+        site=Path(tmp)/"www"
+        (site/"Demolab").mkdir(parents=True)
+        shutil.copy("index.html",site/"Demolab/index.html")
+        with ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory=str(site))) as server:
+            worker=Thread(target=server.serve_forever,daemon=True)
+            worker.start()
+            try:
+                online=browser.new_page()
+                requests=[]
+                online.on("request",lambda req: requests.append(req.url))
+                online.on("pageerror",lambda err: errors.append(str(err)))
+                url=f"http://127.0.0.1:{server.server_port}/Demolab/"
+                assert online.goto(url).status==200
+                online.wait_for_selector("main:not([inert])",timeout=8000)
+                assert online.input_value("#scene")=="rollcall"
+                online.click("#verify")
+                assert "Identical" in online.inner_text("#verified")
+                assert requests==[url] and not errors,(requests,errors)
+                with online.expect_download() as offline:
+                    online.click("#offline")
+                assert offline.value.path().read_bytes()==Path("dist/index.html").read_bytes()
+            finally:
+                server.shutdown()
+                worker.join()
+        print("PASS /Demolab/ root, no subrequests, voice timeline and edited WAV parity")
         browser.close()
         print("PASS offline playback, A/B, editing, WAV, solo, JSON round trip and mobile width")
 
