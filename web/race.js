@@ -101,7 +101,7 @@ function drawRoad(tick,state,top){
     if(z<near||z>far)continue;
     for(const side of [-1,1]){
       const [x,y]=world(side*1.86,z);
-      const k=top?.5:25/(25+z);
+      const k=top ? .5 : 25/(25+z);
       const h=top?24:154*k;
       fill('#424568',x-4*k,y-h,8*k,h);
       fill('#85ffe7',x-2*k,y-h,4*k,h*.82);
@@ -116,7 +116,7 @@ function drawRoad(tick,state,top){
     if(z<near||z>far)continue;
     for(const l of [-1,0,1]){
       const [x,y]=world(l,z);
-      const f=top?.8:25/(25+z);
+      const f=top ? .8 : 25/(25+z);
       c.save();c.translate(x,y);c.scale(f,f);
       if(l===course.gates[i]){
         c.shadowBlur=15*f;c.shadowColor='#a3ff95';

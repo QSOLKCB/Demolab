@@ -41,7 +41,7 @@ jobs:
         run: |
           mkdir -p dist/Demolab
           cp target/release/demolab dist/Demolab/
-          cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json dist/Demolab/
+          cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json bank.schema.json events.schema.json dist/Demolab/
           cp dist/index.html dist/Demolab/
           cp -r sdk dist/Demolab/
           cp target/release/examples/relay_run dist/Demolab/

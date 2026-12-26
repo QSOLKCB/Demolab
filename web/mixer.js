@@ -143,7 +143,7 @@ function setupMixer(){
   $('eqReport').onclick=()=>download(pretty(eqPair),'application/json','.eq.json');
   $('emitter').onchange=()=>{emitterId=$('emitter').value;drawEmitter()};
   window.addEventListener('resize',()=>{
-    if(!current?.recipe.mixer)return;
+    if($('studio').hidden||!current?.recipe.mixer)return;
     paintEQ(current.recipe.mixer[$('eqBus').value].eq_db);
     drawEmitter();
   });
@@ -259,7 +259,7 @@ function drawEmitter(){
   const start=s?[s.x_cm,s.z_cm]:[0,0];
   const points=s?.to?[start,[...s.to]]:[start];
   const scale=Math.max(200,...points.flat().map(x=>Math.abs(x)));
-  const k=Math.min(w-50,h-52)/(2*scale);
+  const k=Math.max(1,Math.min(w-50,h-52))/(2*scale);
   const xy=([x,z])=>[w/2+x*k,h/2-z*k];
   const path=()=>{
     ctx.fillStyle='#111316';ctx.fillRect(0,0,w,h);

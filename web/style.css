@@ -571,3 +571,4 @@ button:disabled{cursor:default}
   .cartLine .viewTabs button{padding:0 8px}
   .cartBottom{font-size:11px}
 }
+#logLanes.playing .eventTrack::after{content:"";position:absolute;top:0;bottom:0;width:2px;left:var(--head);background:white}

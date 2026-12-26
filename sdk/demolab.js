@@ -11,7 +11,10 @@ export async function createCartridge(wasm){
     new Uint8Array(api.memory.buffer,ptr,bytes.length).set(bytes);
     const n=call(bytes.length),address=api.dml_response();
     const reply=JSON.parse(decoder.decode(new Uint8Array(api.memory.buffer,address,n)));
-    if(!reply.ok)throw Object.assign(Error(reply.error.path+' — '+reply.error.message),reply.error);
+    if(!reply.ok){
+      const {code,path,message}=reply.error;
+      throw Object.assign(Error(path+' — '+message),{code,path});
+    }
     return reply.result;
   }
   const send=q=>submit(encoder.encode(JSON.stringify(q)),api.dml_send);

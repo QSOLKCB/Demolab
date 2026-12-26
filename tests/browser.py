@@ -55,6 +55,9 @@ def main():
         assert page.inner_text("#cellScore")=="10 / 12 cells"
         assert json.loads(save("logSave"))==log
         assert hashlib.sha256(save("logWav")).hexdigest()=="21f3ad034ebf5d075f4291f257d05522e09a6b823e4db67e06cc61e86f0fb9de"
+        click("logPlay")
+        expect(page.locator("#raceMode")).to_have_text("Replay")
+        click("raceStop")
         click("road2")
         click("raceStart")
         expect(page.locator("#raceMode")).to_have_text("Drive")
@@ -78,6 +81,7 @@ def main():
         expect(page.locator("#bankCount")).to_have_text("6 / 32")
         assert save("bankDownload")==bank.read_bytes()
         click("studioTab")
+        assert not errors,errors
         print("PASS DMLB studio export, 3D demo, live 2D steering, imported log and native replay")
         def native_recipe(recipe, bus="mix"):
             path=Path(tmp)/("desk-"+bus)
@@ -455,6 +459,9 @@ def main():
                 with online.expect_download() as offline:
                     online.click("#offline")
                 assert offline.value.path().read_bytes()==Path("dist/index.html").read_bytes()
+                online.goto(url+"#cartridge")
+                expect(online.locator("#bankCount")).to_have_text("6 / 32")
+                assert online.is_visible("#race") and requests==[url] and not errors
             finally:
                 server.shutdown()
                 worker.join()

@@ -1,0 +1,157 @@
+# DML-008 · The Cartridge
+
+A bank contains recipes, stable asset IDs and expected WAV hashes. Build it once, load it before a level starts, and queue commands on a 48,000 Hz stereo frame clock. Each device holds up to 16 live voices. Its Rust mixer pulls any block size from 1 to 4,096 frames without allocating on a successful pull.
+
+## First run
+
+```sh
+demolab pack examples/relay-bank.json --out game.dmlb
+demolab bank game.dmlb
+demolab unpack game.dmlb > recovered.json
+demolab pack recovered.json --out second.dmlb
+cmp game.dmlb second.dmlb
+demolab replay game.dmlb examples/relay-events.json --block 128 --out run.wav
+demolab replay second.dmlb examples/relay-events.json --block 317
+```
+
+Files are created exclusively. Use a fresh path on another run. `bank` verifies the header, contents and each rendered clip. `unpack` requires a valid bank and prints its normalized manifest. The second replay reports the same WAV hash without writing a file.
+
+| Relay Run reference | Value |
+| --- | --- |
+| Bank | 2,008 bytes, six assets |
+| Decoded payload | 1,704,768 bytes of interleaved PCM16, plus runtime and synthesis working memory |
+| Bank SHA-256 | `2f6e985f9c002457a48e35f0de16b888bff2dcc5509fe5726e942c598bdf045b` |
+| Demo | 28 events, 768 game ticks, 614,400 stereo frames, 12.8 s |
+| WAV SHA-256 | `21f3ad034ebf5d075f4291f257d05522e09a6b823e4db67e06cc61e86f0fb9de` |
+| Raw PCM SHA-256 | `4dbdab3942c230d8f0555fdf45cee2c49070b9ebae01fb965ac1254baaa35a67` |
+| Peak and clipping | 20,968 PCM counts and zero clipped samples |
+
+Bank size excludes the shared engine. The ratio compares the compact instructions with the resulting PCM for this bank. Arbitrary recorded audio is outside this format. The renderer prepares clips once on load, so budget CPU and temporary memory for that step.
+
+## Drive the same course in two hosts
+
+In [Cartridge](https://qsolkcb.github.io/Demolab/#cartridge), choose **Play demo** to hear the reference run or **Drive** for live input. A, S and D choose left, middle and right. Arrow keys and touch are available. Toggle between the overhead and perspective views. Choose **Save JSON** to keep the commands from a completed or stopped run. **Open log** verifies the bank hash. **Run WAV** renders the saved commands through the SDK.
+
+[Native Relay Run](../examples/relay_run.rs) uses the Rust SDK. The terminal displays an overhead lane grid. Output is raw PCM16LE on stdout. On Linux with ALSA utilities, use the following commands inside the extracted Linux bundle.
+
+```sh
+./relay_run relay.dmlb --log drive.json | aplay -q -t raw -f S16_LE -c 2 -r 48000
+./demolab replay relay.dmlb drive.json --out drive.wav
+```
+
+Type A, S or D and press Enter to steer. A star marks the cell. X marks a barrier. The native game keeps terminal input in standard line mode. Run the automated drive without an audio device using `./relay_run relay.dmlb --demo --log auto.json > auto.pcm`. It uses [the same course and input trace](../examples/relay-course.json) as the browser, including two missed gates. The [reference log](../examples/relay-events.json) records audio commands, so other games can play it without the course simulation.
+
+## Make a bank
+
+Start with the [manifest schema](../bank.schema.json). Each asset contains a complete [recipe](../recipe.schema.json). The optional `select` prints a specific stem using all mixer inputs. The default is `mix`. Set `looped` to true for whole-clip looping. The default is a one-shot. The player concatenates whole prepared clips at their exact boundaries. Check the seam, including any reverb tail, before approving a loop.
+
+```json
+{
+  "format": "demolab.bank.v1",
+  "name": "Door",
+  "assets": [
+    {
+      "id": "unlock",
+      "recipe": {
+        "format": "demolab.v1",
+        "name": "Latch",
+        "cues": [{"id":"latch","sound":{"kind":"sfx","patch":"lock","duration_ms":200}}]
+      }
+    }
+  ]
+}
+```
+
+The bank admits 1–32 assets. IDs contain 1–40 ASCII letters, digits, hyphens or underscores and must be unique. The compiler sorts them by ID and materializes recipe defaults. The decoded budget is 2,880,000 stereo frames across the bank, including explicit padding. The ordinary 30-second per-recipe limit still applies. The entire binary must fit in 65,536 bytes.
+
+In the studio, **Use take only** replaces the bank with the current mix or solo selection. **+ Studio take** appends an asset under a fresh ID. Select an asset to audition it for one pass. **Edit selected take in Studio** opens its recipe. Save the bank before resetting or importing another one. To replace an existing ID, edit the exported manifest and reopen it. The demo game needs the six named assets in the [stock manifest](../examples/relay-bank.json) to play. Other banks support auditions, log playback and WAV export.
+
+## Version 1 layout
+
+All integers are unsigned little-endian. The hash table contains raw digest bytes. The bank digest in a log covers the entire file.
+
+| Offset | Bytes | Field |
+| ---: | ---: | --- |
+| 0 | 4 | ASCII `DMLB` |
+| 4 | 2 | Version 1 |
+| 6 | 2 | Asset count N |
+| 8 | 4 | Sample rate 48,000 |
+| 12 | 4 | Payload length P |
+| 16 | 32 | SHA-256 of the P payload bytes |
+| 48 | P − 32N | UTF-8 compact normalized manifest in Rust serialization order |
+| 48 + P − 32N | 32N | One SHA-256 per complete rendered WAV, in asset order |
+
+The decoder checks exact size, magic, version, count, sample rate and checksum. It rebuilds the bank from its manifest and requires byte equality, including all expected WAV hashes. Unknown versions and renderer drift fail loading. Preserve the matching engine and original manifest for long-lived assets. These hashes check integrity. They do not authenticate a publisher. Compare the file hash against a trusted release record before distribution.
+
+## Runtime commands
+
+The [event schema](../events.schema.json) describes recorded logs. Set `format` to `demolab.events.v1`, `bank_sha256` to the loaded bank hash and `frames` to the exact number of frames to output. Put commands in `events` in nondecreasing frame order. A 60 Hz tick is 800 frames.
+
+```json
+{"frame":800,"command":{"op":"play","slot":3,"asset":"cell","gain":75,"pan":-20}}
+```
+
+| Command | Effect before mixing its frame |
+| --- | --- |
+| `play` | Start asset at offset zero. Replace any voice on that slot. Gain defaults to 100 and pan to 0. |
+| `set` | Set both gain and pan on an active slot without rewinding it. An empty slot stays empty. |
+| `stop` | Silence one slot. |
+| `stop_all` | Silence all voices. Later queued commands still run. |
+
+Use slots 0–15. Gain is 0–100 percent. Pan is −100 to 100 and attenuates the opposite channel. The mixer sums voices in a wider integer and saturates each output sample to PCM16. There is no automatic voice stealing, fade or runtime normalization. Reserve headroom for overlapping voices.
+
+A rejected command leaves the queue intact. Commands for one frame execute in submission order. Each device can have up to 1,024 pending events. Live calls may keep queuing beyond the 30-second log limit. The next frame must be at least the current cursor and at least the last queued frame. Recorded logs support up to 1,024 events and 1–1,440,000 frames with every event strictly before the end. A successful `schedule` resets the player and installs the validated queue. A failed schedule or load preserves playback. Pull exactly the recorded duration for replay. A scheduled device can continue beyond the capture and still play loops until stopped.
+
+Keep each JSON request including its envelope within 65,536 bytes. JSON Lines `pack` takes a manifest and returns `bank_hex` plus the size and hash report. `replay` takes the manifest, log and optional `block` (default 512). Reports include the hash of the normalized log, including materialized play defaults. See [API details](API.md#runtime-and-cartridge-operations).
+
+## Rust SDK
+
+Use a local Cargo path dependency on package `demolab`, whose library is `demolab_core`. For example, use `demolab_core = { package = "demolab", path = "../Demolab" }` in your game’s dependencies.
+
+```rust
+use demolab_core::cartridge::{Bank, Command, Event, Runtime};
+
+fn first_tick(bytes: &[u8]) -> demolab_core::Result<[i16; 1600]> {
+    let mut player = Runtime::new(Bank::load(bytes)?);
+    player.queue(&Event {
+        frame: 0,
+        command: Command::Play { slot: 0, asset: "motor".into(), gain: 60, pan: 0 },
+    })?;
+    let mut pcm = [0i16; 1600];
+    player.pull(&mut pcm)?;
+    Ok(pcm)
+}
+```
+
+Retain the runtime across callbacks in a game. Queue events at a safe boundary. The Rust player owns its state, so independent players can run on different threads. `Runtime::frame()` returns the next stereo frame. `stats()` returns active voices, queue depth, peak and clip count since reset. Keep control parsing, validation and statistics off hard real-time callback paths.
+
+## JavaScript and WASM SDK
+
+Use [the ES module](../sdk/demolab.js) with the compiled WASM bytes. No package manager or server is required when the files are embedded. A browser game can supply its own loading mechanism.
+
+```js
+import {createCartridge} from './sdk/demolab.js';
+
+const device = await createCartridge(wasmBytes);
+const report = device.load(bankBytes); // Uint8Array
+device.queue({frame:0, command:{op:'play', slot:0, asset:'motor'}});
+const pcm = new Int16Array(1600);
+device.pull(800, pcm);
+```
+
+`pack(manifest)` returns bank bytes. `load(bytes)` returns the verified report and normalized manifest. `pull(frames)` returns a copied Int16Array or fills a provided array of exactly twice that length. Each call to `createCartridge` uses a fresh WASM instance. The API also exposes `schedule(log)`, `stats()`, `reset()` and `unload()`. The [browser example](../web/cartridge.js) queues a short lookahead and sends the resulting samples to Web Audio. Device scheduling and resampling vary by host. The logged PCM is the replay reference.
+
+## C99 SDK
+
+Use [demolab.h](../sdk/demolab.h) with `libdemolab_core.so`. Call `dml_version()` and require 1. Each native owner thread has one device. Use all of its calls on that thread. Copy at most 65,536 bytes to `dml_input()`. Submit a binary bank with `dml_load(length)` or a UTF-8 control request with `dml_send(length)`. Both return the exact JSON byte count at `dml_response()`. Check the `ok` field and consume the reply before the next submission. The buffer has no trailing NUL.
+
+Control requests use `op` values `pack` with `manifest`, `queue` with `event`, `schedule` with `log`, `reset` or `stats`. `dml_pull(frames)` returns a borrowed stereo pointer valid until the next pull on this thread. An unloaded device or invalid count returns NULL. Never free pointers owned by the device. `dml_unload()` drops the prepared bank and queue. See [the C host test](../tests/device.c) for a complete loader and playback loop.
+
+```sh
+cargo build --release --lib --frozen
+cc -std=c99 -Isdk tests/device.c -Ltarget/release -ldemolab_core \
+  -Wl,-rpath,"$PWD/target/release" -o target/device
+target/device game.dmlb examples/relay-events.json > c.pcm
+```
+
+The test host uses the reference duration and writes host-endian signed samples. The packaged Linux x86-64 build is little-endian.

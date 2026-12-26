@@ -93,6 +93,7 @@ function setupCartridge(){
   function stopRun(complete=false){
     if(!run)return;
     const r=run;run=null;
+    $('logLanes').classList.remove('playing');
     clearInterval(r.timer);
     for(const node of r.nodes){node.onended=null;node.stop();node.disconnect()}
     if(r.record&&r.tick){
@@ -142,6 +143,7 @@ function setupCartridge(){
     }
     shownTick=Math.max(0,(now-r.origin)*60);
     $('raceTime').textContent=(shownTick/60).toFixed(2)+' s';
+    if(r.mode==='Replay')$('logLanes').style.setProperty('--head',100*shownTick*800/r.frames+'%');
     redraw();
   }
   async function start(mode,take){
@@ -155,6 +157,7 @@ function setupCartridge(){
       if(run!==r)return;
       r.origin=context.currentTime+.03;
       $('raceMode').textContent=mode;
+      $('logLanes').classList.toggle('playing',mode==='Replay');
       r.timer=setInterval(()=>{
         try{pump(r)}catch(e){stopRun();status(e.message,true)}
       },16);
@@ -230,7 +233,7 @@ function setupCartridge(){
   function studio(){
     stopRun();$('studio').hidden=$('studioActions').hidden=false;$('cartridge').hidden=true;
     $('studioTab').setAttribute('aria-pressed',true);$('gameTab').setAttribute('aria-pressed',false);
-    paint(current);window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new Event('resize'));
   }
   $('studioTab').onclick=studio;
   $('gameTab').onclick=guard(async()=>{
@@ -246,6 +249,10 @@ function setupCartridge(){
     }
     $('addAsset').title='Append '+current.recipe.name+' · '+current.solo;
     $('emptyBank').title='Replace the bank with '+current.recipe.name+' · '+current.solo;
+  });
+  window.addEventListener('hashchange',()=>{
+    if(location.hash==='#cartridge')$('gameTab').click();
+    else if(location.hash==='#studio')studio();
   });
   if(location.hash==='#cartridge')$('gameTab').click();
 }

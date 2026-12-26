@@ -424,8 +424,8 @@ try {
   bind();
   setupMixer();
   commit(render(presets.get('indoor')));
-  setupCartridge();
   document.querySelector('main').inert=false;
+  setupCartridge();
 }catch(err){
   setHint('Startup failed. '+err.message,true);
   console.error(err);

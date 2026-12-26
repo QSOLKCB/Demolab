@@ -21,6 +21,9 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | mixer | None | Default desk, bus names, presets, order and units |
 | mix | recipe, preset | Normalized recipe with a replacement neutral, indoor or outdoor desk |
 | meters | recipe | Full mix hash, levels, clip counts and gain reduction without writing WAVs |
+| cartridge | None | Bank and log formats, limits, command names and a complete example manifest |
+| pack | manifest | Verified asset list, sizes, SHA-256 and lowercase `bank_hex` for a binary DMLB file |
+| replay | manifest, log, optional block | Bound log and WAV hashes, counts, frame length and peak. The library and WASM reply also contains WAV bytes |
 | conduct | recipe | One sample-timed schedule per conductor cue, including the target frame of every trace input and the winning ticks |
 | mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
 | inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
@@ -112,6 +115,10 @@ For `render`, select `mix` (default), `speech`, `sfx` or `music`. The CLI writes
 The profile `demolab.pcm.v1` uses 48 kHz interleaved stereo signed 16-bit little-endian PCM, a 44-byte WAV header, explicit integer synthesis, seeded 32-bit generators and saturation. Individual stems are clamped before their sum is clamped to the master. `peak` is the largest absolute sample in the selected WAV. `clipped` counts saturation operations, including those at the constituent buses. An all-zero result is flagged by `silent`.
 
 SHA-256 covers complete WAV bytes, including the header. Recipe and plan hashes cover the exact compact Rust-serialized files in the export directory. Object key order and whitespace in pretty-printed output can differ. For verification use `demolab verify DIRECTORY` or the path to its receipt. The verifier regenerates the expected files and reports the first mismatch, with zero-based frame and channel for PCM. Receipts establish consistency with the saved inputs. They are unsigned.
+
+## Runtime and cartridge operations
+
+The [cartridge guide](CARTRIDGE.md) defines the [manifest](../bank.schema.json), [recorded log](../events.schema.json), device controls and binary layout. JSON Lines `pack` and `replay` operate on values and never interpret a caller-supplied path. Both ignore the batch export root. The `bank_hex` reply can exceed the input byte limit. Decode it into binary before loading. Use the standalone `pack`, `bank`, `unpack` and `replay` commands for files. CLI `unpack` returns a raw normalized manifest.
 
 ## Embedding
 

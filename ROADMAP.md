@@ -12,15 +12,17 @@ The offline recipe is the handoff between a game developer, an agent, the studio
 | DML-005 · THE SPECTRAL ENGINE | Implemented | [Four integer mappings](docs/SPECTRAL.md), independent lead, bass, harmony and drum streams, stereo FFT and source lineage inspired by SPECTRAL | Compare [Ion trail](examples/orbit.json) with Flux. Inspect the same 64 values mapped by level and by change, then replay both frozen plans. |
 | DML-006 · THE CONDUCTOR | Implemented | [Live performance and 60 Hz replay](docs/CONDUCTOR.md), four continuous score layers, custom state thresholds, quantized fades and stingers | Perform [Midnight intercept](examples/chase.json), export its [game trace](examples/chase-trace.json), freeze the schedule and reproduce the WAV from the CLI. |
 | DML-007 · THE MIXING DESK | Implemented | [Three-bus desk](docs/MIXER.md), sidechain ducking, compression, limiter, filters, editable EQ, reverb and stereo positioning | Compare [Airlock](examples/airlock.json) indoors and outdoors. Solo the ducked score, drag the flyby and export the two measured spectra. Listen for dialogue clarity in both takes. |
-| DML-008 · THE CARTRIDGE | Planned | Compact versioned soundbanks, SDKs, runtime API, native and WASM game integration | Load a signed-off bank in a 2D game and a 3D game, measure size and replay the same event log. |
+| DML-008 · THE CARTRIDGE | Implemented | [DMLB v1, Rust, C99 and WASM SDKs](docs/CARTRIDGE.md), verified loading, runtime voices and event replay | Load the same [six-asset bank](examples/relay-bank.json) in the native 2D terminal game and browser racer. Replay the [same 28 events](examples/relay-events.json) and compare PCM. |
 
 ## Current handoff
+
+DML-008 completes the original eight implementation missions. [Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) demonstrates the handoff from authored audio to a game. The 2,008-byte cartridge prepares 1,704,768 bytes of stereo PCM at load time. Both hosts drive the same Rust block mixer on a 48 kHz frame clock. Store the exact bank alongside the event log. Checksums verify consistency. Approval of a mix remains a listening decision.
+
+A running game can keep submitting commands and pulling blocks. Each captured log has a 30-second replay budget. The runtime loops and mixes prepared assets. Streaming long tracks from disk, live graph changes and platform-specific device backends are outside v1.
 
 DML-007 prints the spatial cues, room returns and gain changes into aligned stems. Start from `demolab new indoor`, use `mix` to change room settings, then inspect `meters` and verify the stem export. The browser and native client share the Rust processing path. The measured EQ comparison from DML-005A is available on any bus in the desk.
 
 DML-006 schedules layer gains and musical stingers on an absolute frame clock. Use `demolab conductor chase --out intercept` for the stock score or **Perform live** to capture a new trace. A game can supply one sample every tick or only changes. Browser scheduling depends on the device. Saved inputs and render receipts are the replay boundary.
-
-DML-008 is next. The Cartridge will package approved assets for games and address runtime playback. The Conductor’s four layers share a single routable cue. The Mixing Desk currently renders a bounded scene offline.
 
 ## Planned editing follow-up · DML-005A
 

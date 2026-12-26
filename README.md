@@ -1,10 +1,30 @@
 # Demolab
 
-**DML-007 · THE MIXING DESK** · v0.7.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-008 · THE CARTRIDGE** · v0.8.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Mixing guide](docs/MIXER.md) · [Conductor guide](docs/CONDUCTOR.md) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+
+![Relay Run cartridge workshop with a 3D driving game, six assets, packed size and active event lanes.](docs/cartridge.jpg)
+
+## Run a soundbank in a game
+
+Open **Cartridge** and choose **Play demo**. Switch between 2D and 3D while the engine and score loop. Choose **Drive** to record a run. Use A, S and D for the left, centre and right lanes, the arrow keys or the on-screen controls. Collect the green cells and avoid orange barriers. **Save .dmlb** and **Save JSON** keep the bank and log together. **Run WAV** prints the recorded mix.
+
+The [Relay Run bank](examples/relay-bank.json) stores six assets in **2,008 bytes**. Loading it prepares 1,704,768 bytes of PCM. The bank size excludes the shared engine. The [recorded run](examples/relay-events.json) triggers 28 events over 614,400 frames. It scores 10 of 12 cells and leaves two audible collisions to compare.
+
+```sh
+demolab cartridge
+demolab pack examples/relay-bank.json --out relay.dmlb
+demolab bank relay.dmlb
+demolab unpack relay.dmlb > manifest.json
+demolab replay relay.dmlb examples/relay-events.json --block 128 --out run.wav
+```
+
+The [Rust, C99 and JavaScript SDKs](docs/CARTRIDGE.md) provide 16 playback slots, frame-timed events and stereo block output. [Native Relay Run](examples/relay_run.rs) plays in a terminal. The [browser game](web/cartridge.js) uses WASM and Web Audio. Both use the same course, bank and event format.
+
+To build your own bank, edit a mix or solo a stem in **Studio**. In **Cartridge**, enter an asset ID and choose **Use take only** for a new bank or **+ Studio take** to append it. **Manifest** exports editable JSON. **Open bank** accepts either the manifest or a packed bank.
 
 ![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
@@ -147,19 +167,20 @@ With rustup installed, the repository selects Rust 1.90.0, rustfmt and `wasm32-u
 
 ```sh
 cargo fetch --locked
-cargo build --frozen --release --bin demolab
+cargo build --frozen --release --bin demolab --lib
+cargo build --frozen --release --example relay_run
 export PATH="$PWD/target/release:$PATH"
 uv run --offline --no-project python tools/build.py
 xdg-open dist/index.html
 ```
 
-Only the browser build script needs Python. Plain `python3 tools/build.py` works too. The Linux x86-64 Actions bundle also contains a ready-to-run CLI. Extract the inner tar archive and run `./demolab --help` inside its Demolab directory.
+Only the browser build script needs Python. Plain `python3 tools/build.py` works too. The Linux x86-64 Actions bundle includes the CLI, native game, bank, C header, shared library, JS adapter and WASM module. Extract the inner tar archive and run `./demolab --help` inside its Demolab directory.
 
 ### GitHub Pages
 
-The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
+The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/`, `sdk/`, `examples/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
 
-## Make a soundbank
+## Render a directory of WAVs
 
 Start in an empty output location. Rendering creates a fresh directory and refuses to replace an existing one.
 
@@ -188,12 +209,13 @@ The final command renders three jobs into their own directories. Every input lin
 
 ## Sound Engine features
 
+- Compact, versioned DMLB soundbanks with waveform verification, polyphonic runtime playback, gain and pan updates, loops and replayable command logs.
 - Mechanical English speech using a small pronunciation dictionary, voiced formants and seeded consonants. Unknown words use approximate letter rules.
 - Eight classic effects covering laser, explosion, pickup, patrol siren, lock, ignition, hit and jump.
 - Adaptive scores with up to eight editable intensity states, four continuous layers, quantized fades, stingers and deterministic trace replay.
 - Tracker scores with up to 12 wavetable instruments, 32 patterns and 32 order entries. Each entry can repeat or transpose a pattern and arrive by cut, gap or crossfade.
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
-- Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Each bus supports EQ, filters, compression, reverb sends and ducking. Spatial cues use listener-relative centimetres. Runtime streaming remains planned.
+- Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Each bus supports EQ, filters, compression, reverb sends and ducking. Spatial cues use listener-relative centimetres. The runtime streams prepared samples in blocks and keeps the entire bank in memory.
 
 The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTRAL. The original JavaScript Soundcheck study has a separate format. The new Rust renderer uses integer audio arithmetic and the profile `demolab.pcm.v1`. Its WAVs have new reference hashes. Device playback and resampling can vary.
 
@@ -208,23 +230,26 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-004 | The Demoscene | Tracker patterns, custom wavetable instruments and arrangement transitions |
 | DML-005 | The Spectral Engine | Data sonification, independent seeded lanes, stereo spectrum and source lineage |
 | DML-006 | The Conductor | Live performance, 60 Hz traces, adaptive layers, quantized transitions and stingers |
-| DML-007 | **The Mixing Desk** | Routing, sidechain ducking, dynamics, filters, EQ, reverb and spatial audio |
-| DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
+| DML-007 | The Mixing Desk | Routing, sidechain ducking, dynamics, filters, EQ, reverb and spatial audio |
+| DML-008 | **The Cartridge** | Verified banks, Rust, C99 and WASM playback, 2D and 3D game integrations |
 
-DML-001 through DML-007 are implemented. DML-008 is planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-008 are implemented. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
 ```sh
 cargo fmt --all -- --check
 cargo test --frozen
-cargo build --release --bin demolab --frozen
+cargo build --release --bin demolab --lib --frozen
+cargo build --release --example relay_run --frozen
 uv run --offline --no-project python tests/cli.py
+uv run --offline --no-project python tests/cartridge.py
 uv run --offline --no-project python tests/sweep.py
 uv run --offline --no-project python tools/build.py
 bun tests/parity.mjs "$(mktemp -d)/bank"
+bun tests/runtime.mjs
 ```
 
-The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
+The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover 19 reference WAV hashes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover 20 reference WAV hashes, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
