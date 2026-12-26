@@ -1,0 +1,51 @@
+{
+  "format": "demolab.v1",
+  "name": "Voice roll call",
+  "seed": 41,
+  "cues": [
+    {
+      "id": "pilot",
+      "at": 0,
+      "sound": {
+        "kind": "voice",
+        "character": "pilot",
+        "text": "Relay online!",
+        "accent": "neutral",
+        "radio": 0
+      }
+    },
+    {
+      "id": "scout",
+      "at": 72000,
+      "sound": {
+        "kind": "voice",
+        "character": "scout",
+        "text": "Relay online!",
+        "accent": "broad",
+        "radio": 0
+      }
+    },
+    {
+      "id": "warden",
+      "at": 144000,
+      "sound": {
+        "kind": "voice",
+        "character": "warden",
+        "text": "Relay online!",
+        "accent": "rhotic",
+        "radio": 18
+      }
+    },
+    {
+      "id": "droid",
+      "at": 216000,
+      "sound": {
+        "kind": "voice",
+        "character": "droid",
+        "text": "Relay online!",
+        "accent": "neutral",
+        "radio": 78
+      }
+    }
+  ]
+}

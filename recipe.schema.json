@@ -215,6 +215,172 @@
                     ]
                   }
                 }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "voice"
+                  },
+                  "text": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z .,!?'-]*$",
+                    "maxLength": 96,
+                    "default": ""
+                  },
+                  "character": {
+                    "type": "string",
+                    "enum": [
+                      "pilot",
+                      "scout",
+                      "warden",
+                      "droid"
+                    ],
+                    "default": "pilot"
+                  },
+                  "accent": {
+                    "type": "string",
+                    "enum": [
+                      "neutral",
+                      "broad",
+                      "rhotic"
+                    ],
+                    "default": "neutral"
+                  },
+                  "delivery": {
+                    "type": "string",
+                    "enum": [
+                      "speech",
+                      "charge",
+                      "hurt",
+                      "fall",
+                      "victory"
+                    ],
+                    "default": "speech"
+                  },
+                  "pitch": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 65,
+                    "maximum": 260,
+                    "default": null
+                  },
+                  "speed": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 180,
+                    "default": 100
+                  },
+                  "radio": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 0
+                  },
+                  "pronunciations": {
+                    "type": "object",
+                    "propertyNames": {
+                      "pattern": "^[a-z]{1,32}$"
+                    },
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^[aAeEioOuUwyrlmnNsSzhfvTDbdgptk_]{1,48}$",
+                      "not": {
+                        "pattern": "^_+$"
+                      }
+                    },
+                    "default": {}
+                  },
+                  "phones": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "symbol",
+                        "ms"
+                      ],
+                      "properties": {
+                        "symbol": {
+                          "type": "string",
+                          "pattern": "^[aAeEioOuUwyrlmnNsSzhfvTDbdgptk_]$"
+                        },
+                        "ms": {
+                          "type": "integer",
+                          "minimum": 10,
+                          "maximum": 2000
+                        },
+                        "stress": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 2,
+                          "default": 0
+                        },
+                        "bend": {
+                          "type": "integer",
+                          "minimum": -120,
+                          "maximum": 120,
+                          "default": 0
+                        }
+                      }
+                    },
+                    "maxItems": 256,
+                    "default": []
+                  }
+                },
+                "if": {
+                  "required": [
+                    "delivery"
+                  ],
+                  "properties": {
+                    "delivery": {
+                      "not": {
+                        "const": "speech"
+                      }
+                    }
+                  }
+                },
+                "then": {
+                  "properties": {
+                    "text": {
+                      "const": ""
+                    },
+                    "pronunciations": {
+                      "maxProperties": 0
+                    }
+                  }
+                },
+                "else": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "text"
+                      ],
+                      "properties": {
+                        "text": {
+                          "pattern": "[A-Za-z]"
+                        }
+                      }
+                    },
+                    {
+                      "required": [
+                        "phones"
+                      ],
+                      "properties": {
+                        "phones": {
+                          "minItems": 1
+                        }
+                      }
+                    }
+                  ]
+                }
               }
             ]
           }

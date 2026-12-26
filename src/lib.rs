@@ -1,5 +1,7 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
 mod dsp;
+mod factory;
+pub use factory::{freeze,voices,Accent,Character,Delivery,Segment,Voice};
 mod model;
 mod score;
 mod voice;
@@ -54,6 +56,8 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 
 pub fn example(name: &str) -> Result<Recipe> {
     let source = match name {
+        "rollcall" => include_str!("../examples/rollcall.json"),
+        "cries" => include_str!("../examples/cries.json"),
         "relay" => include_str!("../examples/relay.json"),
         "pursuit" => include_str!("../examples/pursuit.json"),
         "orbital" => include_str!("../examples/orbital.json"),
@@ -62,7 +66,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             return Err(Error::new(
                 "preset",
                 "preset",
-                "choose relay, pursuit, orbital or launch",
+                "choose rollcall, cries, relay, pursuit, orbital or launch",
             ))
         }
     };
@@ -74,11 +78,12 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "presets":["relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
-    "operations":{"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    "presets":["rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "voices":voices(),
+    "operations":{"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -127,7 +132,7 @@ impl Request {
         let op = self.op.as_str();
         if !matches!(
             op,
-            "example" | "describe" | "schema" | "check" | "plan" | "render" | "diff" | "edit"
+            "example" | "voices" | "describe" | "schema" | "check" | "plan" | "render" | "diff" | "edit" | "freeze"
         ) {
             return Err(Error::new(
                 "operation",
@@ -139,7 +144,7 @@ impl Request {
             (
                 "recipe",
                 self.recipe.is_some(),
-                matches!(op, "check" | "plan" | "render" | "diff" | "edit"),
+                matches!(op, "check" | "plan" | "render" | "diff" | "edit" | "freeze"),
             ),
             ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
@@ -221,6 +226,8 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
+        "voices" => voices(),
+        "freeze" => json!(freeze(q.recipe.as_ref().unwrap())?),
         "edit" => json!(edit(
             q.recipe.as_ref().unwrap(),
             q.changes.as_ref().unwrap()

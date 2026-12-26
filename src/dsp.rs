@@ -128,6 +128,7 @@ pub struct Audio {
 }
 fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
     let mut rng = Stream(seed);
+    let mut throat = crate::factory::Throat::default();
     let (mut prev, mut low, mut phase) = (0, 0, 0u32);
     let n = e.frames;
     let attack = match e.source {
@@ -139,7 +140,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
             instrument: Instrument::Kick,
             ..
         } => 24,
-        Source::Phone { .. } => 160,
+        Source::Phone { .. } | Source::Vocal(_) => 160,
         _ => 72,
     };
     let release = match e.source {
@@ -149,6 +150,7 @@ fn event_into(e: &Event, seed: u32, gain: u32, pan: i32, out: &mut [i32]) {
     for t in 0..n {
         let noise = rng.noise();
         let (s, offset) = match e.source {
+            Source::Vocal(v) => (throat.sample(v,t,n,noise),0),
             Source::Note { instrument, midi } => note(instrument, midi, t, n, noise, &mut phase),
             Source::Phone { symbol, pitch } => {
                 (crate::voice::sample(symbol, pitch, t, noise, prev), 0)

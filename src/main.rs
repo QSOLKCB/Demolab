@@ -10,9 +10,15 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-001    48 kHz stereo PCM16
+const HELP: &str = r#"Demolab • DML-002    48 kHz stereo PCM16
   demolab describe | schema                 Discover operations and limits
-  demolab new relay|pursuit|orbital|launch  Print an editable recipe
+  demolab new rollcall|cries|relay|pursuit|orbital|launch
+  demolab voices                            List characters, accents and phones
+  demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
+  demolab cry charge|hurt|fall|victory
+    Both accept --character pilot|scout|warden|droid --accent neutral|broad|rhotic
+    --pitch HZ --speed PCT --radio PCT --seed U32 [--out NEW_DIR] [--stems]
+  demolab freeze FILE                       Print recipe with editable voice phones
   demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
   demolab sfx pickup [--duration-ms MS] [--tone PCT]
   demolab music [--style demoscene] [--bpm N] [--bars N] [--root MIDI] [--parts MASK]
@@ -24,7 +30,7 @@ const HELP: &str = r#"Demolab • DML-001    48 kHz stereo PCM16
   demolab api [--out BANK_DIR] [--stems]     Read one request per line from stdin
 
 FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
-recipe unless --out NEW_DIR is provided. New, set, schema and recipes are raw JSON.
+recipe unless --out NEW_DIR is provided. New, freeze, set, schema and recipes are raw JSON.
 All other data commands emit JSON envelopes. --json is accepted for scripts.
 Exit 0 success, 1 file or verification failure, 2 invalid input, 3 batch errors."#;
 
@@ -68,6 +74,29 @@ fn print_json(v: &Value) -> io::Result<()> {
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     let seed = take_num(f, "--seed", 0)?;
     let sound = match op {
+        "voice" | "cry" => {
+            let mut pronunciations=BTreeMap::new();
+            if let Some(list)=f.remove("--pronounce") {
+                for pair in list.split(',') {
+                    let (key,value)=pair.split_once('=').ok_or_else(|| invalid("--pronounce","expected word=phones,word=phones"))?;
+                    if pronunciations.insert(key.into(),value.into()).is_some() {
+                        return Err(invalid("--pronounce","duplicate word"));
+                    }
+                }
+            }
+            let character=f.remove("--character").unwrap_or_else(||"pilot".into());
+            let accent=f.remove("--accent").unwrap_or_else(||"neutral".into());
+            let (text,delivery)=if op=="cry" {
+                if words[0]=="speech" {return Err(invalid("cry","choose charge, hurt, fall or victory"));}
+                (String::new(),decode(&compact(&words[0]))?)
+            } else {(words[0].clone(),Delivery::Speech)};
+            Sound::Voice(Voice{
+                text,delivery,pronunciations,phones:Vec::new(),
+                character:decode(&compact(&character))?,accent:decode(&compact(&accent))?,
+                pitch:if f.contains_key("--pitch"){Some(take_num(f,"--pitch",0)?)}else{None},
+                speed:take_num(f,"--speed",100)?,radio:take_num(f,"--radio",0)?,
+            })
+        }
         "speech" => {
             let pitch = match f.remove("--voice").as_deref() {
                 None | Some("radio") => 118,
@@ -216,8 +245,8 @@ fn dispatch() -> Result<u8> {
         }
     }
     let count = match op {
-        "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" => 1,
-        "api" | "schema" | "describe" | "music" => 0,
+        "check" | "plan" | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry" | "freeze" => 1,
+        "api" | "schema" | "describe" | "music" | "voices" => 0,
         "diff" => 2,
         "set" => 3,
         _ => return Err(invalid("command", "unknown command. Try demolab --help")),
@@ -231,7 +260,7 @@ fn dispatch() -> Result<u8> {
     let mut q = Request::new(op);
     let out = f.remove("--out");
     let stems = f.remove("--stems").is_some();
-    if out.is_some() && !matches!(op, "api" | "render" | "music" | "speech" | "sfx") {
+    if out.is_some() && !matches!(op, "api" | "render" | "music" | "speech" | "sfx" | "voice" | "cry") {
         return Err(invalid("--out", "only for audio exports"));
     }
     if stems && out.is_none() {
@@ -246,6 +275,7 @@ fn dispatch() -> Result<u8> {
     }
     let raw = match op {
         "schema" => Some(schema()),
+        "freeze" => Some(json!(freeze(&read_recipe(&words[0])?)?)),
         "new" => Some(json!(example(&words[0])?)),
         "set" => {
             let value: Value = decode(words[2].as_bytes())?;
@@ -253,7 +283,7 @@ fn dispatch() -> Result<u8> {
             Some(json!(edit(&read_recipe(&words[0])?, &changes)?))
         }
         "verify" => Some(success(files::verify(Path::new(&words[0]))?)),
-        "speech" | "sfx" | "music" => {
+        "speech" | "sfx" | "music" | "voice" | "cry" => {
             let r = quick(op, &words, &mut f)?;
             plan(&r)?;
             if out.is_none() {
@@ -264,7 +294,7 @@ fn dispatch() -> Result<u8> {
                 None
             }
         }
-        "describe" => None,
+        "describe" | "voices" => None,
         _ => {
             if op == "render" && out.is_none() {
                 return Err(invalid("--out", "provide a new output directory"));
