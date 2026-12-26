@@ -1,0 +1,11 @@
+{"id":"concrete","op":"render","recipe":{"format":"demolab.v1","name":"concrete","seed":1983,"cues":[{"id":"concrete","at":0,"sound":{"kind":"noise","patch":"footstep","surface":"concrete"}}]}}
+{"id":"gravel","op":"render","recipe":{"format":"demolab.v1","name":"gravel","seed":1983,"cues":[{"id":"gravel","at":0,"sound":{"kind":"noise","patch":"footstep","surface":"gravel"}}]}}
+{"id":"metal","op":"render","recipe":{"format":"demolab.v1","name":"metal","seed":1983,"cues":[{"id":"metal","at":0,"sound":{"kind":"noise","patch":"footstep","surface":"metal"}}]}}
+{"id":"wood","op":"render","recipe":{"format":"demolab.v1","name":"wood","seed":1983,"cues":[{"id":"wood","at":0,"sound":{"kind":"noise","patch":"footstep","surface":"wood"}}]}}
+{"id":"rpm0","op":"render","recipe":{"format":"demolab.v1","name":"rpm0","seed":1983,"cues":[{"id":"rpm0","at":0,"sound":{"kind":"noise","patch":"engine","throttle":0}}]}}
+{"id":"rpm40","op":"render","recipe":{"format":"demolab.v1","name":"rpm40","seed":1983,"cues":[{"id":"rpm40","at":0,"sound":{"kind":"noise","patch":"engine","throttle":40}}]}}
+{"id":"rpm80","op":"render","recipe":{"format":"demolab.v1","name":"rpm80","seed":1983,"cues":[{"id":"rpm80","at":0,"sound":{"kind":"noise","patch":"engine","throttle":80}}]}}
+{"id":"rpm100","op":"render","recipe":{"format":"demolab.v1","name":"rpm100","seed":1983,"cues":[{"id":"rpm100","at":0,"sound":{"kind":"noise","patch":"engine","throttle":100}}]}}
+{"id":"rain","op":"render","recipe":{"format":"demolab.v1","name":"rain","seed":1983,"cues":[{"id":"rain","at":0,"sound":{"kind":"noise","patch":"rain"}}]}}
+{"id":"machinery","op":"render","recipe":{"format":"demolab.v1","name":"machinery","seed":1983,"cues":[{"id":"machinery","at":0,"sound":{"kind":"noise","patch":"machinery"}}]}}
+{"id":"wind","op":"render","recipe":{"format":"demolab.v1","name":"wind","seed":1983,"cues":[{"id":"wind","at":0,"sound":{"kind":"noise","patch":"wind"}}]}}

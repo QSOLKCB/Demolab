@@ -1,0 +1,291 @@
+//! Layered game effects. A preset expands to ordinary editable layers.
+//! Envelope coordinates are integer percentages so a patch can be retimed.
+use crate::model::{Event, Source};
+use crate::{valid_id, Error, Recipe, Result, Sound, RATE};
+use serde::{Deserialize,Serialize};
+use serde_json::{json,Value};
+use std::collections::BTreeSet;
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all="snake_case")]
+pub enum NoisePatch { Footstep, Engine, Blaster, Impact, Rain, Wind, Thunder, Machinery }
+
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
+#[serde(rename_all="snake_case")]
+pub enum Surface { #[default] Concrete, Gravel, Metal, Wood }
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all="snake_case")]
+pub enum Wave { Tone, Triangle, Motor, Noise, Grit, Drops }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Layer {
+    pub id:String,
+    pub source:Wave,
+    pub hz:u32,
+    pub end_hz:Option<u32>,
+    pub level:u32,
+    #[serde(default)] pub pan:i32,
+    #[serde(default)] pub pulse_hz:u32,
+    #[serde(default)] pub start_pct:u32,
+    #[serde(default="full")] pub span_pct:u32,
+    #[serde(default)] pub attack_pct:u32,
+    #[serde(default)] pub release_pct:u32,
+}
+fn full()->u32 {100}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Noise {
+    pub patch:NoisePatch,
+    pub duration_ms:Option<u32>,
+    pub surface:Option<Surface>,
+    pub throttle:Option<u32>,
+    #[serde(default)]pub variation:u32,
+    #[serde(default)]pub layers:Vec<Layer>,
+}
+
+impl NoisePatch {
+    fn duration(self)->u32 {
+        use NoisePatch::*;
+        match self {Footstep=>280,Engine=>2000,Blaster=>410,Impact=>640,Rain|Wind=>4000,Thunder=>2800,Machinery=>2000}
+    }
+    fn looped(self)->bool {
+        matches!(self,Self::Engine|Self::Machinery|Self::Rain|Self::Wind)
+    }
+}
+pub fn patches()->Value {
+    use NoisePatch::*;
+    let list:Vec<_>=[Footstep,Engine,Blaster,Impact,Rain,Wind,Thunder,Machinery].iter()
+        .map(|p|json!({"id":p,"duration_ms":p.duration(),"looped":p.looped()})).collect();
+    json!({"patches":list,"surfaces":["concrete","gravel","metal","wood"],
+        "sources":["tone","triangle","motor","noise","grit","drops"],
+        "max_layers":8,"max_variants":32,"default_throttle":40})
+}
+
+// A hit has a timed gate and optional sweep. A bed wraps over the entire cue.
+fn hit(id:&str,source:Wave,level:u32,hz:[u32;2],gate:[u32;4],pan:i32)->Layer {
+    let [start_pct,span_pct,attack_pct,release_pct]=gate;
+    Layer{id:id.into(),source,level,hz:hz[0],end_hz:Some(hz[1]),pan,pulse_hz:0,start_pct,span_pct,attack_pct,release_pct}
+}
+fn bed(id:&str,source:Wave,level:u32,hz:u32,pulse_hz:u32,pan:i32)->Layer {
+    Layer{id:id.into(),source,level,hz,end_hz:None,pan,pulse_hz,start_pct:0,span_pct:100,attack_pct:0,release_pct:0}
+}
+
+impl Noise {
+    pub fn duration(&self)->u32 {self.duration_ms.unwrap_or_else(||self.patch.duration())}
+    pub(crate) fn expand(&mut self){
+        if self.layers.is_empty(){self.layers=self.defaults();}
+    }
+    fn defaults(&self)->Vec<Layer>{
+        use NoisePatch::*;
+        use Wave::{Drops,Grit,Motor,Tone,Triangle};
+        use Wave::Noise as Air;
+        match self.patch {
+            Footstep=>{
+                let mut layers=vec![hit("heel",Tone,47,[142,47],[0,57,3,97],0),
+                    hit("sole",Air,42,[1130,175],[3,73,4,96],0)];
+                match self.surface.unwrap_or_default(){
+                    Surface::Concrete=>layers.push(hit("scuff",Grit,24,[5300,2100],[24,76,12,88],10)),
+                    Surface::Gravel=>{
+                        layers.push(hit("stones",Drops,65,[4800,1100],[0,93,2,96],-23));
+                        layers.push(hit("grind",Grit,42,[2350,810],[28,72,10,90],24));
+                    }
+                    Surface::Metal=>{
+                        layers.push(hit("plate",Tone,24,[676,665],[1,99,1,99],-13));
+                        layers.push(hit("ring",Tone,14,[1540,1539],[3,83,1,99],17));
+                    }
+                    Surface::Wood=>{
+                        layers.push(hit("knock",Triangle,34,[380,217],[4,70,2,98],12));
+                        layers.push(hit("creak",Tone,15,[530,300],[32,68,23,77],-10));
+                    }
+                }
+                layers
+            }
+            Engine=>vec![bed("exhaust",Motor,49,32,0,-9),bed("block",Triangle,24,64,0,8),
+                bed("intake",Wave::Noise,22,490,16,14),bed("whine",Tone,9,256,0,6)],
+            Blaster=>vec![hit("crack",Grit,54,[8600,1450],[0,22,1,99],0),
+                hit("arc",Triangle,48,[1340,61],[0,70,1,99],0),
+                hit("recoil",Tone,45,[130,38],[2,98,2,98],0)],
+            Impact=>vec![hit("strike",Air,54,[7700,420],[0,23,1,99],0),
+                hit("mass",Tone,49,[160,41],[0,54,1,99],0),
+                hit("debris",Drops,45,[3250,250],[9,91,2,98],-28),
+                hit("ring",Tone,19,[630,586],[1,94,1,99],24)],
+            Rain=>vec![bed("sheet",Air,26,5800,0,-40),bed("mist",Air,22,9200,0,46),
+                bed("drops",Drops,52,3750,0,-68),bed("roof",Drops,46,1930,0,72)],
+            Wind=>vec![bed("gust",Air,53,390,1,-24),bed("air",Air,32,1260,2,34),
+                bed("wire",Tone,8,338,1,13)],
+            Thunder=>vec![hit("split",Grit,55,[6800,115],[0,13,1,99],-8),
+                hit("boom",Air,63,[320,38],[1,86,3,97],0),
+                hit("echo",Air,46,[194,51],[12,88,16,84],60),
+                hit("roll",Air,39,[134,28],[19,80,21,79],-56)],
+            Machinery=>vec![bed("shaft",Motor,36,57,3,0),bed("teeth",Grit,37,1320,13,25),
+                bed("belt",Triangle,20,285,3,-24),bed("bearing",Tone,12,1197,6,12)],
+        }
+    }
+}
+
+// Per-layer independent streams. Neither changing cue order nor muting a
+// different layer changes the random sequence or phase of a retained layer.
+fn scramble(mut x:u32)->u32{
+    x^=x>>16;
+    x=x.wrapping_mul(0x7feb352d);
+    x^=x>>15;
+    x=x.wrapping_mul(0x846ca68b);
+    x^(x>>16)
+}
+fn stream(seed:u32,variation:u32,id:&str)->u32{
+    let name=id.bytes().fold(2166136261u32,|x,b|(x^u32::from(b)).wrapping_mul(16777619));
+    scramble(name^seed^variation.wrapping_mul(0x9e3779b9))
+}
+
+#[derive(Debug,Serialize)]
+pub(crate) struct LayerEvent {
+    id:String,source:Wave,seed:u32,variation:u32,
+    hz:u32,end_hz:u32,level:u32,pub pan:i32,
+    attack_frames:u32,release_frames:u32,
+    cycles:Option<u32>,pulse_cycles:u32,
+}
+fn cycles(hz:u32,frames:u32)->u32 {
+    if hz==0 {return 0;}
+    ((u64::from(hz)*u64::from(frames)+24000)/u64::from(RATE)).max(1) as u32
+}
+pub(crate) fn sequence(sound:&Noise,path:&str,start:u32,seed:u32,events:&mut Vec<Event>)->Result<u32>{
+    let bad=|key:&str,message:&str|Error::new("noise",format!("{path}.{key}"),message);
+    let duration=sound.duration();
+    let looped=sound.patch.looped();
+    if !(20..=12000).contains(&duration) || (looped&&duration<250) {
+        return Err(bad("duration_ms","expected 20–12000 ms, at least 250 ms for loops"));
+    }
+    if sound.surface.is_some() && sound.patch!=NoisePatch::Footstep {
+        return Err(bad("surface","only valid for footstep"));
+    }
+    if sound.throttle.is_some_and(|x|sound.patch!=NoisePatch::Engine||x>100){
+        return Err(bad("throttle","only valid for engine, expected 0–100"));
+    }
+    let total=duration*48;
+    let mut spec=sound.clone();
+    spec.expand();
+    if spec.layers.len()>8 {return Err(bad("layers","expected at most 8 layers"));}
+    let mut ids=BTreeSet::new();
+    for (i,l) in spec.layers.iter().enumerate(){
+        let err=|key:&str,msg:&str|bad(&format!("layers[{i}].{key}"),msg);
+        if !valid_id(&l.id)||!ids.insert(&l.id){return Err(err("id","use a unique layer identifier"));}
+        if l.level>100{return Err(err("level","expected 0–100"));}
+        if !(-100..=100).contains(&l.pan){return Err(err("pan","expected -100 to 100"));}
+        if !(10..=10000).contains(&l.hz){return Err(err("hz","expected 10–10000 Hz"));}
+        if l.end_hz.is_some_and(|x|!(10..=10000).contains(&x)){
+            return Err(err("end_hz","expected 10–10000 Hz or null"));}
+        if l.pulse_hz>200{return Err(err("pulse_hz","expected 0–200 Hz"));}
+        if l.start_pct>99{return Err(err("start_pct","expected 0–99"));}
+        if !(1..=100-l.start_pct).contains(&l.span_pct){return Err(err("span_pct","layer exceeds cue"));}
+        if l.attack_pct>100 || l.release_pct>100 || l.attack_pct+l.release_pct>100{
+            return Err(err("release_pct","attack and release must fit within 100%"));
+        }
+        if looped {
+            if l.start_pct!=0 || l.span_pct!=100 || l.attack_pct!=0 || l.release_pct!=0 || l.end_hz.unwrap_or(l.hz)!=l.hz {
+                return Err(err("source","loop layers need a constant rate, full span and zero attack and release"));
+            }
+        }else if l.attack_pct==0||l.release_pct==0{
+            return Err(err("attack_pct","one-shots require nonzero attack and release"));
+        }
+        let offset=total*l.start_pct/100;
+        let frames=total*(l.start_pct+l.span_pct)/100-offset;
+        let key=stream(seed,sound.variation,&l.id);
+        let engine=sound.patch==NoisePatch::Engine;
+        let throttle=sound.throttle.unwrap_or(40);
+        let scale=if engine {100+throttle*4} else if looped {100} else {94+key%13};
+        let tune=|hz:u32| (hz*scale/100).min(16000);
+        let hz=tune(l.hz);
+        let level=if engine {l.level*(70+throttle*30/100)/100} else {l.level};
+        events.push(Event{at:start+offset,frames,source:Source::Layer(LayerEvent{
+            id:l.id.clone(),source:l.source,seed:key,variation:sound.variation,
+            hz,end_hz:tune(l.end_hz.unwrap_or(l.hz)),level,pan:l.pan,
+            attack_frames:if looped {0}else{(frames*l.attack_pct/100).max(1)},
+            release_frames:if looped {0}else{(frames*l.release_pct/100).max(1)},
+            cycles:looped.then(||cycles(hz,frames)),pulse_cycles:cycles(if engine {tune(l.pulse_hz)} else {l.pulse_hz},frames),
+        })});
+    }
+    events.sort_by(|a,b|a.at.cmp(&b.at));
+    Ok(total)
+}
+
+// Q16 phase and knot index. For beds, the point after the last sample is
+// exactly knot zero. Interpolate through the seam, including random sources.
+fn position(t:u32,frames:u32,cycles:u32)->(u32,u32){
+    let p=u64::from(t)*u64::from(cycles);
+    let n=u64::from(frames);
+    (((p/n) as u32)%cycles,((p%n)*65536/n) as u32)
+}
+fn triangle(phase:u32)->i32 {32767-2*((phase&65535) as i32-32768).abs()}
+fn tone(phase:u32)->i32 {
+    let x=(phase&32767) as i32;
+    let y=x*(32768-x)/8192;
+    if phase&32768==0{y}else{-y}
+}
+fn point(kind:Wave,key:u32,k:u32)->i32{
+    let n=scramble(key.wrapping_add(k));
+    let v=(n>>16) as i32 - 32768;
+    match kind {
+        Wave::Drops if n&31!=0=>0,
+        Wave::Grit if n&3==0=>0,
+        _=>v,
+    }
+}
+impl LayerEvent{
+    pub fn sample(&self,t:u32,n:u32,phase:&mut u64)->i32{
+        let (k,p)=if let Some(count)=self.cycles {position(t,n,count)}else{
+            let hz=(u64::from(self.hz)*u64::from(n-t)+u64::from(self.end_hz)*u64::from(t))/u64::from(n);
+            let pos=*phase;
+            *phase+=hz*65536/u64::from(RATE);
+            ((pos>>16) as u32,(pos&65535) as u32)
+        };
+        let angle=p+(self.seed&65535);
+        let mut value=match self.source{
+            Wave::Tone=>tone(angle),
+            Wave::Triangle=>triangle(angle),
+            Wave::Motor=>(5*tone(angle)+3*tone(2*angle)+2*triangle(3*angle))/10,
+            kind=>{
+                let next=if self.cycles==Some(k+1){0}else{k+1};
+                let a=point(kind,self.seed,k);
+                let b=point(kind,self.seed,next);
+                let x=if matches!(kind,Wave::Grit){p.min(16384)*4}else{p};
+                a+((b-a)*(x as i32/4))/16384
+            }
+        };
+        if self.pulse_cycles>0{
+            let (_,phase)=position(t,n,self.pulse_cycles);
+            value=value*(40000+tone(phase+(self.seed>>16))*3/4)/65536;
+        }
+        if self.cycles.is_none(){
+            let attack=t.min(self.attack_frames)*1024/self.attack_frames;
+            let release=(n-1-t).min(self.release_frames)*1024/self.release_frames;
+            let env=attack.min(release) as i32;
+            value=value*env/1024*env/1024;
+        }
+        value*self.level as i32/100
+    }
+}
+
+/// Expand a single recipe to ready-to-submit JSON Lines render jobs.
+pub fn variants(r:&Recipe,count:u32)->Result<Vec<Value>>{
+    if !(1..=32).contains(&count){return Err(Error::new("range","count","expected 1–32 variants"));}
+    crate::plan(r)?;
+    let [cue]=r.cues.as_slice() else{return Err(Error::new("noise","cues","choose one Noise Foundry cue"));};
+    let Sound::Noise(s)=&cue.sound else{return Err(Error::new("noise","cues[0].sound","expected a noise cue"));};
+    let prefix=match s.patch {
+        NoisePatch::Footstep=>format!("footstep-{}",json!(s.surface.unwrap_or_default()).as_str().unwrap()),
+        NoisePatch::Engine=>format!("engine-{:03}",s.throttle.unwrap_or(40)),
+        p=>json!(p).as_str().unwrap().to_owned(),
+    };
+    let mut jobs=Vec::new();
+    for i in 0..count{
+        let variation=s.variation.checked_add(i).ok_or_else(||Error::new("range","count","variation exceeds u32"))?;
+        let mut recipe=r.clone();
+        if let Sound::Noise(v)=&mut recipe.cues[0].sound{v.variation=variation;}
+        let id=format!("{prefix}-v{variation:04}");
+        jobs.push(json!({"op":"render","id":id,"recipe":recipe}));
+    }
+    Ok(jobs)
+}

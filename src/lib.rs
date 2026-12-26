@@ -1,6 +1,8 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
 mod dsp;
 mod factory;
+mod foundry;
+pub use foundry::{Noise,NoisePatch,Layer,Surface,Wave,patches,variants};
 pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
 mod model;
 mod score;
@@ -56,6 +58,9 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 
 pub fn example(name: &str) -> Result<Recipe> {
     let source = match name {
+        "foundry" => include_str!("../examples/foundry.json"),
+        "steps" => include_str!("../examples/steps.json"),
+        "engine" => include_str!("../examples/engine.json"),
         "rollcall" => include_str!("../examples/rollcall.json"),
         "cries" => include_str!("../examples/cries.json"),
         "relay" => include_str!("../examples/relay.json"),
@@ -66,7 +71,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             return Err(Error::new(
                 "preset",
                 "preset",
-                "choose rollcall, cries, relay, pursuit, orbital or launch",
+                "choose foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             ))
         }
     };
@@ -78,12 +83,12 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "presets":["rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
-    "voices":voices(),
-    "operations":{"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    "presets":["foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "patches":patches(),"voices":voices(),
+    "operations":{"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?"],"diff":["recipe","other","select?"]},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "schema":schema()})
@@ -105,6 +110,7 @@ pub struct Request {
     pub changes: Option<std::collections::BTreeMap<String, Value>>,
     #[serde(default)]
     pub select: Option<String>,
+    #[serde(default)] pub count:Option<u32>,
 }
 impl Request {
     pub fn new(op: &str) -> Self {
@@ -116,6 +122,7 @@ impl Request {
             other: None,
             changes: None,
             select: None,
+            count:None,
         }
     }
     pub fn selection(&self) -> &str {
@@ -133,7 +140,7 @@ impl Request {
         if !matches!(
             op,
             "example"
-                | "voices"
+                | "patches" | "variants" | "voices"
                 | "describe"
                 | "schema"
                 | "check"
@@ -153,8 +160,9 @@ impl Request {
             (
                 "recipe",
                 self.recipe.is_some(),
-                matches!(op, "check" | "plan" | "render" | "diff" | "edit" | "freeze"),
+                matches!(op, "check" | "plan" | "render" | "diff" | "edit" | "freeze" | "variants"),
             ),
+            ("count", self.count.is_some(),op=="variants"),
             ("changes", self.changes.is_some(), op == "edit"),
             ("other", self.other.is_some(), op == "diff"),
             ("preset", self.preset.is_some(), op == "example"),
@@ -235,6 +243,8 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let result = match q.op.as_str() {
         "describe" => describe(),
         "schema" => schema(),
+        "patches"=>patches(),
+        "variants"=>json!({"jobs":variants(q.recipe.as_ref().unwrap(),q.count.unwrap())?}),
         "voices" => voices(),
         "freeze" => json!(freeze(q.recipe.as_ref().unwrap())?),
         "edit" => json!(edit(

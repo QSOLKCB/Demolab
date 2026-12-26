@@ -1,0 +1,51 @@
+{
+  "format": "demolab.v1",
+  "name": "Foundry floor",
+  "seed": 1983,
+  "cues": [
+    {
+      "id": "blaster",
+      "at": 0,
+      "sound": {
+        "kind": "noise",
+        "patch": "blaster"
+      }
+    },
+    {
+      "id": "impact",
+      "at": 25200,
+      "sound": {
+        "kind": "noise",
+        "patch": "impact"
+      }
+    },
+    {
+      "id": "burst",
+      "at": 64320,
+      "sound": {
+        "kind": "noise",
+        "patch": "blaster",
+        "variation": 7,
+        "duration_ms": 260
+      }
+    },
+    {
+      "id": "ricochet",
+      "at": 79200,
+      "sound": {
+        "kind": "noise",
+        "patch": "impact",
+        "variation": 5,
+        "duration_ms": 390
+      }
+    },
+    {
+      "id": "thunder",
+      "at": 114240,
+      "sound": {
+        "kind": "noise",
+        "patch": "thunder"
+      }
+    }
+  ]
+}

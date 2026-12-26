@@ -346,6 +346,7 @@ pub fn freeze(r: &Recipe) -> Result<Recipe> {
     crate::plan(r)?;
     let mut result = r.clone();
     for cue in &mut result.cues {
+        if let Sound::Noise(s)=&mut cue.sound{s.expand();}
         if let Sound::Voice(v) = &mut cue.sound {
             if v.phones.is_empty() {
                 v.phones = v.automatic();
