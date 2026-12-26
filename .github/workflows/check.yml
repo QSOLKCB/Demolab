@@ -1,0 +1,23 @@
+name: Sound engine
+on:
+  push:
+    branches: [main, dml-001/sound-engine]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  sound:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve toolchain and dependencies
+        run: |
+          rustc -Vv
+          cargo generate-lockfile
+          cat Cargo.lock
+          cargo fetch --locked
+      - run: cargo test --frozen
+      - run: cargo build --release --lib --target wasm32-unknown-unknown --frozen

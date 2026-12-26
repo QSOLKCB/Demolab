@@ -1,0 +1,26 @@
+[package]
+name = "demolab"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+description = "Offline game audio compiler for humans and agents"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "demolab_core"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.145"
+serde_path_to_error = "=0.1.20"
+sha2 = "=0.10.9"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+overflow-checks = true
