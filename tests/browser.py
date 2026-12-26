@@ -39,10 +39,8 @@ def main():
         compare("orbit","music")
         assert page.locator("#specLanes .specLane").count()==4
         assert "Peak" in page.inner_text("#specStats")
-        page.screenshot(path="spectral.jpg",quality=88,full_page=True)
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        page.screenshot(path="mobile.jpg",quality=80,full_page=True)
         page.set_viewport_size({"width":1440,"height":960})
         def native_report(recipe,*flags):
             p=subprocess.check_output(["target/release/demolab","inspect","-",*flags],input=json.dumps(recipe).encode())

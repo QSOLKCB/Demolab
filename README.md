@@ -1,27 +1,31 @@
 # Demolab
 
-**DML-004 · THE DEMOSCENE** · v0.4.0 · QSOL-IMC · [Apache 2.0](LICENSE)
+**DML-005 · THE SPECTRAL ENGINE** · v0.5.0 · QSOL-IMC · [Apache 2.0](LICENSE)
 
 Write a game sound as JSON, listen to it in an offline browser studio and render it again from the command line. The native CLI and WebAssembly studio compile the same Rust code. One stereo frame is 1/48,000 second. One game tick at 60 Hz is exactly 800 frames.
 
-[Open the studio](https://qsolkcb.github.io/Demolab/) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Spectral guide](docs/SPECTRAL.md) · [Tracker guide](docs/TRACKER.md) · [Noise Foundry](docs/NOISE.md) · [Voice guide](docs/VOICE.md) · [Agent guide](AGENTS.md) · [JSON API](docs/API.md) · [Recipe schema](recipe.schema.json) · [Examples](examples/) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
-![Night relay in the offline studio with its pattern order, seven instrument columns and editable lead wavetable.](docs/studio.jpg)
+![Ion trail in the offline studio with source data, mapped degrees, a stereo power spectrum and four independently seeded lanes.](docs/studio.jpg)
 
 ## Try the studio
 
 Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/). Select **Save offline studio** to keep a copy, or download **Demolab-studio** from a passing [Sound engine run](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml), extract it and open `index.html`. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
 
-1. Press **Play mix** in **Night relay**. Listen for the four-row crossfade into the stage at 2.8 seconds and the two-row pause before the boss at 9.4 seconds. Click the waveform to seek.
-2. **Pin A** to keep the original. Choose order 03, select the first lead note and change its pitch with **Set note**. **Play pattern** auditions one pass. The change also plays in order 05, five semitones higher.
-3. **Clone** inserts an independent copy of the selected pattern. **Repeat** inserts another reference to it. Drag the wavetable points and press **Play instrument** to hear how a change to the shared bank will sound.
-4. Use **Pattern WAV** to save one pass or **Export WAV** to save the mix or solo bus. Choose **Night relay · Stage** from the scene menu and enable **Loop** to audition the game loop.
+1. Play **Ion trail**. The green curve shows 64 synthetic reactor readings. The purple bars show how those readings map to scale degrees. Click the graph to seek to a row.
+2. Select **Pin A** and change **Map** from **Linear** to **Delta**. Compare the sound of absolute load with the sound of change between readings. The source and four stream seeds stay the same.
+3. Change the lead seed or set drum density to zero. Use **Edit data** to paste your own integer series. Expand **Source lineage** to see which hashes changed. **Save frozen** downloads the recipe with its resolved notes.
+4. Use **Spectrum** on any scene. Select **At cursor** and click the waveform to inspect a transient. **Report JSON** includes 2,049 power bins, peak frequencies, centroid and WAV hash. **Export WAV** saves the mix or selected solo bus.
 5. Open **Recipe** to exchange editable JSON with an agent. **Save plan** captures resolved notes, transitions and speech phones. **Verify replay** compares every byte of a second WASM render. Save your edits before closing the tab.
+
+In **Night relay**, choose order 03 and change the first lead note with **Set note**. Order 05 plays the same edit five semitones higher. **Repeat** links a pattern, **Clone** inserts an independent copy and **Pattern WAV** saves one pass. Use **Night relay · Stage** with **Loop** to audition the game loop.
 
 For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surface test**. For dialogue, use **Compare all four** in **Voice roll call**. Change a vowel's stress, timing or pitch bend to freeze the phones. **Reset to script** regenerates the line.
 
 | Scene | Duration | Try changing |
 | --- | ---: | --- |
+| [Ion trail](examples/orbit.json) | 6⅔ s | Reactor readings, mapping, seed and lane density |
+| Ion trail · Flux | 6⅔ s | Signed changes from the same readings |
 | [Night relay](examples/suite.json) | 17.4 s | Pattern chain, crossfade into the stage and gap before the boss |
 | Night relay · Title | 3.2 s | Lead wavetable and halo release |
 | Night relay · Stage | 6.4 s | Loop tempo and transposition |
@@ -35,6 +39,21 @@ For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surfac
 | [Highway pursuit](examples/pursuit.json) | 6 s | The siren tone and four music parts |
 | [Orbital sprint](examples/orbital.json) | 5⅓ s | The 180 BPM score seed |
 | [Launch bay](examples/launch.json) | 6⅔ s | The countdown and ignition cue |
+
+## Turn game data into sound
+
+```sh
+demolab mappings
+demolab spectral orbit --values '[5,9,15,8,23,21,15,3]' --source speed --revision lap-1 > speed.json
+demolab set speed.json /cues/0/sound/mapping '"delta"' > changes.json
+demolab diff speed.json changes.json --select music
+demolab freeze changes.json > locked.json
+demolab render locked.json --out lap-audio
+demolab inspect locked.json --select music --at 5000 > spectrum.json
+demolab verify lap-audio
+```
+
+The [Spectral Engine](docs/SPECTRAL.md) uses linear, quadratic, delta or rank mapping and separate lead, bass, harmony and drum streams. Lineage in the plan and receipt connects source values to the selected mapping and scheduled notes. Inspection measures the rendered 48 kHz stereo PCM. All processing runs locally.
 
 ## Write a soundtrack
 
@@ -143,13 +162,13 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-001 | The Sound Engine | Rust core, CLI, API and WASM studio |
 | DML-002 | The Voice Factory | Editable phonemes, accents, callouts and battle cries |
 | DML-003 | The Noise Foundry | Layered patches, looping textures and reproducible sound families |
-| DML-004 | **The Demoscene** | Tracker patterns, custom wavetable instruments and arrangement transitions |
-| DML-005 | The Spectral Engine | Mathematical synthesis and analysis |
+| DML-004 | The Demoscene | Tracker patterns, custom wavetable instruments and arrangement transitions |
+| DML-005 | **The Spectral Engine** | Data sonification, independent seeded lanes, stereo spectrum and source lineage |
 | DML-006 | The Conductor | Gameplay-driven music and transitions |
 | DML-007 | The Mixing Desk | Spatial audio, dynamics and room effects |
 | DML-008 | The Cartridge | Compact soundbanks, SDKs and game integration |
 
-DML-001 through DML-004 are implemented. DML-005 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+DML-001 through DML-005 are implemented. DML-006 through DML-008 are planned. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
 
 ## Verification
 
@@ -165,4 +184,4 @@ bun tests/parity.mjs "$(mktemp -d)/bank"
 
 The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover 13 reference WAV hashes, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover 15 reference WAV hashes, frozen spectral plans, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
