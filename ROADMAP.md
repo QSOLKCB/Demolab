@@ -2,6 +2,37 @@
 
 The offline recipe is the handoff between a game developer, an agent, the studio and the build. Keep each version reproducible and maintain explicit adapters when the sound changes.
 
+## The refinement phase · After v0.9.0
+
+**Start with the gap between two engine sounds.** A loop can repeat cleanly and still click when the player changes throttle. Use the [existing engine patches](examples/engine.json) to improve that transition, then test the same idea in an interactive mix. The following work is proposed.
+
+### First · Audition throttle changes
+
+1. Freeze one [Noise Foundry](docs/NOISE.md) engine recipe. Hold seed, variation, duration and gain fixed. Render at 0%, 40% and 100% throttle.
+2. Capture three cases at 48 kHz. Repeat one loop, switch directly between two loads and crossfade the same pair over a short, stated interval. Try both acceleration and lift-off. Include a change halfway through an audio block.
+3. For each channel, measure the sample step at the join against the largest nearby step. Record peak, clipped samples and any level dip during the fade. Save a short waveform and a level-matched listening pair.
+4. Listen for a click, a doubled pitch or a delayed response. Keep the simplest transition that improves the audible change without clipping or masking the next effect. If listeners disagree, retain both takes and their settings.
+
+Keep approved recipes reproducible. Introduce any sound-changing behaviour explicitly and retain the old render path for earlier takes. Check the [native and browser outputs](tests/parity.mjs) and locate the first changed stereo frame.
+
+### Next · Make a moving sound easier to place
+
+| Existing material | Proposed experiment | What to keep |
+| --- | --- | --- |
+| [Airlock](examples/airlock.json) | Mirror only the flyby path, then repeat indoors and outdoors. Hold the voice and score fixed. | Export aligned stems and left/right levels. Check direction on headphones, fold to mono and note which words become hard to hear. |
+| [Surface test](examples/steps.json) | Switch between two surfaces in one recorded walk. Compare close and distant steps with the same footfall timing. | Save cue IDs, seeds and distances. Check whether listeners can distinguish the surfaces on small speakers. |
+| [Midnight intercept](examples/chase-trace.json) | Cross a state threshold, reverse immediately and hold steady. Compare a short and a long fade. | Inspect the frozen [Conductor schedule](docs/CONDUCTOR.md) for doubled stingers or missing layers. Record the time between the input and the audible transition. |
+
+### Then · Check the game handoff
+
+- [ ] Reproduce the [Relay Run bank and event log](docs/CARTRIDGE.md) before changing the mixer. Keep the 2,008-byte cartridge and its 1,704,768 bytes of decoded PCM as separate measurements.
+- [ ] Replay the original 28 commands with 128- and 317-frame blocks. Add a separate fixture that starts, stops and reuses a voice at a block edge. Compare the same ordered commands in Rust, C99 and WASM, including the last frame.
+- [ ] Interrupt playback by hiding the tab, then resume. Check for stale events, clicks and duplicated voices. Measure preparation time, working memory and late audio blocks on a named device. Keep saved replay and live device observations separate.
+
+For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
+
+## Mission history
+
 | Mission | Status | Scope | Demonstration |
 | --- | --- | --- | --- |
 | DML-000 · THE SOUNDCHECK | Reference study | JavaScript listening experiment with Gmakyr, VANILLAJS and Circuit Overdrive | Three aligned stems in four scenes. The JS reference remains separate from the Rust profile. |
