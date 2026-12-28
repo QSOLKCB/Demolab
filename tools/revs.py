@@ -9,7 +9,7 @@ import subprocess
 import sys
 import wave
 
-CLI = "target/release/demolab"
+CLI = "./demolab" if Path("demolab").is_file() else "target/release/demolab"
 RAMPS = (1, 5, 10, 20, 50, 100)
 
 
