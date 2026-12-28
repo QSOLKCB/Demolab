@@ -201,6 +201,16 @@ fn event_into(
     }
 }
 pub(crate) fn synth_track(track: &crate::model::Track, bus: &mut [i32]) {
+    if let Some(drive) = &track.drive {
+        let mut motor = crate::EngineVoice::new(track, drive);
+        let start = track.at as usize * 2;
+        for pair in bus[start..start + track.frames as usize * 2].chunks_exact_mut(2) {
+            let [l, r] = motor.next_frame();
+            pair[0] += l;
+            pair[1] += r;
+        }
+        return;
+    }
     for e in &track.events {
         // A lane mute or scheduling another cue cannot reseed existing hits.
         let salt = match e.source {

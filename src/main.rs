@@ -175,6 +175,7 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
                 patch: decode(&compact(&words[0]))?,
                 duration_ms: number("--duration-ms")?,
                 throttle: number("--throttle")?,
+                drive: None,
                 surface: f
                     .remove("--surface")
                     .map(|s| decode(&compact(&s)))

@@ -414,6 +414,78 @@
                       null
                     ]
                   },
+                  "drive": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "required": [
+                      "mode",
+                      "ramp_ms",
+                      "points"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "enum": [
+                          "direct",
+                          "continuous"
+                        ]
+                      },
+                      "ramp_ms": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      "points": {
+                        "type": "array",
+                        "maxItems": 512,
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "frame",
+                            "throttle"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "frame": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 575999
+                            },
+                            "drive": {"type": "null"},
+                        "throttle": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "load": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ],
+                              "minimum": 0,
+                              "maximum": 100
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "if": {
+                      "properties": {
+                        "mode": {
+                          "const": "direct"
+                        }
+                      }
+                    },
+                    "then": {
+                      "properties": {
+                        "ramp_ms": {
+                          "const": 0
+                        }
+                      }
+                    }
+                  },
                   "throttle": {
                     "type": [
                       "integer",

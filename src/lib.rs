@@ -9,7 +9,10 @@ mod dsp;
 mod factory;
 mod foundry;
 pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
-pub use foundry::{patches, variants, Layer, Noise, NoisePatch, Surface, Wave};
+pub use foundry::{
+    patches, variants, Drive, DriveMode, DrivePoint, EngineVoice, Layer, Noise, NoisePatch,
+    Surface, Wave,
+};
 mod inspect;
 mod mixer;
 pub use mixer::{mix, mixer_info, Bus, Channel, Compressor, Mixer, Room, Sidechain, Spatial};
