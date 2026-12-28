@@ -610,3 +610,10 @@ button:disabled{cursor:default}
   #scoreOrigin .row button{flex:1}
   #scoreOrigin .row{width:100%}
 }
+
+#revs {margin:14px 0;padding:12px;border:1px solid var(--edge);border-radius:8px}
+#revs summary {cursor:pointer;color:#6fe6ce;font-weight:600}
+#revs .nf-row {margin:12px 0}
+#revs input,#revs select {width:100%;min-width:0}
+#driveWave {display:block;width:100%;background:#10141c;border-radius:6px}
+#driveStats {white-space:pre-line;line-height:1.6;margin-top:8px;font-variant-numeric:tabular-nums}

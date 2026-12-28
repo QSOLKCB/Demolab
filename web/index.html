@@ -209,6 +209,32 @@ __CARTRIDGE_PANEL__
     <button id="bank" title="Export individual WAVs and replayable JSON Lines">Bank ZIP</button>
   </div>
 </div>
+<details id="revs" hidden>
+  <summary>Between the Revs · throttle trace</summary>
+  <p class="small">Choose Direct switch and Pin A above. Try Continuous on the same trace. Moving takes may not loop cleanly.</p>
+  <div class="nf-row">
+    <label>Transition<select id="driveMode"><option value="steady">Steady loop</option><option value="direct">Direct switch</option><option value="continuous">Continuous</option></select></label>
+    <label>Ramp · ms<input id="driveRamp" type="number" min="0" max="100"></label>
+    <label>Point<select id="drivePoint"></select></label>
+    <label>Cue frame<input id="driveFrame" type="number" min="0"></label>
+    <label>Throttle %<input id="driveTarget" type="number" min="0" max="100"></label>
+    <label>Load %<input id="driveLoad" type="number" min="0" max="100" placeholder="Auto"></label>
+  </div>
+  <div id="driveView">
+    <div class="nf-row">
+      <button id="driveAdd">Insert point</button><button id="driveRemove">Remove point</button>
+      <label>Channel<select id="driveSide"><option value="0">Left</option><option value="1">Right</option></select></label>
+      <label>Zoom ± frames<select id="driveZoom"><option>240</option><option>48</option><option>12</option></select></label>
+    </div>
+    <svg id="driveWave" viewBox="0 0 900 142" role="img" aria-label="PCM around selected change, orange A and mint B"></svg>
+    <div id="driveStats" class="small" role="status"></div>
+    <div class="nf-row">
+      <button id="driveA">Listen A</button><button id="driveB">Listen B</button>
+      <button id="driveSave">A WAV</button><button id="driveReport">Join report</button>
+    </div>
+    <p class="small">Preview attenuated and RMS matched when both takes have signal. Export WAV above saves B at original gain. Use Restore A to revert.</p>
+  </div>
+</details>
 <div class="nf-body">
   <div class="stack">
     <div class="nf-row"><div class="eyebrow" id="layerCount"></div><span class="small" id="noiseMode"></span></div>

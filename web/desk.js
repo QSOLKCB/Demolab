@@ -310,20 +310,21 @@ function stop(){
   if(current){if(hearing)paint(current);frame=0;showTime(current,0)}
   hearing=null;isA=false;playLabels();
 }
-async function play(b,offset=0,pinned=false){
+async function play(b,offset=0,pinned=false,preview=null){
   stop();const id=gen;
   try{
     context??=new AudioContext();await context.resume();if(id!==gen)return;
     const buf=context.createBuffer(2,b.frames,rate);
     for(let j=0;j<2;j++){
       const channel=buf.getChannelData(j);
-      for(let n=0;n<b.frames;n++)channel[n]=b.pcm[n*2+j]/32768;
+      for(let n=0;n<b.frames;n++)channel[n]=b.pcm[n*2+j]/32768*
+        (preview===null?1:preview*Math.min(1,n/240,(b.frames-1-n)/240));
     }
-    source=context.createBufferSource();source.buffer=buf;source.loop=loop;
+    source=context.createBufferSource();source.buffer=buf;source.loop=preview===null&&loop;
     source.connect(context.destination);source.onended=()=>{if(id===gen)stop()};
     started=context.currentTime;source.start(started,offset/rate);
     hearing=b;isA=pinned;paint(b);playLabels();
-    function tick(){if(id!==gen)return;const n=offset+Math.floor(Math.max(0,context.currentTime-started)*rate);showTime(b,loop?n%b.frames:Math.min(n,b.frames));raf=requestAnimationFrame(tick)}
+    function tick(){if(id!==gen)return;const n=offset+Math.floor(Math.max(0,context.currentTime-started)*rate);showTime(b,source.loop?n%b.frames:Math.min(n,b.frames));raf=requestAnimationFrame(tick)}
     tick();
   }catch(e){stop();setHint(e.message,true)}
 }

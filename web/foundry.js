@@ -106,6 +106,7 @@ function drawFoundry(cue){
   $('surface').value=s.surface??'concrete';
   $('surface').disabled=!!s.layers.length;
   $('surface').onchange=()=>edit(c=>c.sound.surface=$('surface').value);
+  drawDrive(cue,track,edit);
   $('throttleBox').hidden=s.patch!=='engine';
   slider('throttle','loadPct',s.throttle??inventory.default_throttle,'%');
   $('throttle').onchange=()=>edit(c=>c.sound.throttle=Number($('throttle').value));
@@ -133,7 +134,7 @@ function drawFoundry(cue){
     setHint('Exported '+jobs.length+' WAVs and jobs.jsonl');
   });
   $('layerCount').textContent=layers.length+' layers · '+(s.layers.length?'Edited':'Preset');
-  $('noiseMode').textContent=(patch.looped?'Loop':'One-shot')+' · '+track.frames.toLocaleString('en-US')+' frames';
+  $('noiseMode').textContent=(s.drive?'Trace':patch.looped?'Loop':'One-shot')+' · '+track.frames.toLocaleString('en-US')+' frames';
   $('layers').replaceChildren();
   for(const [i,l] of layers.entries()){
     const btn=document.createElement('button');
@@ -184,4 +185,98 @@ function drawFoundry(cue){
   });
   $('removeLayer').disabled=layers.length===1;
   $('removeLayer').onclick=()=>modify((l,list)=>list.splice(list.indexOf(l),1));
+}
+
+// A join is the difference ending at the selected frame. Do not include
+// that difference in either neighbouring maximum.
+function joinMetrics(take,at){
+  let sum=0;
+  const channels=[0,1].map(ch=>{
+    const x=i=>take.pcm[2*i+ch];
+    let dc=0,power=0,near=0;
+    for(let i=0;i<take.frames;i++){dc+=x(i);power+=x(i)**2}
+    sum+=power;
+    for(let i=Math.max(1,at-240);i<=Math.min(take.frames-1,at+240);i++){
+      if(i!==at)near=Math.max(near,Math.abs(x(i)-x(i-1)));
+    }
+    return {dc:dc/take.frames,rms:Math.sqrt(power/take.frames),
+      step:at>0&&at<take.frames?Math.abs(x(at)-x(at-1)):null,near};
+  });
+  return {channels,rms:Math.sqrt(sum/take.pcm.length),peak:take.peak,clipped:take.clipped,
+    sha256:take.wav_sha256,recipe:take.recipe,select:take.solo};
+}
+
+function drawDrive(cue,track,edit){
+  $('revs').hidden=cue.sound.patch!=='engine';
+  if($('revs').hidden)return;
+  const d=cue.sound.drive,points=d?.points||[],n=track.frames;
+  const mode=$('driveMode'),ramp=$('driveRamp'),list=$('drivePoint');
+  mode.value=d?.mode||'steady';
+  mode.onchange=()=>edit(c=>{
+    if(mode.value==='steady'){delete c.sound.drive;return}
+    c.sound.drive={mode:mode.value,ramp_ms:mode.value==='direct'?0:10,
+      points:d?.points??[100,0,40].map((throttle,i)=>({frame:Math.floor(n*(i+1)/4),throttle}))};
+  });
+  ramp.disabled=d?.mode!=='continuous';
+  ramp.value=d?.ramp_ms??0;
+  ramp.onchange=()=>edit(c=>{
+    if(!ramp.value||!ramp.checkValidity())throw Error('Choose a ramp between 0 and 100 ms');
+    c.sound.drive.ramp_ms=ramp.valueAsNumber;
+  });
+  const index=Math.min(Number(list.value),points.length-1);
+  list.replaceChildren(...points.map((p,i)=>new Option('#'+(i+1)+' · '+p.frame,i)));
+  list.selectedIndex=index;
+  list.disabled=!points.length;
+  list.onchange=()=>drawDrive(cue,track,edit);
+  const point=points[index];
+  for(const [id,key] of [['driveFrame','frame'],['driveTarget','throttle'],['driveLoad','load']]){
+    const field=$(id);
+    field.disabled=!point;
+    field.value=point?.[key]??'';
+    field.onchange=()=>edit(c=>{
+      if(!field.checkValidity()||(!field.value&&key!=='load'))throw Error('Check '+key+' range');
+      c.sound.drive.points[index][key]=field.value===''?null:field.valueAsNumber;
+    });
+  }
+  $('driveFrame').max=n-1;
+  $('driveView').hidden=!d;
+  if(!d)return;
+  const next=Math.floor(((point?.frame??-1)+(points[index+1]?.frame??n))/2);
+  $('driveAdd').disabled=points.length>=512||next===(point?.frame??-1);
+  $('driveAdd').onclick=()=>edit(c=>{
+    c.sound.drive.points.splice(index+1,0,{frame:next,throttle:point?.throttle??40});
+    list.add(new Option('',points.length));
+    list.selectedIndex=index+1;
+  });
+  $('driveRemove').disabled=!point;
+  $('driveRemove').onclick=()=>edit(c=>c.sound.drive.points.splice(index,1));
+  const at=cue.at+(point?.frame??0);
+  const A=base&&joinMetrics(base,at),B=joinMetrics(current,at);
+  const describe=(label,m)=>label+' · '+m.channels.map(({step,near},i)=>
+    (i?'R ':'L ')+(step??'—')+' / '+near).join('    ')+' · RMS '+m.rms.toFixed(1)+' · Peak '+m.peak+' · Clips '+m.clipped;
+  $('driveStats').textContent=['Frame '+at+' · absolute step / largest nearby step (±240 frames)',
+    A&&describe('A',A),describe('B',B)].filter(Boolean).join('\n');
+  function plot(){
+    const radius=Number($('driveZoom').value),ch=Number($('driveSide').value);
+    const scale=65/Math.max(1,A?.peak||0,B.peak);
+    function path(take,colour){
+      const coords=[];
+      for(let i=Math.max(0,at-radius);i<=Math.min(at+radius,take.frames-1);i++){
+        coords.push((450+(i-at)*450/radius)+','+(71-take.pcm[i*2+ch]*scale));
+      }
+      return coords.length?'<polyline fill="none" stroke="'+colour+'" stroke-width="2" points="'+coords.join(' ')+'"/>':'';
+    }
+    $('driveWave').innerHTML='<path stroke="#748094" stroke-dasharray="4 5" d="M450 0V142 M0 71H900"/>'+
+      (base?path(base,'#ffad74'):'')+path(current,'#6fe6ce');
+  }
+  $('driveSide').onchange=$('driveZoom').onchange=plot;
+  plot();
+  const target=.2*Math.min(A?.rms||B.rms,B.rms||A?.rms||0);
+  const gain=m=>m.rms?target/m.rms:0;
+  $('driveA').disabled=$('driveSave').disabled=!base;
+  $('driveA').onclick=()=>play(base,0,true,gain(A));
+  $('driveB').onclick=()=>play(current,0,false,gain(B));
+  $('driveSave').onclick=()=>download(base.wav,'audio/wav','-A.wav',base);
+  $('driveReport').onclick=()=>download(JSON.stringify({at,rate,neighbour_radius:240,
+    first_difference:base?firstChange(base,current):null,A,B},null,2),'application/json','.joins.json');
 }
