@@ -17,6 +17,10 @@ fn pcm(r: &Recipe) -> Vec<i16> {
 fn absolute_switch_matches_original_loops_and_smoothing_preserves_prefix() {
     let mut r = freeze(&take()).unwrap();
     let smooth = pcm(&r);
+    assert_eq!(
+        digest(&render(&plan(&r).unwrap(), "mix").unwrap().wav()),
+        "cb61072dc301c6b3119786528b63bcc3d46b01d7460845f1a12ce7565d5fcaa5"
+    );
     let d = motor(&mut r).drive.as_mut().unwrap();
     d.mode = DriveMode::Direct;
     d.ramp_ms = 0;
@@ -115,5 +119,45 @@ fn steady_continuous_wrap_and_validation() {
             }
         }
         assert!(plan(&r).is_err());
+    }
+}
+
+#[test]
+fn timing_and_clipping_faults() {
+    let mut r = take();
+    let original = pcm(&r);
+    motor(&mut r).drive.as_mut().unwrap().points[0].frame += 1;
+    let shifted = pcm(&r);
+    let first = original
+        .iter()
+        .zip(shifted)
+        .position(|(x, y)| *x != y)
+        .unwrap()
+        / 2;
+    assert!((24001..24010).contains(&first));
+    let mut loud = freeze(&r).unwrap();
+    for l in &mut motor(&mut loud).layers {
+        l.level = 100;
+        l.hz = 10000;
+        l.pulse_hz = 200;
+    }
+    loud.cues[0].gain = 100;
+    let audio = render(&plan(&loud).unwrap(), "mix").unwrap();
+    assert!(audio.clipped > 0);
+    assert_eq!(audio.peak, 32768);
+    assert!(audio.samples.contains(&i16::MAX));
+}
+
+#[test]
+fn edge_log_matches_sdk_pcm() {
+    use demolab_core::cartridge::*;
+    let log: EventLog = decode(include_bytes!("../examples/relay-edges.json")).unwrap();
+    let bank = Bank::compile(demo()).unwrap();
+    for n in [1, 64, 127, 128, 256, 317, 512, 1024] {
+        let (_, wav) = replay(Bank::load(bank.bytes()).unwrap(), &log, n).unwrap();
+        assert_eq!(
+            digest(&wav),
+            "76a34aaf0ac2119bec0c67a7ae37b458bce6daa64c16c06f38841d8e98890755"
+        );
     }
 }

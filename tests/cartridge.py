@@ -52,4 +52,13 @@ with tempfile.TemporaryDirectory() as tmp:
     sp.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-Isdk", "tests/device.c", "-Ltarget/release",
             "-ldemolab_core", "-Wl,-rpath,"+str(Path("target/release").resolve()), "-o", root/"device"], check=True)
     assert sp.check_output([root/"device", bank, log]) == actual.stdout
+    edges = Path("examples/relay-edges.json")
+    run("replay",bank,edges,"--out",root/"edges.wav")
+    reference = (root/"edges.wav").read_bytes()[44:]
+    assert not any(reference[:127*4]) and any(reference[127*4:128*4])
+    assert reference[-8:-4] == bytes(4) and reference[-4:] == reference[127*4:128*4]
+    for block in (1,64,127,128,256,317,512,1024):
+        assert run("replay",bank,log,"--block",str(block))["result"] == replay
+        for fixture, expected in ((log,actual.stdout),(edges,reference)):
+            assert sp.check_output([root/"device",bank,fixture,str(len(expected)//4),str(block)]) == expected
     print("PASS DMLB round trip, CLI, JSON Lines, native Relay Run and C99 PCM parity", sha)
