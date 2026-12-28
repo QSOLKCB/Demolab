@@ -153,6 +153,8 @@ pub(crate) struct Track {
     pub spectral: Option<crate::spectral::Lineage>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub conductor: Option<crate::Run>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drive: Option<crate::Drive>,
     pub events: Vec<Event>,
 }
 #[derive(Debug, Serialize)]
@@ -418,6 +420,10 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             tracker,
             spectral,
             conductor,
+            drive: match &c.sound {
+                Sound::Noise(s) => s.drive.clone(),
+                _ => None,
+            },
             events,
         });
     }

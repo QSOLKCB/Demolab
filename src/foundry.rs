@@ -72,11 +72,16 @@ pub struct Noise {
     pub duration_ms: Option<u32>,
     pub surface: Option<Surface>,
     pub throttle: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drive: Option<Drive>,
     #[serde(default)]
     pub variation: u32,
     #[serde(default)]
     pub layers: Vec<Layer>,
 }
+
+mod drive;
+pub use drive::{Drive, DriveMode, DrivePoint, EngineVoice};
 
 impl NoisePatch {
     fn duration(self) -> u32 {
@@ -108,7 +113,7 @@ pub fn patches() -> Value {
     .collect();
     json!({"patches":list,"surfaces":["concrete","gravel","metal","wood"],
         "sources":["tone","triangle","motor","noise","grit","drops"],
-        "max_layers":8,"max_variants":32,"default_throttle":40})
+        "max_layers":8,"max_variants":32,"default_throttle":40,"drive":{"modes":["direct","continuous"],"max_points":512,"max_ramp_ms":100}})
 }
 
 // A hit has a timed gate and optional sweep. A bed wraps over the entire cue.
@@ -256,6 +261,8 @@ pub(crate) struct LayerEvent {
     release_frames: u32,
     cycles: Option<u32>,
     pulse_cycles: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    base: Option<drive::Base>,
 }
 fn cycles(hz: u32, frames: u32) -> u32 {
     if hz == 0 {
@@ -289,6 +296,12 @@ pub(crate) fn sequence(
         return Err(bad("throttle", "only valid for engine, expected 0–100"));
     }
     let total = duration * 48;
+    if let Some(d) = &sound.drive {
+        if sound.patch != NoisePatch::Engine {
+            return Err(bad("drive", "requires engine"));
+        }
+        d.validate(total, path)?;
+    }
     let mut spec = sound.clone();
     spec.expand();
     if spec.layers.len() > 8 {
@@ -368,6 +381,7 @@ pub(crate) fn sequence(
             frames,
             source: Source::Layer(LayerEvent {
                 id: l.id.clone(),
+                base: sound.drive.as_ref().map(|_| drive::Base::from(l)),
                 source: l.source,
                 seed: key,
                 variation: sound.variation,
@@ -434,13 +448,30 @@ impl LayerEvent {
             *phase += hz * 65536 / u64::from(RATE);
             ((pos >> 16) as u32, (pos & 65535) as u32)
         };
+        let mut value = self.wave(k, p, self.cycles);
+        if self.pulse_cycles > 0 {
+            let (_, phase) = position(t, n, self.pulse_cycles);
+            value = self.modulate(value, phase);
+        }
+        if self.cycles.is_none() {
+            let attack = t.min(self.attack_frames) * 1024 / self.attack_frames;
+            let release = (n - 1 - t).min(self.release_frames) * 1024 / self.release_frames;
+            let env = attack.min(release) as i32;
+            value = value * env / 1024 * env / 1024;
+        }
+        value * self.level as i32 / 100
+    }
+    fn modulate(&self, value: i32, phase: u32) -> i32 {
+        value * (40000 + tone(phase + (self.seed >> 16)) * 3 / 4) / 65536
+    }
+    fn wave(&self, k: u32, p: u32, count: Option<u32>) -> i32 {
         let angle = p + (self.seed & 65535);
-        let mut value = match self.source {
+        match self.source {
             Wave::Tone => tone(angle),
             Wave::Triangle => triangle(angle),
             Wave::Motor => (5 * tone(angle) + 3 * tone(2 * angle) + 2 * triangle(3 * angle)) / 10,
             kind => {
-                let next = if self.cycles == Some(k + 1) { 0 } else { k + 1 };
+                let next = if count == Some(k + 1) { 0 } else { k + 1 };
                 let a = point(kind, self.seed, k);
                 let b = point(kind, self.seed, next);
                 let x = if matches!(kind, Wave::Grit) {
@@ -450,18 +481,7 @@ impl LayerEvent {
                 };
                 a + ((b - a) * (x as i32 / 4)) / 16384
             }
-        };
-        if self.pulse_cycles > 0 {
-            let (_, phase) = position(t, n, self.pulse_cycles);
-            value = value * (40000 + tone(phase + (self.seed >> 16)) * 3 / 4) / 65536;
         }
-        if self.cycles.is_none() {
-            let attack = t.min(self.attack_frames) * 1024 / self.attack_frames;
-            let release = (n - 1 - t).min(self.release_frames) * 1024 / self.release_frames;
-            let env = attack.min(release) as i32;
-            value = value * env / 1024 * env / 1024;
-        }
-        value * self.level as i32 / 100
     }
 }
 
@@ -518,6 +538,7 @@ mod tests {
                     duration_ms: Some(duration),
                     surface: None,
                     throttle: None,
+                    drive: None,
                     variation: 17,
                     layers: vec![],
                 };

@@ -1,0 +1,61 @@
+{
+  "format": "demolab.events.v1",
+  "bank_sha256": "2f6e985f9c002457a48e35f0de16b888bff2dcc5509fe5726e942c598bdf045b",
+  "frames": 319,
+  "events": [
+    {
+      "frame": 127,
+      "command": {
+        "op": "play",
+        "slot": 0,
+        "asset": "motor"
+      }
+    },
+    {
+      "frame": 128,
+      "command": {
+        "op": "play",
+        "slot": 0,
+        "asset": "cell"
+      }
+    },
+    {
+      "frame": 128,
+      "command": {
+        "op": "play",
+        "slot": 1,
+        "asset": "motor"
+      }
+    },
+    {
+      "frame": 129,
+      "command": {
+        "op": "stop",
+        "slot": 1
+      }
+    },
+    {
+      "frame": 129,
+      "command": {
+        "op": "play",
+        "slot": 1,
+        "asset": "motor",
+        "pan": -100
+      }
+    },
+    {
+      "frame": 317,
+      "command": {
+        "op": "stop_all"
+      }
+    },
+    {
+      "frame": 318,
+      "command": {
+        "op": "play",
+        "slot": 0,
+        "asset": "motor"
+      }
+    }
+  ]
+}

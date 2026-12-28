@@ -88,9 +88,17 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 | `start_pct`, `span_pct` | Integer percentages of cue length. Start defaults to 0 and span to 100. Span is positive and the sum cannot exceed 100. |
 | `attack_pct`, `release_pct` | Percentages of layer length. For hits both are 1–99 and sum to at most 100. The unused portion sustains. Loops require 0 for both, 0 start, 100 span and a fixed rate. |
 
-A hit uses a squared attack and release with zero endpoint samples. Its seeded detune scales each layer's rates by 94–106%. Engine throttle scales base rates by 1× to 5×, capped at 16 kHz, and layer levels from 70% to 100% of their settings. Rates and levels use integer arithmetic. The engine renders a steady throttle setting per asset. For a game, export multiple loads and crossfade them in the runtime.
+A hit uses a squared attack and release with zero endpoint samples. Its seeded detune scales each layer's rates by 94–106%. Engine throttle scales base rates by 1× to 5×, capped at 16 kHz, and layer levels from 70% to 100% of their settings. Rates and levels use integer arithmetic. By default the engine renders one steady setting per asset. Use the optional drive trace below for changes within a cue.
 
 Periodic layers round the number of cycles to the nearest whole cycle for the chosen duration, with a minimum of one for an active oscillator. Random sources interpolate from the last knot to the first. The next sample after the loop wraps to frame zero. The final stored sample need not equal the first. Use `cycles × 48000 / frames` for the exact rate in Hz. Pulse cycles wrap independently. The resolved plan shows timing, initial and final rates, modulation cycles, gains and per-layer seeds.
+
+## Between the Revs
+
+In **Engine loop**, expand **Between the Revs**. Select **Direct switch**, then **Pin A**. Select **Continuous** to replay the same points with a 10 ms ramp. The throttle slider sets the starting value. Each point targets a new rate. Set Load independently to change level at a fixed rate, or clear it to follow throttle. Insert adds a point halfway to the next point or the cue end. Edit the cue frame for precise timing.
+
+**Listen A** and **Listen B** restart at zero with at most 20% gain, matching whole-take RMS by attenuation when both have signal. Preview includes 5 ms edge fades. Use low device volume. **A WAV** and **Export WAV** save the original PCM for A and B. **Restore A** reverts the edit. **Steady loop** removes the trace. Save JSON first to retain a copy.
+
+Choose a point and channel to zoom into the waveform. Orange is A, mint is B. The marker is the selected B point on the absolute timeline. The report compares both takes there even if A has different timing. A dash indicates a missing preceding sample or a point outside the take. See [the experiment](REFINEMENT.md) before treating a large step as a click.
 
 ## JSON Lines
 

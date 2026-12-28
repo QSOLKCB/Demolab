@@ -76,6 +76,8 @@ See the [tracker guide](docs/TRACKER.md) for JSON Lines examples and the [suite]
 
 See [Noise Foundry](docs/NOISE.md) for the layer contract and [the example bank](examples/noise-bank.jsonl) for multiple materials and throttle settings.
 
+For a changing motor start with `examples/revs.json`. Keep the points fixed and change `/cues/0/sound/drive/ramp_ms`. Use `diff`, then `inspect --at 24000` on both renders. Omit `drive` for steady assets. A moving trace needs its own seam check before looping. See [Between the Revs](docs/REFINEMENT.md).
+
 ## Edit a character voice
 
 Use `demolab voices` for the current alphabet and cast. For a new game line start with `demolab voice "QSOL online!" --pronounce qsol=kUsOl --character pilot`. Use `demolab cry hurt --character scout` for a nonverbal reaction. Keep the older `speech` kind when replaying approved DML-001 takes.

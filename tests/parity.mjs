@@ -19,6 +19,11 @@ for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries','f
   }
   queries.push({id:preset,op:'plan',recipe});
 }
+for(const mode of ['direct','continuous']){
+  const recipe=JSON.parse(readFileSync('examples/revs.json'));
+  Object.assign(recipe.cues[0].sound.drive,{mode,ramp_ms:mode==='direct'?0:10});
+  queries.push({op:'render',id:'revs-'+mode,recipe},{op:'plan',recipe},{op:'inspect',recipe,at:24000});
+}
 const one = sound => ({format:'demolab.v1',name:'Test',cues:[{id:'test',sound}]});
 for(const patch of ['laser','explosion','pickup','siren','lock','ignition','hit','jump'])
   queries.push({id:patch,op:'render',recipe:one({kind:'sfx',patch,tone:200,duration_ms:800})});

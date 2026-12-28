@@ -22,6 +22,7 @@ def main():
         page.on("pageerror", lambda err: errors.append(str(err)))
         page.on("console",lambda msg: print("browser",msg.type,msg.text[:200]) if msg.type=="error" else None)
         page.on("request",lambda req: errors.append(req.url) if req.url.startswith("http") else None)
+        page.context.set_offline(True)
         page.goto(Path("dist/index.html").resolve().as_uri())
         page.wait_for_selector("main:not([inert])")
         def click(key):
@@ -448,6 +449,43 @@ def main():
             assert save("saveNoise")==z.read("footstep-metal-v0001.wav")
         page.select_option("#scene","engine")
         compare("engine")
+        page.click("#revs summary")
+        page.select_option("#driveMode","direct")
+        direct=save("export")
+        click("pin")
+        page.select_option("#driveMode","continuous")
+        assert direct==save("driveSave")
+        compare("revs")
+        report=json.loads(save("driveReport"))
+        assert report["first_difference"]==24000
+        assert report["A"]["channels"][0]["step"]==4336
+        assert report["B"]["channels"][1]["step"]<=report["B"]["channels"][1]["near"]
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        page.select_option("#driveZoom","12")
+        assert page.locator("#driveWave polyline").count()==2
+        click("driveA")
+        click("driveB")
+        expect(page.locator("#play")).to_contain_text("Stop")
+        page.evaluate("""() => {
+          Object.defineProperty(document,'hidden',{value:true,configurable:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+          delete document.hidden;
+          document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        expect(page.locator("#play")).to_contain_text("Play")
+        click("driveB")
+        expect(page.locator("#play")).to_contain_text("Stop")
+        click("play")
+        click("driveAdd")
+        assert page.locator("#drivePoint option").count()==4
+        click("driveRemove")
+        click("undo")
+        assert direct==save("export")
+        click("pin")
+        page.select_option("#driveMode","steady")
+        assert save("export")==(Path(tmp)/"engine/mix.wav").read_bytes()
         click("pin")
         page.locator("#throttle").press("ArrowRight")
         assert page.input_value("#throttle")=="41"
