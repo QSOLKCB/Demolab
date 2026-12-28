@@ -155,3 +155,20 @@ target/device game.dmlb examples/relay-events.json > c.pcm
 ```
 
 The test host uses the reference duration and writes host-endian signed samples. The packaged Linux x86-64 build is little-endian.
+
+## Continuous engine control
+
+At 48 kHz use 800 stereo frames per 60 Hz tick or 400 per 120 Hz tick. [Relay edges](../examples/relay-edges.json) uses the original bank and deliberately changes slots at 127, 128, 129 and the final frame 318.
+
+For C99 and WASM, render [a recorded engine trace](../examples/revs.json) into an asset with the updated compiler and load it with the matching runtime. Keep moving takes one-shot unless the seam has been tested. DMLB v1 commands and the C99 ABI are unchanged. They cannot change the synthesis rate of a prepared clip.
+
+Rust hosts can also use a dry voice alongside the cartridge. Prepare the plan outside the callback. Use an empty points array for live-only input. Apply changes before generating the target frame and record each change for offline replay.
+
+```rust
+let plan = demolab_core::plan(&recipe)?;
+let mut motor = plan.engine_voice("motor").unwrap();
+assert!(motor.control(75, Some(90)));
+let [left, right] = motor.next_frame();
+```
+
+Start the voice at the cue offset. It includes gain and pan and returns unclamped i32 PCM counts before spatial and bus processing. Accumulate in a wide bus and saturate once. The host owns stopping and release. The last target persists past the cue duration. At coincident frames the saved point wins. Invalid controls return false. Existing Rust struct literals for Noise need `drive: None`.

@@ -17,6 +17,12 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## Between the Revs · development build
+
+Open this checkout’s `index.html`, choose **Engine loop** and expand **Between the Revs** in Noise Foundry. Choose **Direct switch**, **Pin A**, then **Continuous**. Listen A and Listen B use reduced preview levels. Inspect a join, save both WAVs and export the report. Existing steady loops retain their sound.
+
+Use [the recorded trace](examples/revs.json) with a CLI built from this branch. See [controls](docs/NOISE.md#between-the-revs), [measurements and listening set](docs/REFINEMENT.md) and the [Rust integration](docs/CARTRIDGE.md#continuous-engine-control).
+
 ## Turn a curve into a tracker score
 
 [Open Ion trail](https://qsolkcb.github.io/Demolab/#curve) and press **Play mix**. The mint line shows 64 synthetic reactor readings. The violet bars show the scale degrees Rust assigns to them. The banner above uses the first 32 readings and their four generated note lanes.
@@ -264,7 +270,7 @@ Only the browser build script needs Python. Plain `python3 tools/build.py` works
 
 ### GitHub Pages
 
-The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/`, `sdk/`, `examples/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
+For a local Cargo home different from CI, follow the [build path instructions](docs/REFINEMENT.md#build-reproducibility) when refreshing Pages. The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/`, `sdk/`, `examples/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
 
 ## Render a directory of WAVs
 

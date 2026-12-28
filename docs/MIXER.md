@@ -77,3 +77,7 @@ Distance attenuates by inverse radius beyond one metre. A source to one side att
 Each request stands alone. Submit the `mix` result as the next request’s `recipe`. The [API contract](API.md) explains editing, monitoring and export. `meters` never writes a WAV. It returns the mix hash, key, number of frames at or above threshold, maximum limiter reduction and per-output left/right peak and integer RMS in PCM counts. Bus records include pre-filter input peak and maximum compression and duck percentages. These percentages describe gain control even when a destination is silent. A solo report still describes the whole desk.
 
 The receipt’s `mixer_sha256` covers the normalized desk. Cue routes and paths are part of the recipe and plan hashes. Keep all three hashes with the WAV hash. Verification recompiles the plan and checks every exported WAV. A matching hash establishes repeatability. It cannot decide whether a line is easy to understand.
+
+## Mirrored flyby
+
+[The R001 listening set](REFINEMENT.md#airlock) exports both room presets and aligned stems with only the flyby’s starting and ending x coordinates negated. Compare approach levels before the other effects enter. Check mono and listen to both radio lines. Identical speech stem bytes cannot establish intelligibility under masking.

@@ -25,11 +25,35 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 ### Then · Check the game handoff
 
-- [ ] Reproduce the [Relay Run bank and event log](docs/CARTRIDGE.md) before changing the mixer. Keep the 2,008-byte cartridge and its 1,704,768 bytes of decoded PCM as separate measurements.
-- [ ] Replay the original 28 commands with 128- and 317-frame blocks. Add a separate fixture that starts, stops and reuses a voice at a block edge. Compare the same ordered commands in Rust, C99 and WASM, including the last frame.
+- [x] Reproduce the [Relay Run bank and event log](docs/CARTRIDGE.md) before changing the mixer. Keep the 2,008-byte cartridge and its 1,704,768 bytes of decoded PCM as separate measurements.
+- [x] Replay the original 28 commands with 128- and 317-frame blocks. Add a separate fixture that starts, stops and reuses a voice at a block edge. Compare the same ordered commands in Rust, C99 and WASM, including the last frame.
 - [ ] Interrupt playback by hiding the tab, then resume. Check for stale events, clicks and duplicated voices. Measure preparation time, working memory and late audio blocks on a named device. Keep saved replay and live device observations separate.
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
+
+## DML-R001 · BETWEEN THE REVS
+
+[Development implementation and evidence](docs/REFINEMENT.md). The optional Noise Foundry trace supports a direct reference and continuous rate and level changes. Compare them in Engine loop. The [edge log](examples/relay-edges.json) complements the unchanged Relay Run reference. The handoff checklist above remains the acceptance record.
+
+**Open qualification.** No physical listening device was evaluated. The 10 ms starting value remains provisional. Verify the matched files, interrupted playback, doubled pitch, fatigue and dialogue masking on real devices. Headless hide and restart checks cannot establish driver recovery or callback deadlines. Browser allocation growth over long sessions, hardware startup and underruns, full-band alias rejection and cross-device resampling remain unqualified. Dynamic controls currently target a dry Rust voice. The browser and C99 play prepared audio. AudioWorklet, live DMLB parameters, new vehicle families and a physical drivetrain model remain future work.
+
+## Proposed release programme · v1.0.0 — THE SOUND OF INDEPENDENCE
+
+These proposed missions build on the refinement priorities above. Each needs independent evidence before acceptance.
+
+| Mission | Proposed scope |
+|---|---|
+| DML-R002 — THE SPATIAL ENGINE | 3D positioning, moving sources, distance attenuation, Doppler, occlusion, early reflections and environmental reverb. |
+| DML-R003 — THE OSCILLATOR FOUNDRY | Band-limited oscillators, improved wavetables, additive and subtractive synthesis, FM, phase modulation and anti-aliasing. |
+| DML-R004 — THE VOICE REFINERY | Phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. |
+| DML-R005 — THE TRACKER REFINERY | Pattern editing and interpolation, instruments, automation, arrangement, sample manipulation and original procedural composition. |
+| DML-R006 — THE SPECTRAL WORKBENCH | FFT analysis, spectrograms, waveform inspection, harmonic decomposition, spectral editing, data sonification and numerical validation. |
+| DML-R007 — THE LIVING SCORE | Adaptive arrangements, smooth transitions, scoring layers, event cues, quantisation and deterministic performance replay. |
+| DML-R008 — THE MASTERING ROOM | Parametric EQ, compression, limiting, stereo imaging, loudness analysis, meters, headroom and complete mix checks. |
+| DML-R009 — THE CARTRIDGE REFINERY | Compact banks, memory, sample reuse, voice allocation, runtime performance, streaming studies and game integration. |
+| DML-R010 — THE SOUND DESIGNER | Engines, machinery, weather, footsteps, impacts, ambience, industrial and science-fiction effects. |
+| DML-R011 — THE AGENT AUDIO WORKBENCH | Expanded Rust, C99 and WASM interfaces, JSON API, batch asset generation, recipe validation and reproducible reports. |
+| DML-R012 — THE FINAL QUALIFICATION | DSP audit, adversarial and cross-platform tests, hardware listening, performance benchmarks, documentation and release preparation. |
 
 ## Mission history
 

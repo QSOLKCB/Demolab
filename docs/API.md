@@ -138,3 +138,15 @@ The [cartridge guide](CARTRIDGE.md) defines the [manifest](../bank.schema.json),
 Native callers can use `demolab_core::decode::<Recipe>`, `plan`, `render` and `Audio::wav` or pass request bytes to `demolab_core::handle` for the same JSON contract. The reply owns the JSON value and any WAV bytes. A caller should inspect `ok` before using the audio.
 
 In JavaScript import `soundEngine` from [web/engine.js](../web/engine.js), pass the WASM bytes once, and call the returned function with an API object. It returns `{json, wav}`. The adapter copies input to `input()`, calls `run(length)` and copies the JSON at `response()` and the WAV at `audio()` before the next call. The ABI uses one synchronous staging area per instance. Do not retain memory views across calls. The studio embeds the module for offline use.
+
+## Engine traces
+
+The optional `drive` field on a Noise Foundry engine works with the existing operations. To add it to a steady recipe replace the containing sound object. See [revs.json](../examples/revs.json).
+
+```jsonl
+{"id":"motor","op":"render","recipe":{"format":"demolab.v1","name":"Revs","seed":1983,"cues":[{"id":"motor","sound":{"kind":"noise","patch":"engine","drive":{"mode":"continuous","ramp_ms":10,"points":[{"frame":24000,"throttle":100,"load":80}]}}}]}}
+```
+
+Use `direct` with zero ramp for the aligned switch reference. Use `continuous` with integer `ramp_ms` 0–100 for phase continuity. Zero makes the rate and level changes immediate. Supply 0–512 points with strictly increasing cue-local stereo frames in [0, duration_ms × 48). Throttle and optional load are integer percentages. Omitted or null load follows the point’s throttle. At frame zero the initial state comes from the engine patch before any point is applied. Each point restarts the ramp from its current value. Keep within the normal JSON budget.
+
+The plan stores the trace on the track. Layer rates and levels describe the starting state, with unscaled parameters in `base`. Freeze expands layers and retains the trace. Omit drive for old readers. A pre-R001 reader will reject this new field.
