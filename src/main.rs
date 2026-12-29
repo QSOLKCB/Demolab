@@ -43,7 +43,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
     Both accept --character pilot|scout|warden|droid --accent neutral|broad|rhotic
-    --pitch HZ --speed PCT --radio PCT --seed U32 [--out NEW_DIR] [--stems]
+    --pitch HZ --speed PCT --radio PCT [--refinery JSON] --seed U32 [--out NEW_DIR] [--stems]
   demolab freeze FILE                       Print recipe with resolved phones, layers, notes and decisions
   demolab speech "Ready. Go!" [--voice industrial|radio] [--pitch HZ] [--speed PCT]
   demolab sfx pickup [--duration-ms MS] [--tone PCT]
@@ -207,6 +207,10 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
                 (words[0].clone(), Delivery::Speech)
             };
             Sound::Voice(Voice {
+                refinery: f
+                    .remove("--refinery")
+                    .map(|s| decode(s.as_bytes()))
+                    .transpose()?,
                 text,
                 delivery,
                 pronunciations,

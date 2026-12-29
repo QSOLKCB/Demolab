@@ -30,6 +30,12 @@ for(const patch of ['laser','explosion','pickup','siren','lock','ignition','hit'
 for(const style of ['drift','disco'])
   queries.push({id:style,op:'render',recipe:one({kind:'music',style,root:55,bpm:137})});
 queries.push({id:'catalog',op:'voices'});
+for(const [i,recipe] of [JSON.parse(readFileSync('examples/refinery.json')),
+  one({kind:'voice',text:'Airlock?',refinery:{join_ms:50,expression:150,formant_pct:120}}),
+  one({kind:'voice',character:'droid',delivery:'fall',radio:100,refinery:{join_ms:0,band_hz:1800}})
+].entries()){
+  queries.push({op:'plan',recipe},{op:'freeze',recipe},{op:'render',id:'refinery-'+i,recipe});
+}
 queries.push({id:'custom',op:'render',recipe:one({kind:'voice',radio:93,pitch:65,speed:60,
   phones:[{symbol:'a',ms:450,bend:-120,stress:2},{symbol:'_',ms:80},{symbol:'S',ms:90}]})});
 queries.push({id:'callsign',op:'render',recipe:one({kind:'voice',text:'QSOL!',accent:'broad',

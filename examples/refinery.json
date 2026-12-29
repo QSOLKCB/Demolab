@@ -1,0 +1,16 @@
+{
+  "format": "demolab.v1",
+  "name": "Airlock dispatch",
+  "seed": 41,
+  "cues": [{
+    "id": "dispatch",
+    "sound": {
+      "kind": "voice",
+      "character": "scout",
+      "text": "QSOL, airlock clear?",
+      "pronunciations": {"qsol": "kUsOl"},
+      "radio": 75,
+      "refinery": {"join_ms": 16, "expression": 115, "formant_pct": 95, "band_hz": 3400}
+    }
+  }]
+}

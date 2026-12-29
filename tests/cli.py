@@ -60,6 +60,15 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     catalog=call("voices")["result"]
+    classic=call("voice","Airlock?")
+    connected=call("voice","Airlock?","--refinery","{}")
+    assert connected["cues"][0]["sound"]["refinery"]==catalog["refinery"]["defaults"]
+    pointer="/cues/0/sound/refinery"
+    assert call("set","-",pointer,"{}",data=json.dumps(classic).encode())==connected
+    assert call("set","-",pointer,"null",data=json.dumps(connected).encode())==classic
+    assert call("cry","fall","--refinery",'{"join_ms":0}')["cues"][0]["sound"]["refinery"]["join_ms"]==0
+    for value in ('{"join_ms":51}','{"band_hz":null}','{"expression":-1}','{"alien":1}',"{"):
+        assert not call("voice","Go","--refinery",value,code=2)["ok"]
     assert catalog==call("describe")["result"]["voices"]
     r=call("voice","QSOL","--pronounce","qsol=kUsOl","--accent","broad","--character","scout","--radio","40")
     frozen=call("freeze","-",data=json.dumps(r).encode())

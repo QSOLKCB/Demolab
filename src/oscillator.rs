@@ -59,7 +59,7 @@ const fn quadrant() -> [i32; 1025] {
 static SINE: [i32; 1025] = quadrant();
 const QUARTER: u32 = 1 << 30;
 
-fn sin(p: u32) -> i64 {
+pub(crate) fn sin(p: u32) -> i64 {
     let mut x = p & (QUARTER - 1);
     if p & QUARTER != 0 {
         x = QUARTER - x;

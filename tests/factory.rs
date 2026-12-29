@@ -159,3 +159,107 @@ fn thousand_seeded_voice_replays() {
         assert!(hashes.insert(digest(&a.wav())));
     }
 }
+
+#[test]
+fn connected_plan_preserves_freeze_overrides_and_stop_intonation() {
+    let r = voice(json!({"text":"Airlock?","refinery":{"expression":150,"formant_pct":120}}));
+    let p = plan(&r).unwrap();
+    let f = freeze(&r).unwrap();
+    assert_eq!(compact(&p), compact(&plan(&f).unwrap()));
+    let events = &json!(p)["tracks"][0]["events"];
+    assert_eq!(events[0]["formants"], json!([678, 2232, 3036]));
+    assert_eq!(events[3]["symbol"], "o");
+    assert_eq!(events[3]["end_pitch"], 179);
+    assert_eq!(events[4]["symbol"], "_");
+    assert_eq!(events[5]["transition"]["connected"], false);
+    let r = voice(json!({"text":"Airlock","pronunciations":{"airlock":"ir"},"refinery":{}}));
+    assert_eq!(
+        json!(plan(&r).unwrap())["tracks"][0]["events"][0]["symbol"],
+        "i"
+    );
+}
+
+#[test]
+fn connected_state_survives_splits_and_resets_at_silence() {
+    let samples = |phones: Value| {
+        let r = voice(json!({"character":"droid","phones":phones,"refinery":{}}));
+        render(&plan(&r).unwrap(), "speech").unwrap().samples
+    };
+    let whole = samples(json!([{"symbol":"a","ms":300}]));
+    let split = samples(json!([{"symbol":"a","ms":137},{"symbol":"a","ms":163}]));
+    assert_eq!(whole, split);
+    let separated = |s: char| {
+        samples(json!([{"symbol":s,"ms":137},{"symbol":"_","ms":10},{"symbol":"i","ms":163}]))
+    };
+    let a = separated('a');
+    let b = separated('S');
+    let start = 2 * (43 + 137 * 48);
+    assert_ne!(a[..start], b[..start]);
+    assert!(a[start..start + 960].iter().all(|v| *v == 0));
+    assert_eq!(a[start..], b[start..]);
+}
+
+#[test]
+fn refinery_limits_and_seeded_transitions() {
+    for bad in [
+        json!({"join_ms":51}),
+        json!({"formant_pct":79}),
+        json!({"expression":151}),
+        json!({"band_hz":6001}),
+    ] {
+        assert!(plan(&voice(json!({"text":"go","refinery":bad}))).is_err());
+    }
+    let alphabet = voices()["symbols"].as_str().unwrap().as_bytes().to_owned();
+    for i in 0..1000u32 {
+        let mut r = voice(
+            json!({"character":(["pilot","scout","warden","droid"][i as usize%4]),
+          "pitch":if i%2==0{65}else{260},"speed":180,"radio":i%101,
+          "refinery":{"join_ms":i%51,"formant_pct":80+i%41,"expression":i%151,"band_hz":1800+i*4},
+          "phones":[{"symbol":"a","ms":10,"stress":2,"bend":120},
+             {"symbol":alphabet[i as usize%alphabet.len()] as char,"ms":10,"bend":-120},
+             {"symbol":"S","ms":10}]}),
+        );
+        r.seed = i;
+        let p = plan(&r).unwrap();
+        let a = render(&p, "mix").unwrap();
+        assert!(a.peak > 0 && a.clipped == 0);
+        let b: Recipe = decode(&compact(&r)).unwrap();
+        assert_eq!(
+            a.samples,
+            render(&plan(&b).unwrap(), "speech").unwrap().samples
+        );
+    }
+}
+
+#[test]
+fn dispatch_and_radio_regression() {
+    let r: Recipe = decode(include_bytes!("../examples/refinery.json")).unwrap();
+    let audio = |r: &Recipe| render(&plan(r).unwrap(), "speech").unwrap();
+    let a = audio(&r);
+    assert_eq!(
+        digest(&a.wav()),
+        "e394523711589b0ea0630984e40c72ee98d3d82fa1dd7e1c56a4b92b08a8785d"
+    );
+    assert_eq!(a.samples, audio(&freeze(&r).unwrap()).samples);
+    let channel = |radio, band_hz| {
+        audio(&voice(
+            json!({"refinery":{"band_hz":band_hz},"radio":radio,"text":"Signal!"}),
+        ))
+        .samples
+    };
+    assert_eq!(channel(0, 1800), channel(0, 6000));
+    assert_ne!(channel(100, 1800), channel(100, 6000));
+}
+
+#[test]
+fn short_joins_and_pitch_extremes() {
+    let r = voice(
+        json!({"refinery":{"join_ms":50,"expression":150},"pitch":260,"speed":180,
+        "phones":[{"symbol":"A","ms":2000,"stress":2,"bend":120},{"symbol":"i","ms":10}]}),
+    );
+    let p = plan(&r).unwrap();
+    let events = &json!(p)["tracks"][0]["events"];
+    assert_eq!(events[0]["end_pitch"], 480);
+    assert_eq!(events[1]["transition"]["frames"], 133);
+    assert_eq!(render(&p, "mix").unwrap().clipped, 0);
+}
