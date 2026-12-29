@@ -627,3 +627,9 @@ button:disabled{cursor:default}
 .osc-controls label:first-child{flex:1.65}
 #harmonics{display:block;width:100%;background:#101214;border-radius:6px}
 #partialText{margin:6px 0 12px;line-height:1.45}
+
+/* Per-pattern automation and table edits */
+#autoGraph{display:block;width:100%;height:110px;background:#101214;border:1px solid #393c40;border-radius:7px;touch-action:none;cursor:crosshair;margin:10px 0}
+#tracker .tr-fill{margin:12px 0 18px}
+#tracker .tr-points,#waveTools{margin-top:10px;justify-content:flex-start;gap:6px}
+#autoHint{line-height:1.5;overflow-wrap:anywhere}

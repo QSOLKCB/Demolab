@@ -155,6 +155,7 @@ __CARTRIDGE_PANEL__
   <div class="tr-row tr-head">
     <h2><svg class="icon" viewBox="0 0 24 24"><path d="M3 5h7m4 0h7M3 10h4m5 0h5M3 15h10m5 0h3M3 20h3m4 0h11"/></svg>Pattern order</h2>
     <label class="tempo">BPM <input id="trackerBpm" type="number" min="60" max="220"></label>
+    <div class="row"><button id="orderEarlier" title="Move the selected section one slot earlier">Earlier</button><button id="orderLater" title="Move the selected section one slot later">Later</button></div>
     <span id="tr-position" class="small"></span>
     <div class="row"><button id="patternPlay">Play pattern</button><button id="patternExport">Pattern WAV</button></div>
   </div>
@@ -177,6 +178,21 @@ __CARTRIDGE_PANEL__
         <label>Velocity<input id="velocity" type="number" min="0" max="100"></label>
         <button id="writeCell">Set note</button><button id="clearCell">Clear</button>
       </div>
+      <div class="tr-note tr-fill">
+        <label>Interpolate<select id="fillField"><option value="velocity">Velocity</option><option value="midi">Pitch</option></select></label>
+        <label>Through row<select id="fillEnd"></select></label>
+        <button id="fillNotes" title="Change only existing notes between the two endpoints">Fill between</button>
+      </div>
+      <div class="tr-row"><span id="autoTitle" class="eyebrow"></span><span id="autoCount" class="small"></span></div>
+      <svg id="autoGraph" viewBox="0 0 480 110" preserveAspectRatio="none" role="img" aria-label="Pattern automation by row"></svg>
+      <div class="tr-note">
+        <label>Control<select id="autoParam"><option value="gain">Gain · %</option><option value="pan">Pan</option><option value="cutoff_hz">Low-pass · Hz</option></select></label>
+        <label>Shape<select id="autoShape"><option value="linear">Linear</option><option value="hold">Hold</option></select></label>
+        <label>Row<input id="autoRow" type="number" min="0"></label>
+        <label>Value<input id="autoValue" type="number"></label>
+      </div>
+      <div class="tr-row tr-points"><button id="autoSet">Set point</button><button id="autoDelete">Remove point</button><button id="autoClear">Clear curve</button></div>
+      <p id="autoHint" class="small"></p>
     </div>
     <div class="tr-voice">
       <div class="tr-row"><span class="eyebrow">Instrument</span><select id="instrument" aria-label="Instrument"></select><button id="copyInstrument" title="Duplicate this instrument in an empty column">Duplicate</button></div>
@@ -201,6 +217,10 @@ __CARTRIDGE_PANEL__
         <svg id="tableWave" viewBox="0 0 384 122" preserveAspectRatio="none" aria-label="Draw a wavetable with 16 samples"></svg>
       </div>
       <div class="tr-row samples" id="waveSamples"><span class="small">Drag to draw</span><label>Point <select id="waveIndex"></select></label><label>Value <input id="waveValue" type="number" min="-127" max="127"></label></div>
+      <div class="tr-row" id="waveTools">
+        <button id="waveLeft">Rotate ←</button><button id="waveRight">Rotate →</button>
+        <button id="waveReverse">Reverse</button><button id="waveInvert">Invert</button>
+      </div>
       <div class="tr-synth">
         <label>Attack · ms<input id="envAttack" type="number" min="0" max="2000"></label>
         <label>Decay · ms<input id="envDecay" type="number" min="0" max="2000"></label>

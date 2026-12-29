@@ -410,6 +410,46 @@ def main():
         click("pin")
         assert initial==save("export")
         print("PASS oscillator modes, signed partials, filter, native parity and restore")
+        click("pin")
+        click("orderLater")
+        assert page.input_value("#pattern")=="title"
+        click("orderEarlier")
+        assert initial==save("export")
+        for a,b in [("waveLeft","waveRight"),("waveReverse","waveReverse"),("waveInvert","waveInvert")]:
+            click(a)
+            assert initial!=save("export")
+            click(b)
+            assert initial==save("export")
+        page.select_option("#fillField","midi")
+        page.select_option("#fillEnd","13")
+        click("fillNotes")
+        page.fill("#autoValue","10")
+        click("autoSet")
+        page.fill("#autoRow","16")
+        page.locator("#autoRow").press("Tab")
+        page.fill("#autoValue","100")
+        click("autoSet")
+        assert page.locator("#autoGraph circle").count()==3
+        page.select_option("#autoShape","hold")
+        page.select_option("#autoParam","pan")
+        page.locator("#autoGraph").click(position={"x":75,"y":27})
+        expect(page.locator("#autoCount")).to_contain_text("1 point")
+        click("edit")
+        arranged=json.loads(page.input_value("#code"))
+        page.locator("#editor [data-close]").click()
+        first=arranged["cues"][0]["sound"]["patterns"][0]
+        assert first["automation"][0]["points"]==[dict(row=0,value=10),dict(row=16,value=100)]
+        assert first["automation"][0]["shape"]=="hold"
+        assert [n["midi"] for n in first["notes"] if n["instrument"]=="lead"]==[74,73,73,72,72]
+        assert native_recipe(arranged)==save("export")
+        click("autoDelete")
+        page.select_option("#autoParam","gain")
+        click("autoClear")
+        assert page.locator("#autoGraph circle").count()==1
+        click("undo")
+        click("pin")
+        assert initial==save("export")
+        print("PASS automation, interpolation, order moves, reversible table edits and native parity")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
@@ -463,6 +503,10 @@ def main():
         song["cues"][0]["sound"]["order"]=[dict(order[3],transition="cut",transition_rows=0,repeat=1)]
         check_song(song,"pattern",pattern)
         print("PASS tracker cells, pattern cloning, transitions, custom wavetable and WAV parity")
+        page.select_option("#scene","switchyard")
+        compare("switchyard","music")
+        page.select_option("#autoParam","pan")
+        assert page.locator("#autoGraph circle").count()==4
         page.select_option("#scene","foundry")
         compare("foundry")
         click("spectrumToggle")
