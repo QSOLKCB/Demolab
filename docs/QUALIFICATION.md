@@ -1,6 +1,6 @@
 # DML-R012 · The Final Qualification
 
-**Development evidence for the proposed v1.0.0 release.** Physical listening and device qualification remain open. The published baseline is still v0.9.0. This pass changes browser playback cancellation and adds verification tooling. The PCM renderer, recipes, DMLB format, SDK, licences and release tags are unchanged.
+**[Demolab v2.0.0 — THE SOUND OF INDEPENDENCE](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0)** includes this qualification pass. [CI on the tagged commit](https://github.com/QSOLKCB/Demolab/actions/runs/52473157279) passed. Physical listening and device qualification remain open. R012 corrected browser playback cancellation and added verification tooling. The PCM renderer, recipes, DMLB format, SDK and licences stayed unchanged from R011.
 
 The source reference is merged PR #23 at `8564202555572ff16bac578294c1e42d8f70b753`. The interruption fix is `607d6af`, DSP tests and benchmark are `0acd358`, and the initial evidence generator is `4119065e3ca4b9ca4452671dd4b9a7dab5a9707b`. Fixtures use only the repository’s procedural sounds and original scores.
 

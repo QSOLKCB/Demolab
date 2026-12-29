@@ -1,14 +1,20 @@
-# [![Demolab — deterministic game audio for speech, sound effects and music](docs/demolab.svg)](https://qsolkcb.github.io/Demolab/)
+[![Demolab — deterministic game audio for speech, sound effects and music](docs/demolab.svg)](https://qsolkcb.github.io/Demolab/)
 
-**[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge)**
+[![Release v2.0.0](https://img.shields.io/badge/release-v2.0.0-d4fa85?style=flat-square)](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0)
+[![Sound engine CI on main](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml?query=branch%3Amain)
+[![Offline studio · single HTML file](https://img.shields.io/badge/offline-single_HTML-64efcb?style=flat-square)](#try-the-studio)
+[![48 kHz stereo PCM](https://img.shields.io/badge/PCM-48_kHz_stereo-b9a4ff?style=flat-square)](docs/API.md)
+[![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-dce1e6?style=flat-square)](LICENSE)
+
+# Demolab v2.0.0 — THE SOUND OF INDEPENDENCE
+
+**[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Download v2.0.0 with offline studio (ZIP)](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v2.0.0.zip)**
 
 Demolab turns JSON recipes into speech, sound effects and music for games. Shape a sound in the browser, hand the recipe to a developer or AI agent, and reproduce the WAV from the command line. The WebAssembly studio and native CLI share one Rust renderer. Both work offline.
 
-**v0.9.0 — The Curve Editor** brings together all eight original missions and DML-005A. Draw a source curve, edit the generated notes in the tracker and save a score that keeps the original take and your edits.
+Try **Dockyard at dusk** in Noise Foundry. Change the hardness of the roof and listen to the same hailstones hit at exactly the same times. Then take the recipe into the [Agent Audio Workbench](#the-agent-audio-workbench) and reproduce the result from the CLI.
 
-[**v0.9.0 release notes**](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0) · [Download for Linux x86-64](https://github.com/QSOLKCB/Demolab/releases/download/v0.9.0/Demolab-v0.9.0-linux-x86_64.tar.gz) · [Verify and run](#linux-quick-start) · [Source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v0.9.0.zip)
-
-QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP.md) · [CI](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml)
+QSOL-IMC · [Release notes](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) · [Linux quick start](#linux-quick-start) · [Qualification report](docs/QUALIFICATION.md) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
 | Start with | Where to go |
 | --- | --- |
@@ -17,57 +23,63 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
-## The Final Qualification · development build
+## What's new in v2.0.0
 
-[Rebuild and check all eleven refinement packs](docs/QUALIFICATION.md) against the merged R011 baseline. Open `listening/index.html` in the **Demolab-qualification** workflow artifact after extraction. The offline sheet offers eleven randomized A/B comparisons and a JSON notes export. Start at low device volume. Hardware listening and device timing remain open. The proposed v1.0.0 release has not been published.
+The twelve refinements below build on [v0.9.0 — The Curve Editor](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0). Open the studio online or [run the tagged copy offline](#try-the-studio) to follow along.
 
-## The Agent Audio Workbench · development build
+### Between the Revs
 
-Open **Recipe → Agent Audio Workbench** in this checkout’s `index.html`. Queue recipes or load [three example jobs](examples/bank.jsonl). **Preflight** checks the plans without synthesizing audio. **Build ZIP** keeps the successful WAVs, the jobs and a report for every line. Unpack the ZIP and run `demolab verify-batch DIRECTORY` to reproduce it. See the [CLI and SDK guide](docs/AGENT.md).
+Choose **Engine loop** and expand **Between the Revs** in Noise Foundry. Choose **Direct switch**, **Pin A**, then **Continuous**. Listen A and Listen B use reduced preview levels. Inspect a join, save both WAVs and export the report. Existing steady loops retain their sound.
 
-## The Sound Designer · development build
+Use [the recorded trace](examples/revs.json) with the [Linux CLI](#linux-quick-start). See [controls](docs/NOISE.md#between-the-revs), [measurements and listening set](docs/REFINEMENT.md) and the [Rust integration](docs/CARTRIDGE.md#continuous-engine-control).
 
-Choose **Dockyard at dusk** in the checkout’s `index.html`. Select the roof cue in Noise Foundry and vary hardness to change the ring of each hailstone. Click a bar to inspect a cluster of strikes. Try the snow and water footsteps, hydraulic press, breaking glass, reactor and turbine. [Rebuild the 16 takes and replay the scene from a cartridge](docs/DESIGNER.md).
+### The Spatial Engine
 
-## The Cartridge Refinery · development build
-
-Open **Cartridge** in this checkout’s `index.html` and choose **Check voices**. Inspect which slots remain active, then save **Report JSON**. Add a Studio take twice under different IDs to see the shared PCM storage. Game hosts can submit event batches and request the first free slot at a future frame. [Rebuild the 16-voice replay and benchmark](docs/CARTRIDGE-REFINERY.md).
-
-## The Mastering Room · development build
-
-Choose **Airlock · master** in this checkout’s `index.html`. Pin A and toggle **Bypass** to compare the master processing at the same limiter ceiling. Set **Width %** to zero to check the mono fold. Click a stereo RMS bar to seek. [Rebuild the eight comparison takes and check every stem](docs/MASTERING.md).
-
-## The Living Score · development build
-
-Open this checkout’s `index.html` and choose **Signal crossing**. Select tick **145** to see why the lead keeps playing when intensity dips below 50. Pin A, switch **Transitions** to **Classic** and compare bars two and three. Try **Perform live** to record a new trace. [Reproduce the seven takes](docs/LIVING-SCORE.md).
-
-## The Spectral Workbench · development build
-
-Open this checkout’s `index.html`, select **Switchyard**, open **Spectrum** and change **Whole render** to **Workbench**. Click the spectrogram to move the analysis cursor or use **Largest step** to zoom into the stereo waveform. Choose a MIDI pitch to measure its first eight harmonics. **Edit harmonics** transfers relative levels to the tracker. **Sonify RMS** opens the measured envelope in the Curve Editor. [See the workbench and reproduce the measurements](docs/WORKBENCH.md).
-
-## The Tracker Refinery · development build
-
-Open this checkout’s `index.html` and select **Switchyard**. Pin A, choose the **bell** instrument and select **Pan** under Automation. Click the graph to set a point or enter an exact row and value. Change the curve from Linear to Hold, play the pattern quietly and compare with A. **Fill between** reshapes pitch or velocity across existing notes. [Follow the tracker guide](docs/TRACKER.md#pattern-automation) or [rebuild the comparisons](docs/TRACKER-REFINERY.md).
-
-## The Voice Refinery · development build
-
-Open this checkout’s `index.html`, choose **Voice roll call**, then **Pin A** and switch **Voice engine** to **Voice Refinery**. Select the second phone and use **Play join** to hear the transition. Adjust the join time, formants and expression, then compare all four characters. Try the [radio dispatch](examples/refinery.json) or [rebuild the listening comparisons](docs/REFINERY.md). Classic remains the default.
-
-## The Oscillator Foundry · development build
-
-Open this checkout’s `index.html` and load a tracker score. Pin A, select an instrument and switch **Linear table** to **Band-limited table**. Inspect the harmonics, play the instrument quietly and compare the rendered spectrum. Try signed additive partials, FM, PM or a low-pass filter. **Restore A** brings back the original recipe. [Reproduce the measurements and listening pairs](docs/OSCILLATORS.md).
-
-## The Spatial Engine · development build
-
-Open this checkout’s `index.html` and select the **flyby** cue in Airlock’s Listener panel. Enable **3D propagation**, then **Pin A** and **Mirror path**. Compare **Stereo** and **Mono** at reduced preview level. Change the source height, listener location or facing and inspect the arrival frames. Try both room presets.
+Select the **flyby** cue in Airlock’s Listener panel. Enable **3D propagation**, then **Pin A** and **Mirror path**. Compare **Stereo** and **Mono** at reduced preview level. Change the source height, listener location or facing and inspect the arrival frames. Try both room presets.
 
 [Spatial controls](docs/MIXER.md#3d-propagation) · [Measured comparisons and listening files](docs/SPATIAL.md) · [Rebuild all takes](tools/spatial.py)
 
-## Between the Revs · development build
+### The Oscillator Foundry
 
-Open this checkout’s `index.html`, choose **Engine loop** and expand **Between the Revs** in Noise Foundry. Choose **Direct switch**, **Pin A**, then **Continuous**. Listen A and Listen B use reduced preview levels. Inspect a join, save both WAVs and export the report. Existing steady loops retain their sound.
+Load a tracker score. Pin A, select an instrument and switch **Linear table** to **Band-limited table**. Inspect the harmonics, play the instrument quietly and compare the rendered spectrum. Try signed additive partials, FM, PM or a low-pass filter. **Restore A** brings back the original recipe. [Reproduce the measurements and listening pairs](docs/OSCILLATORS.md).
 
-Use [the recorded trace](examples/revs.json) with a CLI built from this branch. See [controls](docs/NOISE.md#between-the-revs), [measurements and listening set](docs/REFINEMENT.md) and the [Rust integration](docs/CARTRIDGE.md#continuous-engine-control).
+### The Voice Refinery
+
+Choose **Voice roll call**, then **Pin A** and switch **Voice engine** to **Voice Refinery**. Select the second phone and use **Play join** to hear the transition. Adjust the join time, formants and expression, then compare all four characters. Try the [radio dispatch](examples/refinery.json) or [rebuild the listening comparisons](docs/REFINERY.md). Classic remains the default.
+
+### The Tracker Refinery
+
+Select **Switchyard**. Pin A, choose the **bell** instrument and select **Pan** under Automation. Click the graph to set a point or enter an exact row and value. Change the curve from Linear to Hold, play the pattern quietly and compare with A. **Fill between** reshapes pitch or velocity across existing notes. [Follow the tracker guide](docs/TRACKER.md#pattern-automation) or [rebuild the comparisons](docs/TRACKER-REFINERY.md).
+
+### The Spectral Workbench
+
+Select **Switchyard**, open **Spectrum** and change **Whole render** to **Workbench**. Click the spectrogram to move the analysis cursor or use **Largest step** to zoom into the stereo waveform. Choose a MIDI pitch to measure its first eight harmonics. **Edit harmonics** transfers relative levels to the tracker. **Sonify RMS** opens the measured envelope in the Curve Editor. [See the workbench and reproduce the measurements](docs/WORKBENCH.md).
+
+### The Living Score
+
+Choose **Signal crossing**. Select tick **145** to see why the lead keeps playing when intensity dips below 50. Pin A, switch **Transitions** to **Classic** and compare bars two and three. Try **Perform live** to record a new trace. [Reproduce the seven takes](docs/LIVING-SCORE.md).
+
+### The Mastering Room
+
+Choose **Airlock · master**. Pin A and toggle **Bypass** to compare the master processing at the same limiter ceiling. Set **Width %** to zero to check the mono fold. Click a stereo RMS bar to seek. [Rebuild the eight comparison takes and check every stem](docs/MASTERING.md).
+
+### The Cartridge Refinery
+
+Open **Cartridge** and choose **Check voices**. Inspect which slots remain active, then save **Report JSON**. Add a Studio take twice under different IDs to see the shared PCM storage. Game hosts can submit event batches and request the first free slot at a future frame. [Rebuild the 16-voice replay and benchmark](docs/CARTRIDGE-REFINERY.md).
+
+### The Sound Designer
+
+Choose **Dockyard at dusk**. Select the roof cue in Noise Foundry and vary hardness to change the ring of each hailstone. Click a bar to inspect a cluster of strikes. Try the snow and water footsteps, hydraulic press, breaking glass, reactor and turbine. [Rebuild the 16 takes and replay the scene from a cartridge](docs/DESIGNER.md).
+
+### The Agent Audio Workbench
+
+Open **Recipe → Agent Audio Workbench**. Queue recipes or load [three example jobs](examples/bank.jsonl). **Preflight** checks the plans without synthesizing audio. **Build ZIP** keeps the successful WAVs, the jobs and a report for every line. Unpack the ZIP and run `demolab verify-batch DIRECTORY` to reproduce it. See the [CLI and SDK guide](docs/AGENT.md).
+
+### The Final Qualification
+
+[The checks for the tagged commit](https://github.com/QSOLKCB/Demolab/actions/runs/52473157279) passed on Linux, with native subsets on macOS and Windows. The suite compared 262 native/WASM cases, swept 7,500 variations and reproduced 594 pinned files from the eleven refinement packs.
+
+[Rebuild the evidence](docs/QUALIFICATION.md) or extract the **Demolab-qualification** workflow artifact while available. Open `listening/index.html` at low volume for eleven randomised A/B comparisons. Export your notes outside the verified directory. Physical listening, device latency and underruns under load remain [open](ROADMAP.md#next-checks).
 
 ## Turn a curve into a tracker score
 
@@ -142,7 +154,15 @@ To build your own bank, edit a mix or solo a stem in **Studio**. In **Cartridge*
 
 ![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
-Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/) and select **Save offline studio** to keep the current build. To use **v0.9.0** offline, extract the [tagged source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v0.9.0.zip) and open the top-level `index.html` in your browser. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
+Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/) and select **Save offline studio** to keep the current build. To use **v2.0.0** offline, extract the [tagged source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v2.0.0.zip) and open the top-level `index.html` in your browser. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
+
+On Linux, verify the extracted v2.0.0 studio from the directory containing `index.html`. The checksum covers the HTML file, including its embedded renderer.
+
+```sh
+sha256sum --check <<'EOF'
+a764b2819882df12f594241db7e5ab6ef8524c433a892119f7dc2ff722379005  index.html
+EOF
+```
 
 1. Play **Airlock · indoor**. Listen for the flyby moving left to right and the score dropping under the two radio calls. Use **Solo** on Music to hear the gain changes in isolation.
 2. **Pin A**, then choose **Outdoor** in the desk. The same seven cues now play with shorter reflections and a brighter effects bus. **Play A** recalls the original. **Restore A** brings its settings back.
@@ -278,27 +298,22 @@ The `voice` cue runs on the speech bus. It uses seeded breath, integer formant s
 
 ## Linux quick start
 
-Download [Demolab-v0.9.0-linux-x86_64.tar.gz](https://github.com/QSOLKCB/Demolab/releases/download/v0.9.0/Demolab-v0.9.0-linux-x86_64.tar.gz) into an empty directory. From that directory, check the archive against the SHA-256 published with the release.
+From the repository root with rustup installed, build the CLI and render **Ion trail** into a fresh directory. The first two commands provision the pinned dependencies and build with the lockfile.
 
 ```sh
-sha256sum --check <<'EOF'
-caf1c7e8cc68f0a9309eb724dc844c72dca453428f9f05ffbecb4650965e0f78  Demolab-v0.9.0-linux-x86_64.tar.gz
-EOF
+cargo fetch --locked
+cargo build --release --bin demolab --frozen
+export PATH="$PWD/target/release:$PATH"
+demolab --version
+demolab render examples/orbit.json --out ion-trail
+demolab verify ion-trail
 ```
 
-Once the check prints `OK`, unpack the bundle and render **Ion trail**.
+Listen to `ion-trail/mix.wav` and inspect `ion-trail/receipt.json`. Keep the exported path for the remaining examples.
 
-```sh
-tar -xzf Demolab-v0.9.0-linux-x86_64.tar.gz
-cd Demolab
-./demolab --version
-./demolab render examples/orbit.json --out ion-trail
-./demolab verify ion-trail
-```
+**Which version should I see?** This checkout reports `demolab 2.0.0 demolab.pcm.v1`. The [v2.0.0 tag](https://github.com/QSOLKCB/Demolab/tree/v2.0.0) predates the package metadata correction, so compiling that exact archive reports `demolab 0.9.0 demolab.pcm.v1`. Both use the same PCM profile and DMLB v1 format.
 
-The CLI reports `demolab 0.9.0 demolab.pcm.v1`. Listen to `ion-trail/mix.wav` and inspect `ion-trail/receipt.json`. To use the remaining CLI examples in this shell, run `export PATH="$PWD:$PATH"` from the extracted `Demolab` directory.
-
-The bundle also includes the offline studio (`index.html`), native Relay Run demo (`./relay_run`), soundbank, SDKs, examples and guides.
+For a prebuilt Linux x86-64 bundle, open a successful [Sound engine run on main](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml?query=branch%3Amain) and select **Demolab-linux-x86_64** while its artifacts are available. Sign in to GitHub, check the run's commit, unzip the artifact and compare `sha256sum Demolab-linux-x86_64.tar.gz` with the digest in **Package native CLI and examples**. After a match, extract the archive and run `./demolab --version` inside `Demolab/`.
 
 ## Build and run
 
@@ -357,7 +372,7 @@ The final command renders three jobs into their own directories. Every input lin
 - Demoscene, industrial, drift and disco score generators with independent bass, lead, arpeggio and drum switches. An optional 16-step lead overrides the generated melody.
 - Up to 32 cues, 30 seconds of stereo PCM16 and 180 seconds of aggregate event work per recipe. This is an offline asset compiler. Each bus supports EQ, filters, compression, reverb sends and ducking. Spatial cues use listener-relative centimetres. The runtime streams prepared samples in blocks and keeps the entire bank in memory.
 
-The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTRAL. The original JavaScript Soundcheck study has a separate format. The new Rust renderer uses integer audio arithmetic and the profile `demolab.pcm.v1`. Its WAVs have new reference hashes. Device playback and resampling can vary.
+The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTRAL. The original JavaScript Soundcheck study has a separate format. The Rust renderer uses integer audio arithmetic and the profile `demolab.pcm.v1`. See the [reference WAV hashes](tests/presets.sha256). Device playback and resampling can vary.
 
 ## Missions
 
@@ -374,7 +389,7 @@ The project builds on ideas from Circuit Overdrive, Gmakyr, VANILLAJS and SPECTR
 | DML-007 | The Mixing Desk | Routing, sidechain ducking, dynamics, filters, EQ, reverb and spatial audio |
 | DML-008 | The Cartridge | Verified banks, Rust, C99 and WASM playback, 2D and 3D game integrations |
 
-DML-001 through DML-008 and the DML-005A editing follow-up are implemented. The [roadmap](ROADMAP.md) gives each mission a playable or audible demonstration.
+The [roadmap](ROADMAP.md) connects these original missions to the twelve v2.0.0 refinements and lists the remaining device checks.
 
 ## Verification
 
@@ -392,6 +407,7 @@ uv run --offline --no-project python tools/build.py
 bun tests/parity.mjs "$(mktemp -d)/bank"
 bun tests/runtime.mjs
 uv run --offline --no-project python tools/qualify.py out/R012
+uv run --offline --no-project python tools/qualify.py --verify out/R012
 ```
 
 The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
