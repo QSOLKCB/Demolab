@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Final Qualification · development build
+
+[Rebuild and check all eleven refinement packs](docs/QUALIFICATION.md) against the merged R011 baseline. Open `listening/index.html` in the **Demolab-qualification** workflow artifact after extraction. The offline sheet offers eleven randomized A/B comparisons and a JSON notes export. Start at low device volume. Hardware listening and device timing remain open. The proposed v1.0.0 release has not been published.
+
 ## The Agent Audio Workbench · development build
 
 Open **Recipe → Agent Audio Workbench** in this checkout’s `index.html`. Queue recipes or load [three example jobs](examples/bank.jsonl). **Preflight** checks the plans without synthesizing audio. **Build ZIP** keeps the successful WAVs, the jobs and a report for every line. Unpack the ZIP and run `demolab verify-batch DIRECTORY` to reproduce it. See the [CLI and SDK guide](docs/AGENT.md).
@@ -379,6 +383,7 @@ cargo fmt --all -- --check
 cargo test --frozen
 cargo build --release --bin demolab --lib --frozen
 cargo build --release --example relay_run --frozen
+cargo build --release --example cartridge_bench --frozen
 uv run --offline --no-project python tests/cli.py
 uv run --offline --no-project python tests/cartridge.py
 uv run --offline --no-project python tests/agent.py
@@ -386,6 +391,7 @@ uv run --offline --no-project python tests/sweep.py
 uv run --offline --no-project python tools/build.py
 bun tests/parity.mjs "$(mktemp -d)/bank"
 bun tests/runtime.mjs
+uv run --offline --no-project python tools/qualify.py out/R012
 ```
 
 The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Demolab · Listening sheet</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:760px;padding:4vh 20px;background:#101113;color:#f0f0ed;font:16px/1.5 system-ui,sans-serif;color-scheme:dark}
+header,.controls{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header{justify-content:space-between;color:#6fe6ce;font:600 13px monospace;letter-spacing:1px}
+h1{font-size:clamp(28px,6vw,44px);letter-spacing:-1.5px;margin:12px 0 0}
+p{color:#c5c5c7;margin:6px 0 18px}
+input,select,textarea,button{font:inherit;color:inherit;border:1px solid #47474d;background:#25262b;border-radius:7px;padding:9px 12px}
+button{font-weight:bold;cursor:pointer}
+button:hover,button:focus-visible{border-color:#d4fa85}
+#left,#right{color:#101113;min-width:96px}
+#left{background:#ffad74}
+#right{background:#6fe6ce}
+#save{background:#d4fa85;color:#101113}
+section{background:#191b1e;padding:20px;border-radius:12px;margin:18px 0}
+label{display:block;color:#c5c5c7;font-size:14px}
+input:not([type=checkbox]),textarea,select{width:100%;font-size:16px;color:#fff;margin:5px 0 12px}
+textarea{resize:vertical;min-height:88px}
+progress{accent-color:#6fe6ce;width:100%;height:7px}
+#status{font:14px/1.6 monospace;min-height:24px;margin:12px 0;color:#d4fa85}
+</style>
+<header><span>QSOL-IMC / DEMOLAB</span><span>R012 · LISTENING</span></header>
+<h1>Compare two takes</h1>
+<p>Start at low device volume. Each pair uses a randomized order, fixed until reload. Some pairs may be identical. Each play starts from frame zero.</p>
+<label>Device, output path, volume and listening environment
+<input id="device" placeholder="Headphones, interface, OS, volume setting"></label>
+<section>
+<label>Comparison<select id="pair"></select></label>
+<p id="prompt"></p>
+<div class="controls">
+<button id="left">Play A</button><button id="right">Play B</button><button id="stop">Stop</button>
+<label><input type="checkbox" id="loop"> Repeat</label>
+</div>
+<progress value="0" max="1"></progress>
+<div role="status" id="status">Ready</div>
+<label>Observation<select id="decision">
+<option>Untested</option><option>Prefer A</option><option>Prefer B</option>
+<option>No preference</option><option>Indistinguishable</option><option>Needs investigation</option>
+</select></label>
+<label>Listening notes<textarea id="notes" placeholder="Clicks, timing, intelligibility, stereo image, fatigue…"></textarea></label>
+<div class="controls"><button id="next">Next pair</button><button id="save">Export observations</button></div>
+</section>
+<p>Export before closing. The JSON includes the order, source hashes and your notes. No result is submitted automatically. Playback timing and driver latency need separate measurement.</p>
+<script>
+const study=__PAIRS__;
+const el=id=>document.getElementById(id);
+const rows=study.pairs.map((p,i)=>{
+  el('pair').add(new Option(p.mission+' · '+p.title,i));
+  const files=p.files.slice();
+  if(Math.random()<.5)files.reverse();
+  return {mission:p.mission,A:files[0],B:files[1],decision:'Untested',notes:''};
+});
+const player=new Audio();
+let index=0, generation=0;
+const bar=document.querySelector('progress');
+function stop(){
+  generation++;
+  player.pause();
+  player.removeAttribute('src');
+  player.load();
+  bar.value=0;
+  el('status').textContent='Stopped';
+}
+async function play(key){
+  stop();
+  const id=generation;
+  player.src=rows[index][key].file;
+  player.loop=el('loop').checked;
+  try{
+    await player.play();
+    if(id===generation)el('status').textContent='Playing '+key;
+  }catch{
+    if(id===generation)el('status').textContent='Playback failed. Check the WAV files and device.';
+  }
+}
+player.ontimeupdate=()=>{if(player.duration)bar.value=player.currentTime/player.duration};
+player.onended=()=>{if(player.ended)el('status').textContent='Finished'};
+el('left').onclick=()=>play('A');
+el('right').onclick=()=>play('B');
+el('loop').onchange=()=>player.loop=el('loop').checked;
+el('stop').onclick=stop;
+document.onvisibilitychange=()=>{if(document.hidden)stop()};
+window.onpagehide=stop;
+function select(i){
+  stop();
+  index=i;
+  el('pair').selectedIndex=i;
+  el('prompt').textContent=study.pairs[i].prompt;
+  el('decision').value=rows[i].decision;
+  el('notes').value=rows[i].notes;
+  el('status').textContent='Ready';
+}
+el('pair').onchange=()=>select(el('pair').selectedIndex);
+el('next').onclick=()=>select((index+1)%rows.length);
+el('notes').oninput=()=>rows[index].notes=el('notes').value;
+el('decision').onchange=()=>rows[index].decision=el('decision').value;
+el('save').onclick=()=>{
+  const data={format:'demolab.listening.v1',baseline:study.baseline,pins:study.pins,
+    device:el('device').value,browser:navigator.userAgent,observations:rows};
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  a.download='listening-notes.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+select(0);
+</script>
+</html>

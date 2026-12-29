@@ -105,6 +105,10 @@ Use `demolab voices` for the current alphabet and cast. For a new game line star
 
 For connected speech, freeze the original first to compare identical phone timing. Use `demolab set phones.json /cues/0/sound/refinery '{}' > connected.json`. Inspect `transition.frames` and the adjacent formant targets in the plan. For new lines use `demolab voice "Airlock clear?" --refinery '{}'`. Automatic pronunciation can change the length, so check the timeline before packing. See [Voice Refinery](docs/REFINERY.md).
 
+## Reproduce the qualification evidence
+
+After building the native CLI, WASM, offline page and release cartridge benchmark, run `uv run --no-project python tools/qualify.py out/R012` with a new destination. Recheck it with `uv run --no-project python tools/qualify.py --verify out/R012`. See [the qualification guide](docs/QUALIFICATION.md). Keep listening notes outside the checked tree. Report the first differing file and investigate its recipe, plan and PCM before considering any reference change.
+
 ## Check a bounded asset delivery
 
 ```sh
