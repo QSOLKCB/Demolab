@@ -2649,9 +2649,9 @@ function drawTracker(cue){
   tr.row=Math.min(tr.row,pattern.rows-1);
   const covering=pattern.notes.find(n=>n.instrument===ins.id&&n.row<=tr.row&&tr.row<n.row+n.length);
   if(covering)tr.row=covering.row;
-  const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[{...cue,at:0}]};
+  const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[cue]};
   const timeline=invoke({op:'plan',recipe:single}).plan.tracks[0].tracker;
-  const spans=timeline.spans.map(s=>({...s,at:s.at+cue.at}));
+  const spans=timeline.spans;
   const here=spans.find(s=>s.order===tr.order);
   const info='Order '+two(tr.order+1)+' · '+(here.at/rate).toFixed(3)+' s';
   trClock={spans,bpm:t.bpm,start:cue.at,info};
@@ -2849,6 +2849,8 @@ function drawTracker(cue){
   function audition(mode){
     try{
       const recipe=structuredClone(single);
+      // Only isolated playback and export start at zero. Keep plan targets absolute.
+      recipe.cues[0].at=0;
       const synth=recipe.cues[0].sound;
       recipe.name=pattern.id;
       synth.order=[{...entry,transition:'cut',transition_rows:0,repeat:1}];

@@ -507,6 +507,20 @@ def main():
         compare("switchyard","music")
         page.select_option("#autoParam","pan")
         assert page.locator("#autoGraph circle").count()==4
+        preview=save("patternExport")
+        click("edit")
+        shifted=json.loads(page.input_value("#code"))
+        shifted["cues"][0]["at"]=48000
+        page.fill("#code",json.dumps(shifted))
+        click("apply")
+        page.select_option("#autoParam","pan")
+        expect(page.locator("#autoHint")).to_contain_text("frame 48,000 ")
+        page.fill("#autoRow","9")
+        page.locator("#autoRow").press("Tab")
+        expect(page.locator("#autoHint")).to_contain_text("frame 95,299 ")
+        assert save("patternExport")==preview
+        assert native_recipe(shifted)==save("export")
+        print("PASS absolute automation frame hints and isolated pattern export")
         page.select_option("#scene","foundry")
         compare("foundry")
         click("spectrumToggle")

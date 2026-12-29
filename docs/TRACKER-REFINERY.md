@@ -38,6 +38,10 @@ The nearest outside value extends to each edge. Explicit end points on the exclu
 
 The separate [cell edit](../src/tracker.rs) interpolates pitch or velocity only at existing intermediate onsets. It rounds a positive weighted mean by adding half the row distance before integer division. Holding a note creates no new onset. A derived series records a single interpolation command. Previous undo code replaced the entire generated pattern. It now restores just its notes so automation survives undo. The [regression](../tests/edition.rs) verifies the complete recipe round trip.
 
+## Scene offset regression
+
+With Switchyard at frame 48000, the first implementation displayed frame zero for the opening pan point. The isolated planning copy reset the cue offset and only restored it on the span. The studio now reads absolute Rust plan targets and resets the offset solely for isolated auditions and pattern exports. The [browser regression](../tests/browser.py) checks rows 0 and 9 at frames 48000 and 95299, verifies the isolated pattern stays byte-identical and compares the shifted full WAV with the CLI.
+
 ## Automated observations
 
 Measurements use signed 16-bit stereo PCM. The [FFT inspector](SPECTRAL.md) averages stereo power over overlapping 4096-point periodic Hann windows with 2048-frame hops and 11.71875 Hz bin spacing. Whole-file centroid cannot identify the instantaneous filter setting.
@@ -67,7 +71,7 @@ Ubuntu 26.04.1, Ryzen 9 5950X, Rust 1.90.0 release, Bun 1.4.5 and Chrome 159.0.8
 | Rail | 29.62 | 27.61 | 28.62 |
 | Sweep | 31.08 | 27.95 | 30.42 |
 
-Standalone HTML grew from 2,141,529 to 2,215,143 bytes, WASM from 1,444,262 to 1,493,667 and CLI from 1,527,328 to 1,573,520. These offline timings establish no real-time guarantee.
+Standalone HTML grew from 2,141,529 to 2,215,214 bytes, WASM from 1,444,262 to 1,493,667 and CLI from 1,527,328 to 1,573,520. These offline timings establish no real-time guarantee.
 
 Empty automation is omitted from normalized patterns and plans. Rust callers constructing Pattern literals add `automation: Vec::new()` and exhaustive CellValue matches need the Interpolate arm. New curves and interpolation history require a current compiler. Prior recipe paths, C99 calls and DMLB layout remain unchanged. Table editing covers existing periodic wave samples. Imported recordings, live controller capture and interpolation between arbitrary PCM samples remain outside this pass.
 
