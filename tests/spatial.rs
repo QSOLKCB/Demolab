@@ -102,3 +102,41 @@ fn invalid_paths_fail_before_rendering() {
         "acoustics":{"y_cm":10000,"listener_cm":[-10000,-10000,10000],"reflections":100}})));
     assert!(extreme.samples.len() > 190000);
 }
+
+#[test]
+fn thousand_bounded_paths_match_independent_travel_times() {
+    let mut r:Recipe=decode(br#"{"format":"demolab.v1","name":"flight","cues":[{"id":"ping","sound":{"kind":"sfx","patch":"laser","duration_ms":20}}]}"#).unwrap();
+    for seed in 0..1000 {
+        let x = seed * 109 % 401 - 200;
+        let y = seed * 17 % 401 - 200;
+        let z = seed * 199 % 401 - 200;
+        let end = [x + seed % 151 - 75, z + seed % 101 - 50];
+        r.seed = seed as u32;
+        r.cues[0].spatial = Some(Spatial {
+            x_cm: x,
+            z_cm: z,
+            to: Some(end),
+            occlusion: r.seed % 101,
+            acoustics: Some(Acoustics {
+                y_cm: y,
+                to_y_cm: Some(y - 30),
+                end_occlusion: Some(100 - r.seed % 101),
+                ..Default::default()
+            }),
+        });
+        let p = plan(&r).unwrap();
+        let arrival = &serde_json::to_value(&p).unwrap()["tracks"][0]["arrival"];
+        for (i, ear) in [-10, 10].into_iter().enumerate() {
+            let delay = |x: i32, y: i32, z: i32| {
+                f64::from((x - ear).pow(2) + y * y + z * z).sqrt() * 48000.0 / 34300.0
+            };
+            let start = arrival["first_frame_lr"][i].as_f64().unwrap();
+            let last = arrival["direct_end_exclusive_lr"][i].as_f64().unwrap();
+            assert!((start - delay(x, y, z)).abs() < 1.001);
+            assert!((last - 960.0 - delay(end[0], y - 30, end[1])).abs() < 1.001);
+        }
+        let a = render(&p, "mix").unwrap();
+        assert_eq!(a.samples.len(), p.frames() as usize * 2);
+        assert_eq!(a.clipped, 0);
+    }
+}
