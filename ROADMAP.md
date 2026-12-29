@@ -2,11 +2,33 @@
 
 The offline recipe is the handoff between a game developer, an agent, the studio and the build. Keep each version reproducible and maintain explicit adapters when the sound changes.
 
-## The refinement phase · After v0.9.0
+## v2.0.0 — THE SOUND OF INDEPENDENCE
 
-**Start with the gap between two engine sounds.** A loop can repeat cleanly and still click when the player changes throttle. Use the [existing engine patches](examples/engine.json) to improve that transition, then test the same idea in an interactive mix. The following work is proposed.
+[Released on 29 December 2026](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) at [`33cb909`](https://github.com/QSOLKCB/Demolab/commit/33cb909da1e95e5362d627bcfdf8215900022759). All twelve refinements shipped after [v0.9.0 — The Curve Editor](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0). The audio profile stays at `demolab.pcm.v1` and cartridges use DMLB v1. The Git tag preserves the original Cargo metadata. The [CLI quick start](README.md#linux-quick-start) explains the subsequent package version correction.
 
-### First · Audition throttle changes
+[Open the studio](https://qsolkcb.github.io/Demolab/) · [Reproduce the checks](docs/QUALIFICATION.md) · [Tagged commit CI](https://github.com/QSOLKCB/Demolab/actions/runs/52473157279) · [Original missions](#mission-history)
+
+| Shipped in v2.0.0 | Try it | Evidence |
+| --- | --- | --- |
+| R001–R002 · Engine and space | Change throttle, then mirror a flyby without moving the dialogue. | [Engine joins](docs/REFINEMENT.md) · [Spatial cues](docs/SPATIAL.md) |
+| R003–R004 · Instruments and speech | Compare oscillator spectra and audition the joins between phonemes. | [Oscillators](docs/OSCILLATORS.md) · [Voice](docs/REFINERY.md) |
+| R005–R006 · Editing and analysis | Automate a pattern, then send measured harmonics back to the tracker. | [Tracker](docs/TRACKER-REFINERY.md) · [Spectrum](docs/WORKBENCH.md) |
+| R007–R008 · Scores and mixing | Replay a rapid intensity change and check the sum of the mastered stems. | [Living score](docs/LIVING-SCORE.md) · [Mastering](docs/MASTERING.md) |
+| R009–R010 · Playback and effects | Trace a 16-voice replay and vary roof hardness at fixed impact times. | [Cartridges](docs/CARTRIDGE-REFINERY.md) · [Sound design](docs/DESIGNER.md) |
+| R011–R012 · Batches and verification | Rebuild a browser delivery and compare all 594 pinned outputs. | [Batch compiler](docs/AGENT.md) · [Qualification](docs/QUALIFICATION.md) |
+
+## Next checks
+
+- [ ] **Listen on headphones and small speakers.** Use the eleven randomised comparisons in the [offline listening sheet](docs/QUALIFICATION.md#listening-and-release-checklist). Record the device, level, environment and browser. Export notes with the preview hashes.
+- [ ] **Interrupt real playback.** Hide and restore the tab during startup, switch output devices and restart rapidly. Check for stale takes, duplicated voices, clicks and missed cues. The automated tests simulate delayed browser resumes.
+- [ ] **Measure device timing under load.** Log the sample rate, block size, latency, late callbacks and underruns. Investigate the earlier 6.03 ms offline outlier at 16 voices. See [offline timing](docs/QUALIFICATION.md#offline-performance) for comparison.
+- [ ] **Extend coverage.** Repeat the browser and SDK checks beyond Linux, measure memory during long sessions and investigate aliasing and loudness accuracy. The Windows and macOS jobs currently exercise a native subset.
+
+### Listening experiments
+
+A loop can repeat cleanly and still click when the player changes throttle. Use the [existing engine patches](examples/engine.json) to compare transitions, then repeat the experiment in an interactive mix.
+
+#### Audition throttle changes
 
 1. Freeze one [Noise Foundry](docs/NOISE.md) engine recipe. Hold seed, variation, duration and gain fixed. Render at 0%, 40% and 100% throttle.
 2. Capture three cases at 48 kHz. Repeat one loop, switch directly between two loads and crossfade the same pair over a short, stated interval. Try both acceleration and lift-off. Include a change halfway through an audio block.
@@ -15,7 +37,7 @@ The offline recipe is the handoff between a game developer, an agent, the studio
 
 Keep approved recipes reproducible. Introduce any sound-changing behaviour explicitly and retain the old render path for earlier takes. Check the [native and browser outputs](tests/parity.mjs) and locate the first changed stereo frame.
 
-### Next · Make a moving sound easier to place
+#### Locate a moving sound
 
 | Existing material | Proposed experiment | What to keep |
 | --- | --- | --- |
@@ -23,7 +45,7 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 | [Surface test](examples/steps.json) | Switch between two surfaces in one recorded walk. Compare close and distant steps with the same footfall timing. | Save cue IDs, seeds and distances. Check whether listeners can distinguish the surfaces on small speakers. |
 | [Midnight intercept](examples/chase-trace.json) | Cross a state threshold, reverse immediately and hold steady. Compare a short and a long fade. | Inspect the frozen [Conductor schedule](docs/CONDUCTOR.md) for doubled stingers or missing layers. Record the time between the input and the audible transition. |
 
-### Then · Check the game handoff
+#### Check the game handoff
 
 - [x] Reproduce the [Relay Run bank and event log](docs/CARTRIDGE.md) before changing the mixer. Keep the 2,008-byte cartridge and its 1,704,768 bytes of decoded PCM as separate measurements.
 - [x] Replay the original 28 commands with 128- and 317-frame blocks. Add a separate fixture that starts, stops and reuses a voice at a block edge. Compare the same ordered commands in Rust, C99 and WASM, including the last frame.
@@ -33,93 +55,75 @@ For a release, include the recipe, event log, tool version, hashes and reproduct
 
 ## DML-R012 · THE FINAL QUALIFICATION
 
-**Development implementation.** The [qualification report and checklist](docs/QUALIFICATION.md) cover R001–R011, 594 pinned outputs, 23 preset WAVs, independent DSP checks, allocation and timing probes, browser interruption recovery and an offline listening sheet. The Linux workflow builds the evidence pack. The macOS and Windows jobs run a native subset.
+**Shipped in v2.0.0.** The [qualification report and checklist](docs/QUALIFICATION.md) cover R001–R011, 594 pinned outputs, 23 preset WAVs, independent DSP checks, allocation and timing probes, browser interruption recovery and an offline listening sheet. The Linux workflow builds the evidence pack. The macOS and Windows jobs run a native subset.
 
-**Open qualification.** This host has no physical audio device. Listen on named headphones and speakers, measure device latency and missed deadlines under load, and interrupt real playback. The new visibility tests simulate delayed resumes. Their results cannot establish driver recovery or audibility. Full non-Linux SDK and browser qualification, long-session memory behaviour, broad alias rejection and independent loudness validation remain open. Preserve the unresolved items below for the release review. v1.0.0 remains proposed.
+**Open qualification.** The qualification host had no physical audio device. Listen on named headphones and speakers, measure device latency and missed deadlines under load, and interrupt real playback. The visibility tests simulate delayed resumes. Their results cannot establish driver recovery or audibility. Full non-Linux SDK and browser qualification, long-session memory behaviour, broad alias rejection and independent loudness validation remain open.
 
 ## DML-R011 · THE AGENT AUDIO WORKBENCH
 
-**Development implementation.** [Batch compiler and verification](docs/AGENT.md) for Rust, C99, WebAssembly, JSON Lines and the offline Recipe editor. Preflight checks each job. Compilation keeps valid assets and reports errors by line. The native CLI rebuilds browser exports from their jobs and checks the report and WAVs.
+**Shipped in v2.0.0.** [Batch compiler and verification](docs/AGENT.md) for Rust, C99, WebAssembly, JSON Lines and the offline Recipe editor. Preflight checks each job. Compilation keeps valid assets and reports errors by line. The native CLI rebuilds browser exports from their jobs and checks the report and WAVs.
 
 **Open qualification.** Batches are synchronous and bounded to 32 lines and 60 seconds of successful output. The escaped JSON envelope must fit 65,536 bytes. Large collections still use the streaming API. Verification covers consistency, with hardware listening, broader platform coverage and device timing outstanding.
 
 ## DML-R010 · THE SOUND DESIGNER
 
-**Development implementation.** [Dockyard at dusk](docs/DESIGNER.md) combines seeded resonances, new materials and five patches in Noise Foundry. The seven cue assets replay the full scene exactly at nine block sizes.
+**Shipped in v2.0.0.** [Dockyard at dusk](docs/DESIGNER.md) combines seeded resonances, new materials and five patches in Noise Foundry. The seven cue assets replay the full scene exactly at nine block sizes.
 
 **Open qualification.** Strike lifetimes are bounded. Sample imports and particles inside driven layers remain outside this implementation. Export the periodic beds separately. The whole scene and driven launch have nonzero edges and need playback fades. Physical listening for material identity, masking, seams and response remains pending.
 
 ## DML-R009 · THE CARTRIDGE REFINERY
 
-[Development implementation and benchmarks](docs/CARTRIDGE-REFINERY.md). Prepared banks reuse identical PCM. The runtime mixes active voices in contiguous spans, reserves free slots on request and accepts bounded event pages. The studio estimates storage savings and checks slot use. [Rebuild the comparisons](tools/cartridges.py) with the unchanged DMLB v1 layout.
+[Implementation and benchmarks](docs/CARTRIDGE-REFINERY.md). Prepared banks reuse identical PCM. The runtime mixes active voices in contiguous spans, reserves free slots on request and accepts bounded event pages. The studio estimates storage savings and checks slot use. [Rebuild the comparisons](tools/cartridges.py) with the unchanged DMLB v1 layout.
 
 **Open qualification.** Streaming covers commands for preloaded clips. Disk and network audio streaming, larger bank formats, priority stealing and device callback qualification remain open. PCM payload measurements exclude metadata and synthesis working memory. A concurrent offline run observed one 6.03 ms maximum at 16 voices for a 2.67 ms block. Isolate host scheduling and repeat under device load before real-time qualification. Hardware listening and measured device latency remain pending.
 
 ## DML-R008 · THE MASTERING ROOM
 
-[Development implementation and measured comparisons](docs/MASTERING.md). The optional master stage adds a parametric bell, stereo width, linked compression, trim, limiter release and complete mix meters. [Rebuild eight Airlock takes](tools/mastering.py) to verify stems, sample ceilings and prepared cartridge replay.
+[Implementation and measured comparisons](docs/MASTERING.md). The optional master stage adds a parametric bell, stereo width, linked compression, trim, limiter release and complete mix meters. [Rebuild eight Airlock takes](tools/mastering.py) to verify stems, sample ceilings and prepared cartridge replay.
 
 **Open qualification.** The gated K-weighted estimate has a limited FFmpeg comparison. Independent standards validation, true-peak analysis, hardware playback, listening and live device performance remain open.
 
 ## DML-R007 · THE LIVING SCORE
 
-[Development implementation and measurements](docs/LIVING-SCORE.md). The optional Conductor profile adds threshold hysteresis, eased layer transitions and stinger gain and ducking. [Signal crossing](examples/living.json) and the [comparison generator](tools/living.py) exercise reversals, event collisions, short and long fades and frozen cartridge replay.
+[Implementation and measurements](docs/LIVING-SCORE.md). The optional Conductor profile adds threshold hysteresis, eased layer transitions and stinger gain and ducking. [Signal crossing](examples/living.json) and the [comparison generator](tools/living.py) exercise reversals, event collisions, short and long fades and frozen cartridge replay.
 
 **Open qualification.** Listening on physical hardware, audible onset, device latency and live scheduling under load remain unverified. The cartridge plays a prepared score. Streaming score synthesis and independent event grids remain open.
 
 ## DML-R006 · THE SPECTRAL WORKBENCH
 
-[Development implementation and numerical checks](docs/WORKBENCH.md). The optional workbench adds range meters, sample inspection, a spectrogram, eight harmonic probes, pinned FFT comparison, additive instrument editing and RMS sonification. [Generate the measurements](tools/workbench.py) from the existing oscillator and Switchyard recipes. The standard FFT report remains compatible.
+[Implementation and numerical checks](docs/WORKBENCH.md). The optional workbench adds range meters, sample inspection, a spectrogram, eight harmonic probes, pinned FFT comparison, additive instrument editing and RMS sonification. [Generate the measurements](tools/workbench.py) from the existing oscillator and Switchyard recipes. The standard FFT report remains compatible.
 
 **Open qualification.** Physical listening and device measurements are pending. The probe requires a supplied MIDI pitch. Harmonic editing creates an additive approximation without phase or temporal detail. Arbitrary FFT-bin edits with inverse reconstruction, automatic fundamental tracking, live analysis and validated loudness measurements remain open.
 
 ## DML-R005 · THE TRACKER REFINERY
 
-[Development implementation and evidence](docs/TRACKER-REFINERY.md). Interpolate existing note pitches or velocities, automate gain, pan and cutoff on the pattern clock, move sections and transform 16-sample instrument waves. The original [Switchyard score](examples/switchyard.json) exercises repeats, overlap and a gap. [Rebuild the listening pairs and cartridge](tools/tracker.py).
+[Implementation and evidence](docs/TRACKER-REFINERY.md). Interpolate existing note pitches or velocities, automate gain, pan and cutoff on the pattern clock, move sections and transform 16-sample instrument waves. The original [Switchyard score](examples/switchyard.json) exercises repeats, overlap and a gap. [Rebuild the listening pairs and cartridge](tools/tracker.py).
 
 **Open qualification.** Listening on hardware remains open, especially abrupt hold steps, stereo movement, crossfades and filter sweeps. Sample editing covers the existing single-cycle tables. Imported PCM instruments, arbitrary sample slicing, live automation recording, spline curves and device deadlines remain outside this pass.
 
 ## DML-R004 · THE VOICE REFINERY
 
-[Development implementation and measurements](docs/REFINERY.md). Voice Factory now offers connected phones, moving formants, expressive pitch contours, additional game pronunciations and a tunable radio channel. Compare the [dispatch](examples/refinery.json), cast, cries and Airlock mix with the [listening generator](tools/voices.py). Original voices remain available unchanged.
+[Implementation and measurements](docs/REFINERY.md). Voice Factory now offers connected phones, moving formants, expressive pitch contours, additional game pronunciations and a tunable radio channel. Compare the [dispatch](examples/refinery.json), cast, cries and Airlock mix with the [listening generator](tools/voices.py). Original voices remain available unchanged.
 
 **Open qualification.** Physical listening, pronunciation and consonant recognition, short-phone timing, fatigue and dialogue masking remain open. Join durations are experimental. The small English dictionary, phrase resets at pauses and stylised pulse source limit naturalness. Hardware latency and live streaming synthesis remain unqualified.
 
 ## DML-R003 · THE OSCILLATOR FOUNDRY
 
-[Development implementation and measurements](docs/OSCILLATORS.md). The tracker offers optional harmonic table reconstruction, additive synthesis, FM, PM and subtractive filtering. Noise Foundry adds five periodic sources. The new harmonic limits account for sweeps, throttle and approaching sources. Existing recipes retain their synthesis paths.
+[Implementation and measurements](docs/OSCILLATORS.md). The tracker offers optional harmonic table reconstruction, additive synthesis, FM, PM and subtractive filtering. Noise Foundry adds five periodic sources. The new harmonic limits account for sweeps, throttle and approaching sources. Existing recipes retain their synthesis paths.
 
 **Open qualification.** Two high-frequency probes establish reductions at specific image frequencies. Broadband modulation, fractional spatial resampling, low-note brightness, device playback and listening preference need separate evaluation. The 24-partial limit trades brightness for bounded work. [Generate matched pairs](tools/oscillators.py) before choosing a new sound.
 
 ## DML-R002 · THE SPATIAL ENGINE
 
-[Development implementation and measurements](docs/SPATIAL.md). Enable 3D propagation per cue in the Mixing Desk for source height, listener position and cardinal orientation, travel time, Doppler, changing occlusion and two early reflections feeding the existing room processing. The original horizontal path remains the default. [Rebuild the comparisons](tools/spatial.py) for mirrored Airlock, a two-surface walk and a one-tick Conductor reversal.
+[Implementation and measurements](docs/SPATIAL.md). Enable 3D propagation per cue in the Mixing Desk for source height, listener position and cardinal orientation, travel time, Doppler, changing occlusion and two early reflections feeding the existing room processing. The original horizontal path remains the default. [Rebuild the comparisons](tools/spatial.py) for mirrored Airlock, a two-surface walk and a one-tick Conductor reversal.
 
 **Open qualification.** Headphone direction, dialogue masking, small-speaker surface recognition and perceived score timing need physical listening. Linear fractional resampling can alias high frequencies on fast approaches. This version bounds source speed, keeps the listener stationary per cue and uses a stereo approximation. Measured HRTFs, geometry-derived reflections, unrestricted rotation, live listener updates, device latency and an anti-aliasing study remain open.
 
 ## DML-R001 · BETWEEN THE REVS
 
-[Development implementation and evidence](docs/REFINEMENT.md). The optional Noise Foundry trace supports a direct reference and continuous rate and level changes. Compare them in Engine loop. The [edge log](examples/relay-edges.json) complements the unchanged Relay Run reference. The handoff checklist above remains the acceptance record.
+[Implementation and evidence](docs/REFINEMENT.md). The optional Noise Foundry trace supports a direct reference and continuous rate and level changes. Compare them in Engine loop. The [edge log](examples/relay-edges.json) complements the unchanged Relay Run reference. The handoff checklist above remains the acceptance record.
 
 **Open qualification.** No physical listening device was evaluated. The 10 ms starting value remains provisional. Verify the matched files, interrupted playback, doubled pitch, fatigue and dialogue masking on real devices. Headless hide and restart checks cannot establish driver recovery or callback deadlines. Browser allocation growth over long sessions, hardware startup and underruns, full-band alias rejection and cross-device resampling remain unqualified. Dynamic controls currently target a dry Rust voice. The browser and C99 play prepared audio. AudioWorklet, live DMLB parameters, new vehicle families and a physical drivetrain model remain future work.
-
-## Proposed release programme · v1.0.0 — THE SOUND OF INDEPENDENCE
-
-These proposed missions build on the refinement priorities above. Each needs independent evidence before acceptance.
-
-| Mission | Proposed scope |
-|---|---|
-| DML-R002 — THE SPATIAL ENGINE | [Development implementation](docs/SPATIAL.md) of moving sources, distance, Doppler, occlusion and early reflections with existing environmental reverb. Listening pending. |
-| DML-R003 — THE OSCILLATOR FOUNDRY | [Development implementation](docs/OSCILLATORS.md) of band-limited sources, wavetable reconstruction, additive and subtractive synthesis, FM and phase modulation. Listening pending. |
-| DML-R004 — THE VOICE REFINERY | [Development implementation](docs/REFINERY.md) of phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. Listening pending. |
-| DML-R005 — THE TRACKER REFINERY | [Development implementation](docs/TRACKER-REFINERY.md) of pattern interpolation, instrument automation, arrangement editing, wavetable sample operations and an original score. Listening pending. |
-| DML-R006 — THE SPECTRAL WORKBENCH | [Development implementation](docs/WORKBENCH.md) of FFT analysis, spectrograms, waveform inspection, harmonic projection and editing, data sonification and numerical validation. Listening pending. |
-| DML-R007 — THE LIVING SCORE | [Development implementation](docs/LIVING-SCORE.md) of adaptive layers, eased transitions, quantised event cues and deterministic replay. Listening pending. |
-| DML-R008 — THE MASTERING ROOM | [Development implementation](docs/MASTERING.md) of parametric EQ, dynamics, stereo imaging, experimental loudness estimation, headroom and stem checks. Listening pending. |
-| DML-R009 — THE CARTRIDGE REFINERY | [Development implementation](docs/CARTRIDGE-REFINERY.md) of PCM reuse, slot allocation, runtime mixing, queued event pages and host integration. Hardware checks pending. |
-| DML-R010 — THE SOUND DESIGNER | [Development implementation](docs/DESIGNER.md) of engines, machinery, weather, footsteps, impacts, ambience, industrial and science-fiction effects. Listening pending. |
-| DML-R011 — THE AGENT AUDIO WORKBENCH | [Development implementation](docs/AGENT.md) of Rust, C99, WASM and JSON API batch generation, recipe validation and reproducible reports. |
-| DML-R012 — THE FINAL QUALIFICATION | [Development implementation](docs/QUALIFICATION.md) of DSP, adversarial and cross-platform tests, performance benchmarks and release preparation. Hardware listening and device qualification pending. |
 
 ## Mission history
 
@@ -140,7 +144,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 
 DML-008 completes the original eight implementation missions. [Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) demonstrates the handoff from authored audio to a game. The 2,008-byte cartridge prepares 1,704,768 bytes of stereo PCM at load time. Both hosts drive the same Rust block mixer on a 48 kHz frame clock. Store the exact bank alongside the event log. Checksums verify consistency. Approval of a mix remains a listening decision.
 
-A running game can keep submitting commands and pulling blocks. Each captured log has a 30-second replay budget. The runtime loops and mixes prepared assets. Streaming long tracks from disk, live graph changes and platform-specific device backends are outside v1.
+A running game can keep submitting commands and pulling blocks. Each captured log has a 30-second replay budget. The runtime loops and mixes prepared assets. Streaming long tracks from disk, live graph changes and platform-specific device backends remain future work.
 
 DML-007 prints the spatial cues, room returns and gain changes into aligned stems. Start from `demolab new indoor`, use `mix` to change room settings, then inspect `meters` and verify the stem export. The browser and native client share the Rust processing path. The measured EQ comparison from DML-005A is available on any bus in the desk.
 
