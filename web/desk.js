@@ -334,7 +334,68 @@ function download(data,type,ext,b=current){
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000);
 }
 const pretty=v=>JSON.stringify(v,null,2)+"\n";
+function bindAgent(){
+  const field=$('jobsText'),status=$('jobsSummary'),list=$('jobsReport');
+  const reset=()=>{status.textContent='';list.replaceChildren()};
+  field.oninput=reset;
+  const run=async action=>{
+    reset();
+    try{await action()}catch(error){status.textContent=error.message}
+  };
+  $('queueJob').onclick=()=>run(()=>{
+    const job={id:$('jobId').value,op:'render',select:$('jobBus').value,recipe:JSON.parse($('code').value)};
+    const prefix=field.value;
+    const jsonl=prefix+(prefix&&!prefix.endsWith('\n')?'\n':'')+JSON.stringify(job)+'\n';
+    const rows=invoke({op:'preflight',jsonl}).jobs,last=rows.at(-1);
+    if(!last.ok)throw Error(last.error.path+' — '+last.error.message);
+    field.value=jsonl;
+    $('jobId').value='take-'+(rows.length+1);
+    status.textContent='Added '+last.id+' · '+last.frames+' frames';
+  });
+  $('openJobs').onclick=()=>$('jobsFile').click();
+  $('jobsFile').onchange=e=>run(async()=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if(!file)return;
+    if(file.size>65536)throw Error('File exceeds 65,536 bytes');
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if(/\r/.test(text))status.textContent='Line endings normalized to LF';
+    field.value=text;
+  });
+  $('saveJobs').onclick=()=>download(field.value,'application/x-ndjson','.jsonl');
+  function compile(op){
+    const jsonl=field.value,{wav,...report}=invoke({op,jsonl});
+    status.textContent=report.succeeded+' ready · '+report.failed+' failed · '+report.frames+' frames';
+    const files=[];
+    for(const job of report.jobs){
+      const item=document.createElement('li');
+      const label=[job.id||'Missing ID'];
+      if(!job.ok){
+        item.className='error';
+        label.push(job.error.path+' — '+job.error.message);
+      }else{
+        label.push(job.select,job.frames+' frames');
+        if(job.file){
+          label.push('peak '+job.peak,job.clipped+' clipped');
+          if(job.silent)label.push('silent');
+          if(job.same_audio_as)label.push('same audio as '+job.same_audio_as);
+          files.push([job.file,wav.subarray(job.offset,job.offset+job.bytes)]);
+        }
+      }
+      item.textContent=label.join(' · ');
+      list.append(item);
+    }
+    if(op==='batch'){
+      const encoder=new TextEncoder();
+      files.push(['jobs.jsonl',encoder.encode(jsonl)],['report.json',encoder.encode(JSON.stringify(report))]);
+      download(assetZip(files),'application/zip','-batch.zip');
+    }
+  }
+  $('dryJobs').onclick=()=>run(()=>compile('preflight'));
+  $('buildJobs').onclick=()=>run(()=>compile('batch'));
+}
 function bind() {
+  bindAgent();
   for(const [i,key] of lanes.entries()){
     $("rows").insertAdjacentHTML("beforeend",'<div class="track" id="track'+i+'" style="--t:'+colours[i]+'"><div class="side"><span class="dot"></span>'+labels[i]+'<button aria-label="Solo '+labels[i]+'" aria-pressed="false" class="solo" id="solo'+i+'">Solo</button></div><div class="wave"><canvas id="wave'+i+'" aria-label="'+labels[i]+' waveform"></canvas></div></div>');
     $('solo'+i).onclick=()=>commit(render(current.recipe,current.solo===key?'mix':key));

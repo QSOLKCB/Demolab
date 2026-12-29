@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Agent Audio Workbench · development build
+
+Open **Recipe → Agent Audio Workbench** in this checkout’s `index.html`. Queue recipes or load [three example jobs](examples/bank.jsonl). **Preflight** checks the plans without synthesizing audio. **Build ZIP** keeps the successful WAVs, the jobs and a report for every line. Unpack the ZIP and run `demolab verify-batch DIRECTORY` to reproduce it. See the [CLI and SDK guide](docs/AGENT.md).
+
 ## The Sound Designer · development build
 
 Choose **Dockyard at dusk** in the checkout’s `index.html`. Select the roof cue in Noise Foundry and vary hardness to change the ring of each hailstone. Click a bar to inspect a cluster of strikes. Try the snow and water footsteps, hydraulic press, breaking glass, reactor and turbine. [Rebuild the 16 takes and replay the scene from a cartridge](docs/DESIGNER.md).
@@ -377,6 +381,7 @@ cargo build --release --bin demolab --lib --frozen
 cargo build --release --example relay_run --frozen
 uv run --offline --no-project python tests/cli.py
 uv run --offline --no-project python tests/cartridge.py
+uv run --offline --no-project python tests/agent.py
 uv run --offline --no-project python tests/sweep.py
 uv run --offline --no-project python tools/build.py
 bun tests/parity.mjs "$(mktemp -d)/bank"
@@ -385,4 +390,4 @@ bun tests/runtime.mjs
 
 The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover reference WAV hashes, 1,000 automated tracker replays, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, pointer and keyboard curve edits, recorded tracker revisions, browser-to-CLI history and WAV comparisons, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover reference WAV hashes, 1,000 automated tracker replays, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, pointer and keyboard curve edits, recorded tracker revisions, browser-to-CLI history and WAV comparisons, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 original and 1,000 Sound Designer variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.

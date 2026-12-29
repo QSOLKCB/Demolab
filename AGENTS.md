@@ -105,6 +105,16 @@ Use `demolab voices` for the current alphabet and cast. For a new game line star
 
 For connected speech, freeze the original first to compare identical phone timing. Use `demolab set phones.json /cues/0/sound/refinery '{}' > connected.json`. Inspect `transition.frames` and the adjacent formant targets in the plan. For new lines use `demolab voice "Airlock clear?" --refinery '{}'`. Automatic pronunciation can change the length, so check the timeline before packing. See [Voice Refinery](docs/REFINERY.md).
 
+## Check a bounded asset delivery
+
+```sh
+demolab preflight examples/bank.jsonl
+demolab batch examples/bank.jsonl --out game-takes
+demolab verify-batch game-takes
+```
+
+Inspect `result.failed` even when `ok` is true. Match errors by one-based line and ID. Keep accepted IDs unique ignoring ASCII case. Check `silent`, `clipped` and `same_audio_as` before selecting takes. Retain jobs.jsonl and report.json with the WAVs. Repair failures in a new directory. See the [workbench contract](docs/AGENT.md) for partial success, SDK buffers and limits.
+
 ## Many assets in one process
 
 ```sh

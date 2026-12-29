@@ -54,6 +54,9 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab render FILE --out NEW_DIR [--stems] [--select mix|speech|sfx|music]
   demolab diff FILE OTHER [--select BUS]
   demolab verify DIR|DIR/receipt.json
+  demolab preflight JOBS.jsonl               Validate jobs and report planned costs
+  demolab batch JOBS.jsonl [--out NEW_DIR]  Compile assets and report every row
+  demolab verify-batch DIR                   Rebuild and compare a batch
   demolab api [--out BANK_DIR] [--stems]     Read one request per line from stdin
 
 FILE can be - for stdin. Speech, sfx and music accept --seed U32 and print a
@@ -381,9 +384,10 @@ fn dispatch() -> Result<u8> {
         }
     }
     let count = match op {
-        "pack" | "bank" | "unpack" | "check" | "plan" | "render" | "verify" | "new" | "speech"
-        | "sfx" | "voice" | "cry" | "freeze" | "noise" | "variants" | "tracker" | "spectral"
-        | "inspect" | "conduct" | "conductor" | "mix" | "meters" => 1,
+        "batch" | "preflight" | "verify-batch" | "pack" | "bank" | "unpack" | "check" | "plan"
+        | "render" | "verify" | "new" | "speech" | "sfx" | "voice" | "cry" | "freeze" | "noise"
+        | "variants" | "tracker" | "spectral" | "inspect" | "conduct" | "conductor" | "mix"
+        | "meters" => 1,
         "cartridge" | "api" | "schema" | "describe" | "music" | "voices" | "patches"
         | "mappings" | "mixer" => 0,
         "derive" | "undo" | "original" | "remap" => 1,
@@ -401,6 +405,19 @@ fn dispatch() -> Result<u8> {
     let mut q = Request::new(op);
     let out = f.remove("--out");
     let stems = f.remove("--stems").is_some();
+    if matches!(op, "batch" | "preflight" | "verify-batch") {
+        no_extras(&f)?;
+        if stems || (op != "batch" && out.is_some()) {
+            return Err(invalid(
+                "options",
+                "only batch accepts --out and stems are unsupported",
+            ));
+        }
+        let result = files::batch(op, &words[0], out.as_deref())?;
+        let code = if result["failed"] == 0 { 0 } else { 3 };
+        print_json(&success(result)).map_err(|e| Error::new("io", "stdout", e.to_string()))?;
+        return Ok(code);
+    }
     if matches!(op, "pack" | "bank" | "unpack" | "replay") {
         if stems {
             return Err(invalid("--stems", "not supported for cartridges"));

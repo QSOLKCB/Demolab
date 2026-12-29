@@ -25,6 +25,8 @@ jobs:
       - run: cargo build --release --example cartridge_bench --frozen
       - run: python3 tests/cli.py
       - run: python3 tests/cartridge.py
+      - name: Verify agent batches and C99 compiler
+        run: python3 tests/agent.py
       - name: Verify Sound Designer comparisons and cartridge
         run: |
           python3 tools/designer.py "$RUNNER_TEMP/designer"

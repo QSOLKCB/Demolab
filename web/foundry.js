@@ -2,6 +2,13 @@
 // Store-only ZIP for the bounded bank. Fixed DOS timestamp, ASCII names from
 // Rust and no platform metadata make downloads reproducible.
 function bankZip(jobs){
+  const files=jobs.map(job=>[job.id+'.wav',invoke(job).wav]);
+  files.push(['jobs.jsonl',new TextEncoder().encode(jobs.map(j=>JSON.stringify(j)+'\n').join(''))]);
+  return assetZip(files);
+}
+
+// Entry names come only from validated IDs or compiler-generated file names.
+function assetZip(entries){
   const text=new TextEncoder(),files=[],directory=[];
   let offset=0,dirSize=0;
   const table=Uint32Array.from({length:256},(_,i)=>{
@@ -30,12 +37,11 @@ function bankZip(jobs){
     offset+=30+name.length+bytes.length;
     dirSize+=46+name.length;
   }
-  for(const job of jobs)add(job.id+'.wav',invoke(job).wav);
-  add('jobs.jsonl',text.encode(jobs.map(j=>JSON.stringify(j)+'\n').join('')));
+  for(const [name,bytes] of entries)add(name,bytes);
   const end=new DataView(new ArrayBuffer(22));
   end.setUint32(0,0x06054b50,true);
-  end.setUint16(8,jobs.length+1,true);
-  end.setUint16(10,jobs.length+1,true);
+  end.setUint16(8,entries.length,true);
+  end.setUint16(10,entries.length,true);
   end.setUint32(12,dirSize,true);
   end.setUint32(16,offset,true);
   return new Blob([...files,...directory,end],{type:'application/zip'});

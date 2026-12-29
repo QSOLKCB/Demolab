@@ -11,7 +11,8 @@ struct State {
 }
 thread_local! {static IO:RefCell<State>=RefCell::new(State::default());}
 
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+#[cfg_attr(not(target_arch = "wasm32"), export_name = "dml_agent_input")]
 pub extern "C" fn input() -> *mut u8 {
     IO.with(|cell| {
         let mut io = cell.borrow_mut();
@@ -19,7 +20,8 @@ pub extern "C" fn input() -> *mut u8 {
         io.input.as_mut_ptr()
     })
 }
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+#[cfg_attr(not(target_arch = "wasm32"), export_name = "dml_agent_run")]
 pub extern "C" fn run(len: usize) -> usize {
     IO.with(|cell| {
         let mut io = cell.borrow_mut();
@@ -35,15 +37,18 @@ pub extern "C" fn run(len: usize) -> usize {
         io.json.len()
     })
 }
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+#[cfg_attr(not(target_arch = "wasm32"), export_name = "dml_agent_response")]
 pub extern "C" fn response() -> *const u8 {
     IO.with(|io| io.borrow().json.as_ptr())
 }
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+#[cfg_attr(not(target_arch = "wasm32"), export_name = "dml_agent_audio")]
 pub extern "C" fn audio() -> *const u8 {
     IO.with(|io| io.borrow().wav.as_ptr())
 }
-#[no_mangle]
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+#[cfg_attr(not(target_arch = "wasm32"), export_name = "dml_agent_audio_len")]
 pub extern "C" fn audio_len() -> usize {
     IO.with(|io| io.borrow().wav.len())
 }

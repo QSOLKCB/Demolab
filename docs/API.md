@@ -15,6 +15,8 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 
 | Operation | Inputs in addition to op and optional id | result |
 | --- | --- | --- |
+| preflight | jsonl | Validate a string of render jobs and return per-line costs and diagnostics |
+| batch | jsonl | Compile those jobs and return a report with byte offsets into the SDK audio buffer |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
 | example | preset | Editable recipe for indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, dockyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
@@ -143,9 +145,17 @@ R009 adds `unique_clips`, `renders`, `resident_pcm_bytes` and `saved_pcm_bytes` 
 
 The [cartridge guide](CARTRIDGE.md) defines the [manifest](../bank.schema.json), [recorded log](../events.schema.json), device controls and binary layout. JSON Lines `pack` and `replay` operate on values and never interpret a caller-supplied path. Both ignore the batch export root. The `bank_hex` reply can exceed the input byte limit. Decode it into binary before loading. Use the standalone `pack`, `bank`, `unpack` and `replay` commands for files. CLI `unpack` returns a raw normalized manifest.
 
+## Bounded delivery
+
+```jsonl
+{"id":"check-bank","op":"preflight","jsonl":"{\"id\":\"one\",\"op\":\"render\",\"recipe\":{\"format\":\"demolab.v1\",\"name\":\"Tap\",\"cues\":[{\"id\":\"tap\",\"sound\":{\"kind\":\"sfx\",\"patch\":\"hit\"}}]}}"}
+```
+
+Use `op: "batch"` for measured output. Both operations return `result.failed` for row errors. A processed document can have `ok: true` and failed rows. The streaming API returns metadata for batch requests even with `--out`. Use `demolab batch FILE --out NEW_DIR` to save all successful WAVs and `demolab verify-batch DIR` to check them. See [the workbench guide](AGENT.md) for SDK examples and limits.
+
 ## Embedding
 
-Native callers can use `demolab_core::decode::<Recipe>`, `plan`, `render` and `Audio::wav` or pass request bytes to `demolab_core::handle` for the same JSON contract. The reply owns the JSON value and any WAV bytes. A caller should inspect `ok` before using the audio.
+Native callers can use `demolab_core::decode::<Recipe>`, `plan`, `render` and `Audio::wav` or pass request bytes to `demolab_core::handle` for the same JSON contract. The reply owns the JSON value and any WAV bytes. A caller should inspect `ok` before using the audio. For batch output use each successful row’s offset and byte length to extract one WAV. The [C99 header](../sdk/demolab.h) exposes the same protocol through `dml_agent_*` functions.
 
 In JavaScript import `soundEngine` from [web/engine.js](../web/engine.js), pass the WASM bytes once, and call the returned function with an API object. It returns `{json, wav}`. The adapter copies input to `input()`, calls `run(length)` and copies the JSON at `response()` and the WAV at `audio()` before the next call. The ABI uses one synchronous staging area per instance. Do not retain memory views across calls. The studio embeds the module for offline use.
 

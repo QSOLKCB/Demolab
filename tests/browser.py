@@ -37,6 +37,35 @@ def main():
             wav=save("export")
             assert wav==(path/f"{bus}.wav").read_bytes()
             print(name,bus,len(wav),hashlib.sha256(wav).hexdigest())
+        click("edit")
+        page.locator("#agent summary").click()
+        click("queueJob")
+        assert json.loads(page.input_value("#jobsText"))["id"]=="take-1"
+        page.fill("#jobId","TAKE-1")
+        click("queueJob")
+        expect(page.locator("#jobsSummary")).to_contain_text("already used")
+        source=Path("examples/bank.jsonl")
+        page.set_input_files("#jobsFile",source)
+        expect(page.locator("#jobsText")).to_have_value(source.read_text())
+        assert save("saveJobs")==source.read_bytes()
+        page.fill("#jobsText","{\n"+source.read_text())
+        click("dryJobs")
+        expect(page.locator("#jobsSummary")).to_contain_text("3 ready · 1 failed")
+        page.fill("#jobsText",source.read_text())
+        first=save("buildJobs")
+        assert first==save("buildJobs")
+        with zipfile.ZipFile(io.BytesIO(first)) as z:
+            assert z.read("jobs.jsonl")==source.read_bytes()
+            assert len(z.namelist())==5
+            report=json.loads(z.read("report.json"))
+            for row in report["jobs"]:
+                assert hashlib.sha256(z.read(row["file"])).hexdigest()==row["wav_sha256"]
+            z.extractall(Path(tmp)/"agent")
+        replay=subprocess.check_output(["target/release/demolab","verify-batch",Path(tmp)/"agent"])
+        assert json.loads(replay)["result"]==report
+        page.locator("#agent summary").click()
+        page.locator("#editor [data-close]").click()
+        print("PASS offline agent queue, recovery, repeatable ZIP and native verification")
         click("gameTab")
         expect(page.locator("#bankCount")).to_have_text("6 / 32")
         page.set_viewport_size({"width":390,"height":844})
