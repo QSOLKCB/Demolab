@@ -76,3 +76,25 @@ assert.equal(shared.assets[1].pcm_source,'motor');
 device.unload();
 assert.throws(()=>device.stats());
 console.log('PASS WASM SDK, independent devices and Relay Run and edge frame pulls','4dbdab3942c230d8f0555fdf45cee2c49070b9ebae01fb965ac1254baaa35a67');
+
+// The agent SDK retains output across calls and exposes per-line diagnostics.
+const {createAgent}=await import('../sdk/demolab.js');
+const agent=await createAgent(wasm);
+const jsonl=readFileSync('examples/bank.jsonl','utf8');
+const dry=agent.preflight(jsonl);
+assert.equal(dry.result.frames,408096);
+const batch=agent.batch(jsonl);
+assert.equal(batch.files.size,3);
+assert.equal(batch.json.result.bytes,1632516);
+assert.equal(agent.request('{').json.ok,false);
+assert.equal(agent.request({op:'describe'}).audio.length,0);
+assert.throws(()=>agent.request('é'.repeat(32769)),RangeError);
+for(const row of batch.json.result.jobs){
+  const wav=batch.files.get(row.file);
+  assert.equal(hash(wav),row.wav_sha256);
+  assert.deepEqual(agent.request(jsonl.split('\n')[row.line-1]).audio,wav);
+}
+const partial=agent.batch('{\n'+jsonl);
+assert.equal(partial.json.result.failed,1);
+assert.deepEqual(partial.files,batch.files);
+console.log('PASS offline agent SDK preflight, extraction, recovery and retained WAVs');

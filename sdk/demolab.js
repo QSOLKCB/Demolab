@@ -46,3 +46,33 @@ export async function createCartridge(wasm){
     pull
   };
 }
+
+// Offline recipe compiler. Each request owns its copied output, including
+// after another request grows WASM memory. JSON errors stay in the envelope.
+export async function createAgent(wasm){
+  const built=await WebAssembly.instantiate(wasm,{});
+  const api=(built.instance||built).exports;
+  const encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+  function request(query){
+    const bytes=encoder.encode(typeof query==='string'?query:JSON.stringify(query));
+    if(bytes.length>65536)throw RangeError('Request exceeds 65536 UTF-8 bytes');
+    const ptr=api.input();
+    new Uint8Array(api.memory.buffer,ptr,bytes.length).set(bytes);
+    const size=api.run(bytes.length);
+    const json=JSON.parse(decoder.decode(new Uint8Array(api.memory.buffer,api.response(),size)));
+    const audio=new Uint8Array(api.memory.buffer,api.audio(),api.audio_len()).slice();
+    return {json,audio};
+  }
+  return {
+    request,
+    preflight:jsonl=>request({op:'preflight',jsonl}).json,
+    batch(jsonl){
+      const {json,audio}=request({op:'batch',jsonl});
+      const files=new Map();
+      if(json.ok)for(const row of json.result.jobs){
+        if(row.ok)files.set(row.file,audio.subarray(row.offset,row.offset+row.bytes));
+      }
+      return {json,files};
+    }
+  };
+}

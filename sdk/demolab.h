@@ -19,6 +19,17 @@ extern "C" {
 /* Additional dml_send controls in R009, on the control path only.
  * queue_batch takes events[] and returns stats. queue_auto takes frame,
  * asset, gain and pan and returns the resolved v1 event for recording. */
+/* Offline compiler, independent of the cartridge. Copy one UTF-8 API
+ * request into input(), run(length), then copy the returned count of JSON
+ * response bytes and audio_len() audio bytes before another call to run().
+ * Audio is a WAV for render/replay or consecutive WAVs for batch.
+ * Never free these thread-local buffers. Keep synthesis off device callbacks. */
+uint8_t *dml_agent_input(void);
+size_t dml_agent_run(size_t length);
+const uint8_t *dml_agent_response(void);
+const uint8_t *dml_agent_audio(void);
+size_t dml_agent_audio_len(void);
+
 uint32_t dml_version(void);
 uint8_t *dml_input(void);
 size_t dml_load(size_t length);
