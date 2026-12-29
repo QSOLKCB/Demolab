@@ -25,6 +25,10 @@ jobs:
       - run: cargo build --release --example cartridge_bench --frozen
       - run: python3 tests/cli.py
       - run: python3 tests/cartridge.py
+      - name: Verify Sound Designer comparisons and cartridge
+        run: |
+          python3 tools/designer.py "$RUNNER_TEMP/designer"
+          (cd "$RUNNER_TEMP/designer" && sha256sum -c SHA256SUMS)
       - name: Verify shared PCM and 16-slot replay
         run: |
           python3 tools/cartridges.py "$RUNNER_TEMP/cartridges"
@@ -77,7 +81,7 @@ jobs:
       - name: Package native CLI and examples
         run: |
           mkdir -p dist/Demolab/tests dist/Demolab/tools
-          cp tools/revs.py tools/spatial.py tools/oscillators.py tools/voices.py tools/tracker.py tools/workbench.py tools/living.py tools/mastering.py tools/cartridges.py dist/Demolab/tools/
+          cp tools/revs.py tools/spatial.py tools/oscillators.py tools/voices.py tools/tracker.py tools/workbench.py tools/living.py tools/mastering.py tools/cartridges.py tools/designer.py dist/Demolab/tools/
           cp tests/device.c dist/Demolab/tests/
           cp target/release/demolab dist/Demolab/
           cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json bank.schema.json events.schema.json dist/Demolab/
@@ -100,5 +104,5 @@ jobs:
           if-no-files-found: error
       - name: Offline browser controls and exports
         run: pipx run --spec uv==0.9.6 uv run --no-project --with playwright==1.55.0 python tests/browser.py
-      - name: Sweep 6500 stock effect variations
+      - name: Sweep 6500 original and 1000 Sound Designer variations
         run: python3 tests/sweep.py
