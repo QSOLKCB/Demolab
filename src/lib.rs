@@ -15,7 +15,9 @@ pub use foundry::{
 };
 mod inspect;
 mod mixer;
-pub use mixer::{mix, mixer_info, Bus, Channel, Compressor, Mixer, Room, Sidechain, Spatial};
+pub use mixer::{
+    mix, mixer_info, Acoustics, Bus, Channel, Compressor, Facing, Mixer, Room, Sidechain, Spatial,
+};
 mod edition;
 mod model;
 mod score;
@@ -359,6 +361,14 @@ pub fn report(r: &Recipe, p: &Plan) -> Value {
     if let Some(m) = p.mixer {
         result["mixer_sha256"] = json!(digest(&compact(&m)));
     }
+    let arrivals: Vec<_> = p
+        .tracks
+        .iter()
+        .filter_map(|t| t.arrival.as_ref().map(|a| json!({"cue":t.id,"arrival":a})))
+        .collect();
+    if !arrivals.is_empty() {
+        result["arrivals"] = json!(arrivals);
+    }
     let lineage:Vec<_>=p.tracks.iter().filter_map(|t| t.spectral.as_ref().map(|v|{let mut entry=json!({
         "cue":t.id,"source":v.source.id,"revision":v.source.revision,"mapping":v.mapping,
         "parent_sha256":v.source.parent_sha256,"data_sha256":v.data_sha256,"source_sha256":v.source_sha256,
@@ -407,6 +417,15 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
             v["mixer"] = Value::Null;
         }
         if let Some((idx, field)) = key.strip_prefix("/cues/").and_then(|s| s.split_once('/')) {
+            if field == "spatial/acoustics" {
+                if let Some(s) = v["cues"]
+                    .get_mut(idx.parse::<usize>().unwrap_or(usize::MAX))
+                    .and_then(|c| c.get_mut("spatial"))
+                    .and_then(Value::as_object_mut)
+                {
+                    s.entry("acoustics").or_insert(Value::Null);
+                }
+            }
             if matches!(field, "bus" | "spatial") {
                 if let Some(cue) = v["cues"].get_mut(idx.parse::<usize>().unwrap_or(usize::MAX)) {
                     if cue.get(field).is_none() {

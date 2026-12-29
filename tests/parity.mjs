@@ -84,6 +84,13 @@ for(const preset of ['indoor','outdoor']){
     queries.push({op:'render',id:preset+'-'+select,recipe,select,monitor:select==='mix'});
   }
 }
+for(const preset of ['indoor','outdoor']){
+  const recipe=run({op:'example',preset}).json.result;
+  recipe.cues[0].spatial.acoustics={y_cm:75,to_y_cm:-20,listener_cm:[40,15,-50],facing:'right',
+    end_occlusion:65,reflections:40};
+  queries.push({op:'plan',recipe},{op:'meters',recipe},{op:'render',recipe,id:'space-'+preset},
+    {op:'render',recipe,select:'sfx',id:'space-sfx-'+preset});
+}
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:8*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));

@@ -1535,6 +1535,59 @@
             }
           ]
         },
+        "acoustics": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "y_cm": {
+              "type": "integer",
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "to_y_cm": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": -10000,
+              "maximum": 10000
+            },
+            "listener_cm": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": -10000,
+                "maximum": 10000
+              },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "facing": {
+              "enum": [
+                "front",
+                "right",
+                "back",
+                "left"
+              ]
+            },
+            "end_occlusion": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 100
+            },
+            "reflections": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
         "occlusion": {
           "type": "integer",
           "minimum": 0,

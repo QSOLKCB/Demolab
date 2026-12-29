@@ -230,6 +230,7 @@ fn thousand_short_mixes_replay_without_state_leaks() {
             z_cm: 50,
             to: Some([100, -100]),
             occlusion: i % 101,
+            ..Default::default()
         });
         let p = plan(&r).unwrap();
         let a = render(&p, "mix").unwrap();

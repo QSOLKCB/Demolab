@@ -142,6 +142,8 @@ pub(crate) struct Track {
     pub bus: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spatial: Option<crate::Spatial>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub arrival: Option<crate::mixer::Arrival>,
     pub at: u32,
     pub frames: u32,
     pub gain: u32,
@@ -388,7 +390,15 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                 )
             }
         };
-        let end = c.at + len;
+        let arrival = match c.spatial {
+            Some(
+                s @ crate::Spatial {
+                    acoustics: Some(a), ..
+                },
+            ) => Some(a.plan(s, c.at, len, r.mixer.unwrap_or_default().room, &p)?),
+            _ => None,
+        };
+        let end = arrival.as_ref().map_or(c.at + len, |a| a.end_exclusive);
         if end > r.frames.unwrap_or(MAX_FRAMES) {
             return Err(Error::new(
                 "overrun",
@@ -412,6 +422,7 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
             id: c.id.clone(),
             bus: c.bus.map_or(bus, crate::Bus::name),
             spatial: c.spatial,
+            arrival,
             at: c.at,
             frames: len,
             gain: c.gain,

@@ -1,6 +1,9 @@
 //! Fixed-point post-synthesis desk. Every selection shares the same detector
 //! inputs and limiter gain, so exported stems include the mix automation.
 use crate::{model::Track, Audio, Error, Plan, Recipe, Result, BUSES};
+mod propagation;
+pub(crate) use propagation::Arrival;
+pub use propagation::{Acoustics, Facing};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -26,6 +29,8 @@ pub struct Spatial {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub to: Option<[i32; 2]>,
     pub occlusion: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub acoustics: Option<Acoustics>,
 }
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -124,7 +129,8 @@ impl Default for Room {
 pub fn mixer_info() -> Value {
     json!({"buses":BUSES,"presets":["neutral","indoor","outdoor"],"defaults":Mixer::default(),
         "eq_bands":["low","mid","high"],"crossovers_hz":[250,3500],
-        "coordinates":"centimetres, +x right, +z front","level_unit":"PCM16",
+        "coordinates":"centimetres, +x right, +z front",
+        "acoustics":{"defaults":Acoustics::default(),"sound_cm_s":34300,"max_speed_cm_s":8575,"axes":["x","y","z"]},"level_unit":"PCM16",
         "order":["spatial","sum","highpass","lowpass","eq","compressor","fader","sidechain_key","room","duck","limiter"]})
 }
 
@@ -500,7 +506,11 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value
                 scratch.resize(2 * n, 0);
                 scratch[2 * t.at as usize..2 * (t.at + t.frames) as usize].fill(0);
                 crate::dsp::synth_track(t, &mut scratch);
-                place(t, spatial, &scratch, bus);
+                if let Some(a) = spatial.acoustics {
+                    a.place(t, spatial, cfg.room, &scratch, bus);
+                } else {
+                    place(t, spatial, &scratch, bus);
+                }
             } else {
                 crate::dsp::synth_track(t, bus);
             }
