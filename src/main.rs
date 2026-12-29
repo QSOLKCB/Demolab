@@ -25,7 +25,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab mappings                           Discover spectral maps, lanes and limits
   demolab spectral orbit|flux [--mapping linear|quadratic|delta|rank] [--values JSON_ARRAY]
     [--source ID] [--revision ID] [--seed U32] [--root MIDI] [--bpm N] [--out NEW_DIR] [--stems]
-  demolab inspect FILE [--select mix|speech|sfx|music] [--at FRAME]
+  demolab inspect FILE [--select mix|speech|sfx|music] [--at FRAME] [--workbench JSON]
   demolab tracker suite|title|stage|boss|switchyard [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
   demolab curve FILE JSON [--cue ID]         Apply one gesture, e.g. '{"points":[{"row":0,"value":42}]}'
   demolab derive FILE [--cue ID]             Open mapped notes in tracker pattern series
@@ -490,6 +490,12 @@ fn dispatch() -> Result<u8> {
             print_json(&value).map_err(|e| Error::new("io", "stdout", e.to_string()))?;
         }
         return Ok(if failed_any { 3 } else { 0 });
+    }
+    if op == "inspect" {
+        q.workbench = f
+            .remove("--workbench")
+            .map(|s| decode(s.as_bytes()))
+            .transpose()?;
     }
     if op == "inspect" && f.contains_key("--at") {
         q.at = Some(take_num(&mut f, "--at", 0)?);

@@ -84,6 +84,15 @@ for (const mapping of ['linear','delta','rank','quadratic']){
     {op:'inspect',recipe,select:'music',at:54000},{op:'inspect',recipe:frozen});
 }
 queries.push({op:'inspect',recipe:score,select:'speech'});
+const tone=JSON.parse(readFileSync('examples/oscillator.json'));
+const detailed={op:'inspect',recipe:tone,at:12000,workbench:{midi:93}};
+const bench=run(detailed).json.result.workbench;
+queries.push(detailed,
+  {op:'inspect',recipe:tone,select:'speech',workbench:{midi:24}},
+  {op:'inspect',recipe:tone,at:23999,workbench:{start:23999,midi:99}},
+  {op:'inspect',recipe:yard,workbench:{start:157423,end:157905}},
+  {op:'render',id:'harmonics',recipe:bench.patch},
+  {op:'render',id:'rms-series',recipe:bench.envelope});
 for(const [grid,bpm] of [['half_beat',137],['beat',150],['bar',143]]){
   const recipe=run({op:'example',preset:'chase'}).json.result;
   Object.assign(recipe.cues[0].sound,{grid,bpm});

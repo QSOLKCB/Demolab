@@ -25,7 +25,7 @@ mod model;
 mod score;
 mod spectral;
 pub use edition::{revise, CurveEdit, History, Origin, Point};
-pub use inspect::spectrum;
+pub use inspect::{spectrum, workbench, Workbench};
 pub use spectral::{mappings, Frozen, Lane, Mapping, Series, Spectral, Streams};
 mod tracker;
 pub use tracker::{
@@ -151,7 +151,7 @@ pub fn schema() -> Value {
     serde_json::from_str(include_str!("../recipe.schema.json")).expect("embedded schema")
 }
 pub fn describe() -> Value {
-    let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
+    let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?","workbench?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
     let tracker = json!({"automation":{"gain":[0,100],"pan":[-100,100],"cutoff_hz":[20,20000],"shapes":["linear","hold"],"max_expanded_points":4096},"interpolate":["midi","velocity"],"oscillators":["table","additive","fm","pm"],"partials":8,"cutoff_hz":[20,20000],"guard_hz":[20000,24000],"presets":["suite","title","stage","boss","switchyard"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
@@ -165,6 +165,7 @@ pub fn describe() -> Value {
     "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","curve","derive","original","remap","undo","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
+    "workbench":{"profile":"demolab.workbench.v1","midi":[24,99],"harmonics":8,"max_columns":64,"bands":128,"max_wave_columns":512,"example":{"start":0,"end":24000,"midi":93}},
     "schema":schema()})
 }
 
@@ -195,6 +196,8 @@ pub struct Request {
     #[serde(default)]
     pub at: Option<u32>,
     #[serde(default)]
+    pub workbench: Option<Workbench>,
+    #[serde(default)]
     pub monitor: Option<bool>,
     #[serde(default)]
     pub manifest: Option<cartridge::Manifest>,
@@ -218,6 +221,7 @@ impl Request {
             cue: None,
             curve: None,
             at: None,
+            workbench: None,
             monitor: None,
             manifest: None,
             log: None,
@@ -334,6 +338,9 @@ impl Request {
         }
         if self.monitor.is_some() && op != "render" {
             return Err(Error::new("field", "monitor", "only valid for render"));
+        }
+        if self.workbench.is_some() && op != "inspect" {
+            return Err(Error::new("field", "workbench", "only valid for inspect"));
         }
         if self.at.is_some() && op != "inspect" {
             return Err(Error::new("field", "at", "only valid for inspect"));
@@ -564,6 +571,9 @@ pub fn execute(q: &Request) -> Result<Reply> {
                     data["wav_sha256"] = json!(digest(&bytes));
                     if q.op == "inspect" {
                         data["spectrum"] = spectrum(&audio, q.at)?;
+                        if let Some(options) = &q.workbench {
+                            data["workbench"] = workbench(&audio, q.at, options)?;
+                        }
                     } else if q.op == "render" {
                         wav = bytes;
                     }
