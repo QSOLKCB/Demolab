@@ -405,6 +405,9 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                 }
                 for event in &mut events {
                     if let Source::Layer(layer) = &mut event.source {
+                        if let Some(cloud) = &mut layer.particles {
+                            cloud.pitch_scale_q16 = scale;
+                        }
                         if let Some(bank) = &mut layer.spectrum {
                             bank.pitch_scale_q16 = scale;
                         }

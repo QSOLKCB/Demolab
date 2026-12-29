@@ -35,11 +35,11 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab cell FILE PATTERN ROW INSTRUMENT interpolate --field midi|velocity --to-row ROW [--cue ID]
   demolab cell FILE PATTERN ROW INSTRUMENT MIDI|off [--cue ID] [--length ROWS] [--velocity PCT]
   demolab patches                           Discover foundry presets and sources
-  demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery
-    [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
+  demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery|turbine|hail|press|shatter|reactor
+    [--surface concrete|metal|wood|gravel|snow|water] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new indoor|outdoor|master|chase|patrol|living|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new indoor|outdoor|master|chase|patrol|living|orbit|flux|suite|title|stage|boss|switchyard|foundry|dockyard|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory

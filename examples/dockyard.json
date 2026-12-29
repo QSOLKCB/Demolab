@@ -1,0 +1,21 @@
+{
+  "format": "demolab.v1",
+  "name": "Dockyard at dusk",
+  "seed": 1010,
+  "cues": [
+    {"id":"roof","gain":25,"sound":{"kind":"noise","patch":"hail","duration_ms":6000}},
+    {"id":"snow","at":14400,"gain":48,"pan":-34,"sound":{"kind":"noise","patch":"footstep","surface":"snow"}},
+    {"id":"puddle","at":38400,"gain":48,"pan":-12,"sound":{"kind":"noise","patch":"footstep","surface":"water"}},
+    {"id":"press","at":62400,"gain":43,"pan":30,"sound":{"kind":"noise","patch":"press"}},
+    {"id":"glass","at":75360,"gain":37,"pan":5,"sound":{"kind":"noise","patch":"shatter"}},
+    {"id":"core","gain":23,"sound":{"kind":"noise","patch":"reactor","duration_ms":6000}},
+    {"id":"launch","gain":35,"sound":{"kind":"noise","patch":"turbine","duration_ms":6000,"throttle":0,
+      "drive":{"mode":"continuous","ramp_ms":50,"points":[
+        {"frame":124800,"throttle":23,"load":85},
+        {"frame":153617,"throttle":55,"load":100},
+        {"frame":192000,"throttle":88,"load":82},
+        {"frame":225600,"throttle":45,"load":10},
+        {"frame":259200,"throttle":0,"load":0}
+      ]}}}
+  ]
+}

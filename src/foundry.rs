@@ -17,6 +17,11 @@ pub enum NoisePatch {
     Wind,
     Thunder,
     Machinery,
+    Turbine,
+    Hail,
+    Press,
+    Shatter,
+    Reactor,
 }
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
@@ -27,6 +32,8 @@ pub enum Surface {
     Gravel,
     Metal,
     Wood,
+    Snow,
+    Water,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -43,6 +50,7 @@ pub enum Wave {
     BandSquare,
     BandTriangle,
     BandMotor,
+    Particles,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -50,6 +58,8 @@ pub enum Wave {
 pub struct Layer {
     pub id: String,
     pub source: Wave,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub particles: Option<Particles>,
     pub hz: u32,
     pub end_hz: Option<u32>,
     pub level: u32,
@@ -85,6 +95,8 @@ pub struct Noise {
     pub layers: Vec<Layer>,
 }
 
+mod particles;
+pub use particles::Particles;
 mod drive;
 pub use drive::{Drive, DriveMode, DrivePoint, EngineVoice};
 
@@ -98,26 +110,40 @@ impl NoisePatch {
             Impact => 640,
             Rain | Wind => 4000,
             Thunder => 2800,
-            Machinery => 2000,
+            Machinery | Turbine => 2000,
+            Hail | Reactor => 4000,
+            Shatter => 1100,
+            Press => 850,
         }
+    }
+    fn motor(self) -> bool {
+        matches!(self, Self::Engine | Self::Turbine)
     }
     fn looped(self) -> bool {
         matches!(
             self,
-            Self::Engine | Self::Machinery | Self::Rain | Self::Wind
+            Self::Engine
+                | Self::Machinery
+                | Self::Rain
+                | Self::Wind
+                | Self::Hail
+                | Self::Reactor
+                | Self::Turbine
         )
     }
 }
 pub fn patches() -> Value {
     use NoisePatch::*;
     let list: Vec<_> = [
-        Footstep, Engine, Blaster, Impact, Rain, Wind, Thunder, Machinery,
+        Footstep, Engine, Blaster, Impact, Rain, Wind, Thunder, Machinery, Turbine, Hail, Press,
+        Shatter, Reactor,
     ]
     .iter()
-    .map(|p| json!({"id":p,"duration_ms":p.duration(),"looped":p.looped()}))
+    .map(|p| json!({"id":p,"duration_ms":p.duration(),"looped":p.looped(),"motor":p.motor()}))
     .collect();
-    json!({"patches":list,"surfaces":["concrete","gravel","metal","wood"],
-        "sources":["tone","triangle","motor","noise","grit","drops","sine","band_saw","band_square","band_triangle","band_motor"],
+    json!({"patches":list,"surfaces":["concrete","gravel","metal","wood","water","snow"],
+        "sources":["tone","triangle","motor","noise","grit","drops","sine","band_saw","band_square","band_triangle","band_motor","particles"],
+        "particles":Particles::default(),
         "max_layers":8,"max_variants":32,"default_throttle":40,"drive":{"modes":["direct","continuous"],"max_points":512,"max_ramp_ms":100}})
 }
 
@@ -130,6 +156,7 @@ fn hit(id: &str, source: Wave, level: u32, hz: [u32; 2], gate: [u32; 4], pan: i3
         level,
         hz: hz[0],
         end_hz: Some(hz[1]),
+        particles: None,
         pan,
         pulse_hz: 0,
         start_pct,
@@ -145,6 +172,7 @@ fn bed(id: &str, source: Wave, level: u32, hz: u32, pulse_hz: u32, pan: i32) -> 
         level,
         hz,
         end_hz: None,
+        particles: None,
         pan,
         pulse_hz,
         start_pct: 0,
@@ -154,6 +182,15 @@ fn bed(id: &str, source: Wave, level: u32, hz: u32, pulse_hz: u32, pan: i32) -> 
     }
 }
 
+fn grains(mut layer: Layer, density: u32, decay_ms: u32, scatter: u32, hardness: u32) -> Layer {
+    layer.particles = Some(Particles {
+        density,
+        decay_ms,
+        scatter,
+        hardness,
+    });
+    layer
+}
 impl Noise {
     pub fn duration(&self) -> u32 {
         self.duration_ms.unwrap_or_else(|| self.patch.duration())
@@ -161,6 +198,11 @@ impl Noise {
     pub(crate) fn expand(&mut self) {
         if self.layers.is_empty() {
             self.layers = self.defaults();
+        }
+        for layer in &mut self.layers {
+            if matches!(layer.source, Wave::Particles) {
+                layer.particles.get_or_insert_with(Particles::default);
+            }
         }
     }
     fn defaults(&self) -> Vec<Layer> {
@@ -185,6 +227,40 @@ impl Noise {
                         layers.push(hit("plate", Tone, 24, [676, 665], [1, 99, 1, 99], -13));
                         layers.push(hit("ring", Tone, 14, [1540, 1539], [3, 83, 1, 99], 17));
                     }
+                    Surface::Water => {
+                        layers.push(grains(
+                            hit(
+                                "splash",
+                                Wave::Particles,
+                                66,
+                                [850, 1750],
+                                [1, 99, 3, 82],
+                                -19,
+                            ),
+                            76,
+                            21,
+                            96,
+                            20,
+                        ));
+                        layers.push(hit("wash", Air, 28, [4200, 820], [13, 87, 8, 92], 24));
+                    }
+                    Surface::Snow => {
+                        layers.push(grains(
+                            hit(
+                                "crystals",
+                                Wave::Particles,
+                                64,
+                                [3100, 920],
+                                [1, 94, 6, 78],
+                                16,
+                            ),
+                            94,
+                            12,
+                            85,
+                            55,
+                        ));
+                        layers.push(hit("crush", Grit, 36, [4400, 1100], [4, 85, 16, 84], -12));
+                    }
                     Surface::Wood => {
                         layers.push(hit("knock", Triangle, 34, [380, 217], [4, 70, 2, 98], 12));
                         layers.push(hit("creak", Tone, 15, [530, 300], [32, 68, 23, 77], -10));
@@ -192,6 +268,102 @@ impl Noise {
                 }
                 layers
             }
+            Turbine => vec![
+                bed("rotor", Wave::BandMotor, 23, 49, 0, 0),
+                bed("compressor", Wave::Sine, 12, 338, 3, -16),
+                bed("blades", Wave::Sine, 7, 683, 6, 15),
+                bed("jet", Air, 34, 1640, 0, -12),
+                bed("wake", Air, 24, 710, 2, 22),
+            ],
+            Hail => vec![
+                grains(
+                    bed("roof", Wave::Particles, 72, 780, 0, -63),
+                    47,
+                    34,
+                    93,
+                    69,
+                ),
+                grains(
+                    bed("glass", Wave::Particles, 61, 1520, 0, 68),
+                    36,
+                    37,
+                    95,
+                    36,
+                ),
+                bed("squall", Air, 16, 2700, 1, -24),
+                bed("spray", Air, 14, 6800, 0, 27),
+            ],
+            Press => vec![
+                hit("ram", Air, 36, [3800, 830], [0, 41, 24, 70], -23),
+                hit("weight", Wave::Sine, 48, [173, 38], [29, 48, 1, 99], 0),
+                hit("plate", Wave::Sine, 21, [640, 620], [29, 71, 1, 99], 12),
+                grains(
+                    hit(
+                        "rattle",
+                        Wave::Particles,
+                        53,
+                        [980, 380],
+                        [30, 62, 2, 96],
+                        29,
+                    ),
+                    68,
+                    23,
+                    75,
+                    70,
+                ),
+                hit("vent", Air, 21, [4600, 1800], [58, 42, 4, 96], -21),
+            ],
+            Shatter => vec![
+                grains(
+                    hit(
+                        "shards",
+                        Wave::Particles,
+                        83,
+                        [2800, 1480],
+                        [0, 97, 1, 93],
+                        -33,
+                    ),
+                    56,
+                    29,
+                    89,
+                    68,
+                ),
+                grains(
+                    hit(
+                        "slivers",
+                        Wave::Particles,
+                        78,
+                        [3900, 1800],
+                        [4, 96, 3, 84],
+                        42,
+                    ),
+                    33,
+                    54,
+                    96,
+                    46,
+                ),
+                hit("fracture", Grit, 48, [8900, 1400], [0, 11, 2, 98], 0),
+                hit("body", Wave::Sine, 27, [370, 89], [0, 19, 1, 99], 0),
+            ],
+            Reactor => vec![
+                bed("core", Wave::Sine, 26, 64, 2, 0),
+                bed("flux", Wave::BandTriangle, 18, 129, 3, 17),
+                bed("coolant", Air, 22, 670, 1, -23),
+                grains(
+                    bed("discharge", Wave::Particles, 46, 2110, 0, 44),
+                    11,
+                    110,
+                    88,
+                    73,
+                ),
+                grains(
+                    bed("relay", Wave::Particles, 38, 932, 0, -48),
+                    7,
+                    148,
+                    63,
+                    30,
+                ),
+            ],
             Engine => vec![
                 bed("exhaust", Motor, 49, 32, 0, -9),
                 bed("block", Triangle, 24, 64, 0, 8),
@@ -255,6 +427,8 @@ fn stream(seed: u32, variation: u32, id: &str) -> u32 {
 #[derive(Debug, Serialize)]
 pub(crate) struct LayerEvent {
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) particles: Option<particles::Cloud>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) spectrum: Option<crate::oscillator::Spectrum>,
     id: String,
     source: Wave,
@@ -298,14 +472,17 @@ pub(crate) fn sequence(
     }
     if sound
         .throttle
-        .is_some_and(|x| sound.patch != NoisePatch::Engine || x > 100)
+        .is_some_and(|x| !sound.patch.motor() || x > 100)
     {
-        return Err(bad("throttle", "only valid for engine, expected 0–100"));
+        return Err(bad(
+            "throttle",
+            "only valid for engine or turbine, expected 0–100",
+        ));
     }
     let total = duration * 48;
     if let Some(d) = &sound.drive {
-        if sound.patch != NoisePatch::Engine {
-            return Err(bad("drive", "requires engine"));
+        if !sound.patch.motor() {
+            return Err(bad("drive", "requires engine or turbine"));
         }
         d.validate(total, path)?;
     }
@@ -364,10 +541,24 @@ pub(crate) fn sequence(
                 return Err(err("end_hz", "loop layers need a constant rate"));
             }
         }
+        if l.particles.is_some() && !matches!(l.source, Wave::Particles) {
+            return Err(err("particles", "requires particles source"));
+        }
+        if matches!(l.source, Wave::Particles) {
+            if sound.drive.is_some() {
+                return Err(err(
+                    "source",
+                    "particles require a steady patch without drive",
+                ));
+            }
+            if let Some((field, msg)) = l.particles.unwrap_or_default().invalid() {
+                return Err(err(field, msg));
+            }
+        }
         let offset = total * l.start_pct / 100;
         let frames = total * (l.start_pct + l.span_pct) / 100 - offset;
         let key = stream(seed, sound.variation, &l.id);
-        let engine = sound.patch == NoisePatch::Engine;
+        let engine = sound.patch.motor();
         let throttle = sound.throttle.unwrap_or(40);
         let scale = if engine {
             100 + throttle * 4
@@ -378,6 +569,10 @@ pub(crate) fn sequence(
         };
         let tune = |hz: u32| (hz * scale / 100).min(16000);
         let hz = tune(l.hz);
+        let end_hz = tune(l.end_hz.unwrap_or(l.hz));
+        let particles = matches!(l.source, Wave::Particles).then(|| {
+            particles::Cloud::new(l.particles.unwrap_or_default(), key, frames, hz, end_hz)
+        });
         let level = if engine {
             l.level * (70 + throttle * 30 / 100) / 100
         } else {
@@ -394,7 +589,7 @@ pub(crate) fn sequence(
                 seed: key,
                 variation: sound.variation,
                 hz,
-                end_hz: tune(l.end_hz.unwrap_or(l.hz)),
+                end_hz,
                 level,
                 pan: l.pan,
                 attack_frames: if looped {
@@ -407,7 +602,12 @@ pub(crate) fn sequence(
                 } else {
                     (frames * l.release_pct / 100).max(1)
                 },
-                cycles: looped.then(|| cycles(hz, frames)),
+                cycles: looped.then(|| {
+                    particles
+                        .as_ref()
+                        .map_or_else(|| cycles(hz, frames), |c| c.count)
+                }),
+                particles,
                 pulse_cycles: cycles(if engine { tune(l.pulse_hz) } else { l.pulse_hz }, frames),
             }),
         });
@@ -446,7 +646,9 @@ fn point(kind: Wave, key: u32, k: u32) -> i32 {
 }
 impl LayerEvent {
     pub fn sample(&self, t: u32, n: u32, phase: &mut u64) -> i32 {
-        let mut value = if let Some(bank) = &self.spectrum {
+        let mut value = if let Some(cloud) = &self.particles {
+            cloud.sample(t, n, self.cycles.is_some())
+        } else if let Some(bank) = &self.spectrum {
             let (p, step) = if let Some(count) = self.cycles {
                 let numerator = u64::from(count) << 32;
                 let n = u64::from(n);
@@ -529,6 +731,7 @@ pub fn variants(r: &Recipe, count: u32) -> Result<Vec<Value>> {
             "footstep-{}",
             json!(s.surface.unwrap_or_default()).as_str().unwrap()
         ),
+        NoisePatch::Turbine => format!("turbine-{:03}", s.throttle.unwrap_or(40)),
         NoisePatch::Engine => format!("engine-{:03}", s.throttle.unwrap_or(40)),
         p => json!(p).as_str().unwrap().to_owned(),
     };
@@ -558,6 +761,9 @@ mod tests {
             NoisePatch::Machinery,
             NoisePatch::Rain,
             NoisePatch::Wind,
+            NoisePatch::Hail,
+            NoisePatch::Reactor,
+            NoisePatch::Turbine,
         ] {
             for duration in [250, 1337, 12000] {
                 let sound = Noise {

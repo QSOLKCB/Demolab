@@ -88,6 +88,11 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     assert call("patches")["result"] == call("describe")["result"]["patches"]
+    designer=call("new","dockyard")
+    assert designer==call("check","examples/dockyard.json")["result"]["recipe"]
+    assert call("noise","turbine","--throttle","80")["cues"][0]["sound"]["throttle"]==80
+    for material in ("water","snow"):
+        assert call("noise","footstep","--surface",material)["cues"][0]["sound"]["surface"]==material
     flags=["noise","footstep","--surface","metal","--variation","7","--seed","13"]
     foot=call(*flags)
     frozen=call("freeze","-",data=json.dumps(foot).encode())
