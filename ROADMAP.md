@@ -2,6 +2,10 @@
 
 The offline recipe is the handoff between a game developer, an agent, the studio and the build. Keep each version reproducible and maintain explicit adapters when the sound changes.
 
+## v2.0.1 · Release packaging
+
+The [patch](RELEASE_NOTES-v2.0.1.md) aligns the CLI, browser and standalone filename with the Cargo version. The three downloads share a SHA-256 manifest. Recheck the extracted qualification inventory against the 594 fixed outputs, then compare the recorded binary, WASM and HTML hashes with the packaged files. Keep the [device checks](#next-checks) open until measured.
+
 ## v2.0.0 — THE SOUND OF INDEPENDENCE
 
 [Released on 29 December 2026](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) at [`33cb909`](https://github.com/QSOLKCB/Demolab/commit/33cb909da1e95e5362d627bcfdf8215900022759). All twelve refinements shipped after [v0.9.0 — The Curve Editor](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0). The audio profile stays at `demolab.pcm.v1` and cartridges use DMLB v1. The Git tag preserves the original Cargo metadata. The [CLI quick start](README.md#linux-quick-start) explains the subsequent package version correction.

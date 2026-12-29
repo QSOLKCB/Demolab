@@ -1,20 +1,20 @@
 [![Demolab — deterministic game audio for speech, sound effects and music](docs/demolab.svg)](https://qsolkcb.github.io/Demolab/)
 
-[![Release v2.0.0](https://img.shields.io/badge/release-v2.0.0-d4fa85?style=flat-square)](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0)
+[![Demolab v2.0.1](https://img.shields.io/badge/Demolab-v2.0.1-d4fa85?style=flat-square)](RELEASE_NOTES-v2.0.1.md)
 [![Sound engine CI on main](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml?query=branch%3Amain)
 [![Offline studio · single HTML file](https://img.shields.io/badge/offline-single_HTML-64efcb?style=flat-square)](#try-the-studio)
 [![48 kHz stereo PCM](https://img.shields.io/badge/PCM-48_kHz_stereo-b9a4ff?style=flat-square)](docs/API.md)
 [![Apache 2.0 licence](https://img.shields.io/badge/licence-Apache_2.0-dce1e6?style=flat-square)](LICENSE)
 
-# Demolab v2.0.0 — THE SOUND OF INDEPENDENCE
+# Demolab v2.0.1 — THE SOUND OF INDEPENDENCE
 
-**[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Download v2.0.0 with offline studio (ZIP)](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v2.0.0.zip)**
+**[Open the studio](https://qsolkcb.github.io/Demolab/) · [Edit Ion trail](https://qsolkcb.github.io/Demolab/#curve) · [Play Relay Run](https://qsolkcb.github.io/Demolab/#cartridge) · [Downloads](https://github.com/QSOLKCB/Demolab/releases) · [Verify the files](#verify-the-downloads)**
 
 Demolab turns JSON recipes into speech, sound effects and music for games. Shape a sound in the browser, hand the recipe to a developer or AI agent, and reproduce the WAV from the command line. The WebAssembly studio and native CLI share one Rust renderer. Both work offline.
 
 Try **Dockyard at dusk** in Noise Foundry. Change the hardness of the roof and listen to the same hailstones hit at exactly the same times. Then take the recipe into the [Agent Audio Workbench](#the-agent-audio-workbench) and reproduce the result from the CLI.
 
-QSOL-IMC · [Release notes](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) · [Linux quick start](#linux-quick-start) · [Qualification report](docs/QUALIFICATION.md) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
+QSOL-IMC · [Release notes](RELEASE_NOTES-v2.0.1.md) · [Linux quick start](#linux-quick-start) · [Qualification report](docs/QUALIFICATION.md) · [Roadmap](ROADMAP.md) · [Source notes](NOTICE)
 
 | Start with | Where to go |
 | --- | --- |
@@ -23,9 +23,23 @@ QSOL-IMC · [Release notes](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## Verify the downloads
+
+Version 2.0.1 aligns the command line, browser title and offline filename with the Cargo package. The renderer still uses `demolab.pcm.v1` and DMLB v1. The [original v2.0.0 archive](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) retains its historical package metadata.
+
+Keep the three v2.0.1 downloads and `SHA256SUMS` together. On Linux, run `sha256sum --check SHA256SUMS` before extracting. The manifest verifies the exact distribution files. Builds on other hosts may have different hashes.
+
+| File | What to open |
+| --- | --- |
+| `Demolab-v2.0.1.html` | Open the studio directly in a browser, even offline. |
+| `Demolab-v2.0.1-linux-x86_64.tar.gz` | Extract into an empty directory and run `./demolab --version` inside `Demolab/`. |
+| `Demolab-v2.0.1-qualification.zip` | Extract to a separate empty directory and open `listening/index.html` at low volume. Keep the WAVs beside the page. |
+
+See the [release notes](RELEASE_NOTES-v2.0.1.md) for offline verification of the evidence with the Linux bundle.
+
 ## What's new in v2.0.0
 
-The twelve refinements below build on [v0.9.0 — The Curve Editor](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0). Open the studio online or [run the tagged copy offline](#try-the-studio) to follow along.
+The twelve refinements below build on [v0.9.0 — The Curve Editor](https://github.com/QSOLKCB/Demolab/releases/tag/v0.9.0). Open the studio online or [run the studio offline](#try-the-studio) to follow along.
 
 ### Between the Revs
 
@@ -154,15 +168,7 @@ To build your own bank, edit a mix or solo a stem in **Studio**. In **Cartridge*
 
 ![The Airlock scene with three bus strips, draggable EQ over two measured spectra and a stereo listener map.](docs/studio.jpg)
 
-Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/) and select **Save offline studio** to keep the current build. To use **v2.0.0** offline, extract the [tagged source ZIP](https://github.com/QSOLKCB/Demolab/archive/refs/tags/v2.0.0.zip) and open the top-level `index.html` in your browser. The single file includes the WASM module. It works offline without a server, build tools, accounts or a model.
-
-On Linux, verify the extracted v2.0.0 studio from the directory containing `index.html`. The checksum covers the HTML file, including its embedded renderer.
-
-```sh
-sha256sum --check <<'EOF'
-a764b2819882df12f594241db7e5ab6ef8524c433a892119f7dc2ff722379005  index.html
-EOF
-```
+Open [Demolab on GitHub Pages](https://qsolkcb.github.io/Demolab/) and select **Save offline studio** to keep the current build. For v2.0.1 open `Demolab-v2.0.1.html` or the top-level `index.html` in the corresponding source tree. The single file includes the WASM module and works offline without a server or build tools.
 
 1. Play **Airlock · indoor**. Listen for the flyby moving left to right and the score dropping under the two radio calls. Use **Solo** on Music to hear the gain changes in isolation.
 2. **Pin A**, then choose **Outdoor** in the desk. The same seven cues now play with shorter reflections and a brighter effects bus. **Play A** recalls the original. **Restore A** brings its settings back.
@@ -311,7 +317,7 @@ demolab verify ion-trail
 
 Listen to `ion-trail/mix.wav` and inspect `ion-trail/receipt.json`. Keep the exported path for the remaining examples.
 
-**Which version should I see?** This checkout reports `demolab 2.0.0 demolab.pcm.v1`. The [v2.0.0 tag](https://github.com/QSOLKCB/Demolab/tree/v2.0.0) predates the package metadata correction, so compiling that exact archive reports `demolab 0.9.0 demolab.pcm.v1`. Both use the same PCM profile and DMLB v1 format.
+**Which version should I see?** This checkout reports `demolab 2.0.1 demolab.pcm.v1`. The [v2.0.0 tag](https://github.com/QSOLKCB/Demolab/tree/v2.0.0) predates the package metadata correction, so compiling that exact archive reports `demolab 0.9.0 demolab.pcm.v1`. Both use the same PCM profile and DMLB v1 format.
 
 For a prebuilt Linux x86-64 bundle, open a successful [Sound engine run on main](https://github.com/QSOLKCB/Demolab/actions/workflows/check.yml?query=branch%3Amain) and select **Demolab-linux-x86_64** while its artifacts are available. Sign in to GitHub, check the run's commit, unzip the artifact and compare `sha256sum Demolab-linux-x86_64.tar.gz` with the digest in **Package native CLI and examples**. After a match, extract the archive and run `./demolab --version` inside `Demolab/`.
 
@@ -328,11 +334,11 @@ uv run --offline --no-project python tools/build.py
 xdg-open dist/index.html
 ```
 
-Only the browser build script needs Python. Plain `python3 tools/build.py` works too.
+The studio build and version checks use Python 3.11 or newer for the standard library TOML reader. Plain `python3 tools/build.py` works too.
 
 ### GitHub Pages
 
-For a local Cargo home different from CI, follow the [build path instructions](docs/REFINEMENT.md#build-reproducibility) when refreshing Pages. The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/`, `sdk/`, `examples/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
+For a local Cargo home different from CI, follow the [build path instructions](docs/REFINEMENT.md#build-reproducibility) when refreshing Pages. The site serves the generated root `index.html` directly. It contains the WASM module, styles, scripts, licence and presets. Make edits in `web/`, `sdk/`, `examples/` and the Rust sources. Run `python3 tools/build.py && cp dist/index.html index.html` after changing the package version, studio, embedded examples, schema, notices or engine. Commit the refreshed file with the source. CI compares it byte for byte with a fresh build and tests the site at the project path `/Demolab/`. The unbundled HTML in `web/` is a template.
 
 ## Render a directory of WAVs
 
