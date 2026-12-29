@@ -55,7 +55,7 @@ CLI exit codes are **0** for success, **1** for I/O or a verification mismatch, 
 
 ## Recipe rules
 
-Use the [machine-readable schema](../recipe.schema.json) for structure and `check` for cross-field constraints. The compiler accepts one to 32 cues. Cue IDs must be unique. An optional explicit frame count sets the full render length and must accommodate the last cue and requested mixer tail. Otherwise the last cue end plus the tail determines the length. Maximum duration is 1,440,000 frames (30 s). The sum of all event lengths, including concurrent notes, cannot exceed 8,640,000 frames.
+Use the [machine-readable schema](../recipe.schema.json) for structure and `check` for cross-field constraints. The compiler accepts one to 32 cues. Cue IDs must be unique. An optional explicit frame count sets the full render length and must accommodate the last cue and requested mixer tail. For propagated cues the cue end includes travel and early reflections. Without explicit frames, the latest cue end plus the tail determines the length. Maximum duration is 1,440,000 frames (30 s). The sum of all event lengths, including concurrent notes, cannot exceed 8,640,000 frames.
 
 | Field | Meaning |
 | --- | --- |
@@ -67,7 +67,7 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
 | mixer | Optional [mixing desk](MIXER.md) with speech, sfx, music, sidechain, room, tail_ms and ceiling |
 | cues[].bus | Optional destination override, one of speech, sfx or music |
-| cues[].spatial | Optional listener-relative starting point, destination and occlusion |
+| cues[].spatial | Optional starting point, destination, occlusion and [3D propagation](MIXER.md#3d-propagation) |
 | cues[].sound | Exactly one conductor, spectral, tracker, noise, voice, speech, sfx or music definition |
 
 Normalized recipes containing a mixer, routing, spatial settings, conductor, spectral, tracker, noise or voice cues must fit within 65,280 bytes.
@@ -119,7 +119,7 @@ Use the [curve and score contract](SPECTRAL.md#edit-a-curve-and-its-notes) for t
 }
 ```
 
-The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with three optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus` and `/cues/N/spatial`. Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with four optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial` and `/cues/N/spatial/acoustics` (requires a spatial object). Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
 
 ## Files and verification
 
@@ -138,6 +138,16 @@ The [cartridge guide](CARTRIDGE.md) defines the [manifest](../bank.schema.json),
 Native callers can use `demolab_core::decode::<Recipe>`, `plan`, `render` and `Audio::wav` or pass request bytes to `demolab_core::handle` for the same JSON contract. The reply owns the JSON value and any WAV bytes. A caller should inspect `ok` before using the audio.
 
 In JavaScript import `soundEngine` from [web/engine.js](../web/engine.js), pass the WASM bytes once, and call the returned function with an API object. It returns `{json, wav}`. The adapter copies input to `input()`, calls `run(length)` and copies the JSON at `response()` and the WAV at `audio()` before the next call. The ABI uses one synchronous staging area per instance. Do not retain memory views across calls. The studio embeds the module for offline use.
+
+## Arrival frames
+
+`mixer` returns `acoustics` defaults, axis order, propagation speed and the speed limit. For cues using this option, `check`, `plan`, `render`, `meters` and `inspect` include `result.arrivals[]` keyed by cue ID. The same `arrival` object appears on each affected plan track. Track `at` and `frames` still describe emission.
+
+```jsonl
+{"op":"plan","id":"pass","recipe":{"name":"Pass","format":"demolab.v1","cues":[{"id":"flyby","spatial":{"x_cm":-300,"z_cm":95,"to":[300,95],"acoustics":{"y_cm":75,"to_y_cm":25,"end_occlusion":50,"reflections":35}},"sound":{"kind":"sfx","patch":"siren","duration_ms":1800}}]}}
+```
+
+Absolute `first_frame_lr` and `direct_end_exclusive_lr` bound the direct signal per ear. Fractional arrivals can affect the preceding whole frame through interpolation. `reflection_offsets` are delays relative to the direct signal, zero when disabled. `end_exclusive` includes both taps and excludes the desk tail. These bounds do not predict the first nonzero or audible sample.
 
 ## Engine traces
 

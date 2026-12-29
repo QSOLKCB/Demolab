@@ -249,18 +249,27 @@ function drawEmitter(){
   $('spatialToggle').onclick=()=>edit(c=>{
     if(s)delete c.spatial;else c.spatial={x_cm:0,z_cm:100};
   });
-  $('moveCue').setAttribute('aria-pressed',!!s?.to);
+  $('moveCue').setAttribute('aria-pressed',!!s?.to||s?.acoustics?.to_y_cm!=null);
   $('moveCue').disabled=!s;
   $('moveCue').onclick=()=>edit(c=>{
-    if(s.to)delete c.spatial.to;else c.spatial.to=[s.x_cm>0?-150:150,s.z_cm];
+    if(s.to||s.acoustics?.to_y_cm!=null){
+      delete c.spatial.to;
+      if(c.spatial.acoustics)delete c.spatial.acoustics.to_y_cm;
+    }else c.spatial.to=s.acoustics?[s.x_cm,s.z_cm]:[s.x_cm>0?-150:150,s.z_cm];
   });
+  const a=s?.acoustics;
+  const listener=a?.listener_cm||[0,0,0];
+  const facing=a?.facing||'front';
+  const rotation=['front','right','back','left'].indexOf(facing);
+  drawAcoustics(cue,edit,rotation);
   const parent=$('mapInputs');parent.replaceChildren();
   const {ctx,el,w,h}=specCanvas('mapView');
   const start=s?[s.x_cm,s.z_cm]:[0,0];
-  const points=s?.to?[start,[...s.to]]:[start];
-  const scale=Math.max(200,...points.flat().map(x=>Math.abs(x)));
+  const points=s?.to||a?.to_y_cm!=null?[start,[...(s.to||start)]]:[start];
+  const origin=[listener[0],listener[2]];
+  const scale=Math.max(200,...points.flatMap(pt=>pt.map((x,i)=>Math.abs(x-origin[i]))));
   const k=Math.max(1,Math.min(w-50,h-52))/(2*scale);
-  const xy=([x,z])=>[w/2+x*k,h/2-z*k];
+  const xy=([x,z])=>[w/2+(x-origin[0])*k,h/2-(z-origin[1])*k];
   const path=()=>{
     ctx.fillStyle='#111316';ctx.fillRect(0,0,w,h);
     ctx.strokeStyle='#30353a';ctx.lineWidth=1;
@@ -268,9 +277,10 @@ function drawEmitter(){
       ctx.beginPath();ctx.arc(w/2,h/2,k*scale*factor,0,Math.PI*2);ctx.stroke();
     }
     ctx.fillStyle='#31373b';ctx.fillRect(w/2,0,1,h);ctx.fillRect(0,h/2,w,1);
-    ctx.fillStyle='#aeb7c4';ctx.fillText('FRONT',w/2-16,14);
-    ctx.fillText('REAR',w/2-12,h-7);ctx.fillText('L',10,h/2-6);ctx.fillText('R',w-18,h/2-6);
-    ctx.fillStyle='#eee';ctx.beginPath();ctx.moveTo(w/2,h/2-9);ctx.lineTo(w/2-6,h/2+6);ctx.lineTo(w/2,h/2+3);ctx.lineTo(w/2+6,h/2+6);ctx.fill();
+    ctx.fillStyle='#aeb7c4';ctx.fillText(a?'+Z':'FRONT',w/2-16,14);
+    ctx.fillText(a?'−Z':'REAR',w/2-12,h-7);ctx.fillText(a?'−X':'L',10,h/2-6);ctx.fillText(a?'+X':'R',w-18,h/2-6);
+    ctx.save();ctx.translate(w/2,h/2);ctx.rotate(rotation*Math.PI/2);ctx.translate(-w/2,-h/2);
+    ctx.fillStyle='#eee';ctx.beginPath();ctx.moveTo(w/2,h/2-9);ctx.lineTo(w/2-6,h/2+6);ctx.lineTo(w/2,h/2+3);ctx.lineTo(w/2+6,h/2+6);ctx.fill();ctx.restore();
     if(!s){ctx.fillText('Enable Spatial to place this cue',12,30);return}
     if(points.length>1){
       ctx.beginPath();ctx.setLineDash([5,4]);ctx.moveTo(...xy(points[0]));ctx.lineTo(...xy(points[1]));
@@ -290,7 +300,7 @@ function drawEmitter(){
   points.forEach((pt,i)=>pt.forEach((v,j)=>{
     const key=j?'z_cm':'x_cm';
     deskInput(parent,'pos-'+i+j,(i?'End ':'')+(j?'Z':'X')+' cm',v,-10000,10000,n=>edit(c=>{
-      if(i)c.spatial.to[j]=n;else c.spatial[key]=n;
+      if(i)(c.spatial.to??=[...start])[j]=n;else c.spatial[key]=n;
     }));
   }));
   deskInput(parent,'occlusion','Block %',s.occlusion,0,100,v=>edit(c=>c.spatial.occlusion=v));
@@ -300,7 +310,7 @@ function drawEmitter(){
     index=points.length===2&&dist(points[1])<dist(points[0])?1:0;
   },e=>{
     points[index]=[(e.offsetX-w/2)/k,(h/2-e.offsetY)/k].map((v,j)=>{
-      const n=Math.max(-10000,Math.min(10000,Math.round(v)));
+      const n=Math.max(-10000,Math.min(10000,Math.round(v+origin[j])));
       $('pos-'+index+j).value=n;
       return n;
     });
@@ -309,4 +319,56 @@ function drawEmitter(){
     if(index)c.spatial.to=points[1];
     else [c.spatial.x_cm,c.spatial.z_cm]=points[0];
   }),drawEmitter);
+}
+
+// Coordinates stay in world space while the listener turns. Mirror across
+// the listener's forward axis, leaving every other cue untouched.
+function drawAcoustics(cue,edit,rotation){
+  const s=cue.spatial,a=s?.acoustics;
+  const fields=$('acousticInputs'),info=$('arrivalTime');
+  fields.replaceChildren();
+  $('acousticActions').hidden=!s;
+  fields.hidden=info.hidden=!a;
+  if(!s)return;
+  $('propagate').setAttribute('aria-pressed',!!a);
+  $('propagate').onclick=()=>edit(c=>{
+    if(a)delete c.spatial.acoustics;
+    else c.spatial.acoustics={reflections:35};
+  });
+  $('reflectPath').onclick=()=>edit(c=>{
+    const j=rotation%2,axis=j?'z_cm':'x_cm';
+    const mirror=x=>2*(a?.listener_cm[j*2]??0)-x;
+    c.spatial[axis]=mirror(s[axis]);
+    if(s.to)c.spatial.to[j]=mirror(s.to[j]);
+  });
+  $('previewStereo').onclick=()=>play(current,0,false,.2);
+  $('previewMono').onclick=()=>{
+    const pcm=current.pcm.slice();
+    for(let i=0;i<pcm.length;i+=2)pcm[i]=pcm[i+1]=Math.trunc((pcm[i]+pcm[i+1])/2);
+    play({...current,pcm},0,false,.2);
+  };
+  if(!a)return;
+  const set=fn=>edit(c=>fn(c.spatial.acoustics));
+  const field=(key,label,value,min=-10000,max=10000)=>
+    deskInput(fields,'space-'+key,label,value,min,max,v=>set(o=>o[key]=v));
+  field('y_cm','Y cm',a.y_cm);
+  if(s.to||a.to_y_cm!=null)field('to_y_cm','End Y cm',a.to_y_cm??a.y_cm);
+  field('reflections','Early %',a.reflections,0,100);
+  field('end_occlusion','End block %',a.end_occlusion??s.occlusion,0,100);
+  for(const [i,axis] of ['X','Y','Z'].entries()){
+    deskInput(fields,'ear-'+axis,'Listener '+axis+' cm',a.listener_cm[i],-10000,10000,
+      v=>set(o=>o.listener_cm[i]=v));
+  }
+  const label=newNode('label',fields);
+  label.textContent='Facing';
+  const direction=newNode('select',label);
+  direction.id='space-facing';
+  for(const [key,name] of [['front','+Z'],['right','+X'],['back','−Z'],['left','−X']]){
+    direction.add(new Option(name,key));
+  }
+  direction.value=a.facing;
+  direction.onchange=()=>set(o=>o.facing=direction.value);
+  const arrival=current.arrivals.find(x=>x.cue===cue.id).arrival;
+  const [l,r]=arrival.first_frame_lr;
+  info.textContent='Arrival frames · L '+l+' / R '+r+' · Last with early reflections '+(arrival.end_exclusive-1);
 }

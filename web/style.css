@@ -617,3 +617,7 @@ button:disabled{cursor:default}
 #revs input,#revs select {width:100%;min-width:0}
 #driveWave {display:block;width:100%;background:#10141c;border-radius:6px}
 #driveStats {white-space:pre-line;line-height:1.6;margin-top:8px;font-variant-numeric:tabular-nums}
+
+#acousticActions:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+#desk #acousticActions button{font-size:12px;height:31px;padding:0 9px}
+#arrivalTime{line-height:1.5;font-variant-numeric:tabular-nums}

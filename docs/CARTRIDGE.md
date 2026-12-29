@@ -172,3 +172,7 @@ let [left, right] = motor.next_frame();
 ```
 
 Start the voice at the cue offset. It includes gain and pan and returns unclamped i32 PCM counts before spatial and bus processing. Accumulate in a wide bus and saturate once. The host owns stopping and release. The last target persists past the cue duration. At coincident frames the saved point wins. Invalid controls return false. Existing Rust struct literals for Noise need `drive: None`.
+
+## Propagated assets
+
+The [3D path](MIXER.md#3d-propagation) is printed into prepared stereo PCM. Use the matching renderer when loading the bank. Schedule play at emission time and check `plan` for listener arrival and decoded length. Delays count toward the bank frame budget. Recheck any loop seam. C99 and WASM slot pan and gain still operate on the prepared signal. There is no listener command or DMLB layout change.

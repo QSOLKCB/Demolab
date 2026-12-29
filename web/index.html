@@ -47,6 +47,14 @@ __CARTRIDGE_PANEL__
       <div class="plotKey"><span id="mapScale"></span><button id="spatialToggle" aria-pressed="false">Spatial</button><button id="moveCue" aria-pressed="false">Motion</button></div>
       <canvas id="mapView" aria-label="Listener map in centimetres. Drag a position or use the coordinates below."></canvas>
       <div id="mapInputs" class="deskInputs"></div>
+      <div id="acousticActions" hidden>
+        <button id="propagate" aria-pressed="false">3D propagation</button>
+        <button id="reflectPath">Mirror path</button>
+        <button id="previewStereo">Stereo</button>
+        <button id="previewMono">Mono</button>
+      </div>
+      <div id="acousticInputs" class="deskInputs" hidden></div>
+      <p id="arrivalTime" class="small" role="status" hidden></p>
     </div>
   </div>
 </section>
@@ -318,7 +326,7 @@ __CARTRIDGE_PANEL__
 <dialog id="info"><div class="label"><h2>The Curve Editor</h2><button class="flat" data-close>Close</button></div>
 <p>Cartridge loads a verified six-asset bank. Play the Relay Run demo or drive with A, S and D. Switch between 2D and 3D. Save the event log and bank together to replay your take in a game or with the CLI.</p>
 <p>Use Studio take to add the current scene or solo stem. Use take only starts a new bank with that selection. Open bank accepts a DMLB file or a manifest. Reset demo replaces the bank. Save your edits first.</p>
-<p>Airlock plays the same cues indoors and outdoors. Pin A, switch the room preset and compare. Mixer adds neutral bus controls to any other scene. Each strip has a gain fader, balance, duck amount and room send. Filters and compression sit below. Solo keeps the other buses in the sidechain and limiter.</p>
+<p>Airlock plays the same cues indoors and outdoors. Enable 3D propagation for a cue, adjust height and listener coordinates, then mirror the path. Stereo and Mono preview the selected output at reduced level. Pin A, switch the room preset and compare. Mixer adds neutral bus controls to any other scene. Each strip has a gain fader, balance, duck amount and room send. Filters and compression sit below. Solo keeps the other buses in the sidechain and limiter.</p>
 <p>Drag the three EQ handles to adjust the low, mid and high bands. The two spectra measure the selected stem with its EQ flat and with your edits. Drag the start and end points on the listener map to move a cue. Front is up, right is positive X. Motion uses stereo level, delay and filtering.</p>
 <p>Midnight intercept turns 60 Hz gameplay inputs into four continuous music layers. Select a tick to see where it lands, then edit the intensity or stinger. Insert adds the entered tick. Apply replaces the selected one. A blank intensity holds the preceding value.</p>
 <p>Perform live starts a fresh run. State and stinger pads schedule changes on the chosen grid. Keep take replaces the selected cue’s trace. Save trace exports just the inputs. Save frozen includes the checked decisions. Pin A before performing to retain the original.</p>

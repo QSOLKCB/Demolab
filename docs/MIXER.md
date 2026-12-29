@@ -66,6 +66,31 @@ The render ends at the last cue end plus 48 frames per tail millisecond. An expl
 
 Distance attenuates by inverse radius beyond one metre. A source to one side attenuates and delays the far ear by up to 30 frames (0.625 ms). Rear sources lose high frequencies. Occlusion adds filtering and up to 50% level loss. This is a horizontal stereo approximation without elevation, measured HRTFs or scene geometry. Far-ear delays stay inside the cue. Individual generator auditions skip desk effects. Use **Play mix** or **Solo** for the processed result.
 
+## 3D propagation
+
+Add `acoustics: {}` inside a spatial object to opt in. Omit it or use null to recover the original horizontal renderer. Rust callers constructing `Spatial` literals can add `acoustics: None` or use the default. Use an updated renderer for new assets.
+
+```sh
+demolab new indoor > hall.json
+demolab set hall.json /cues/0/spatial/acoustics '{"reflections":35}' > flight.json
+demolab plan flight.json
+demolab render flight.json --out flight --stems
+demolab verify flight
+demolab mix flight.json --preset outdoor > yard.json
+```
+
+| Acoustics field | Meaning |
+|---|---|
+| `y_cm`, `to_y_cm` | Start height defaults to 0. End height defaults to start. Omitting spatial `to` holds X and Z, allowing vertical travel. |
+| `listener_cm` | Stationary [X,Y,Z] for this cue, default [0,0,0]. Coordinates are integers from −10000 through 10000 cm. Positive Y is up. |
+| `facing` | `front` (+Z, default), `right` (+X), `back` (−Z), `left` (−X). |
+| `end_occlusion` | Integer 0–100, interpolated from spatial `occlusion`. Defaults to the starting value. |
+| `reflections` | Integer 0–100. Default 0. The studio enables 35 for the comparison. Room size sets tap spacing, damping shapes the returns. |
+
+The map shows X/Z in world coordinates centered on the listener. Its arrow shows facing. **Motion** enables the end position. Drag the start and end or edit coordinates, including height, below the map. **Mirror path** changes only the current cue across the listener’s forward axis. **Stereo** and **Mono** audition the selected mix or solo at 20% with preview edge fades. Mono averages L and R. Export retains the original stereo PCM. The displayed last frame includes early reflections and excludes the late room tail.
+
+The compiler rejects speeds over 8575 cm/s. Allow time after the final emission for propagation, early reflections and the desk tail. Inspect [arrival frames](API.md#arrival-frames) or leave the length automatic. See [the comparison report](SPATIAL.md) for limitations.
+
 ## JSON Lines and verification
 
 ```jsonl
