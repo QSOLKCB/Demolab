@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R004 · THE VOICE REFINERY
+
+[Development implementation and measurements](docs/REFINERY.md). Voice Factory now offers connected phones, moving formants, expressive pitch contours, additional game pronunciations and a tunable radio channel. Compare the [dispatch](examples/refinery.json), cast, cries and Airlock mix with the [listening generator](tools/voices.py). Original voices remain available unchanged.
+
+**Open qualification.** Physical listening, pronunciation and consonant recognition, short-phone timing, fatigue and dialogue masking remain open. Join durations are experimental. The small English dictionary, phrase resets at pauses and stylised pulse source limit naturalness. Hardware latency and live streaming synthesis remain unqualified. DML-R005 — THE TRACKER REFINERY is the next proposed mission.
+
 ## DML-R003 · THE OSCILLATOR FOUNDRY
 
 [Development implementation and measurements](docs/OSCILLATORS.md). The tracker offers optional harmonic table reconstruction, additive synthesis, FM, PM and subtractive filtering. Noise Foundry adds five periodic sources. The new harmonic limits account for sweeps, throttle and approaching sources. Existing recipes retain their synthesis paths.
 
-**Open qualification.** Two high-frequency probes establish reductions at specific image frequencies. Broadband modulation, fractional spatial resampling, low-note brightness, device playback and listening preference need separate evaluation. The 24-partial limit trades brightness for bounded work. [Generate matched pairs](tools/oscillators.py) before choosing a new sound. DML-R004 — THE VOICE REFINERY is the next proposed mission.
+**Open qualification.** Two high-frequency probes establish reductions at specific image frequencies. Broadband modulation, fractional spatial resampling, low-note brightness, device playback and listening preference need separate evaluation. The 24-partial limit trades brightness for bounded work. [Generate matched pairs](tools/oscillators.py) before choosing a new sound.
 
 ## DML-R002 · THE SPATIAL ENGINE
 
@@ -57,7 +63,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 |---|---|
 | DML-R002 — THE SPATIAL ENGINE | [Development implementation](docs/SPATIAL.md) of moving sources, distance, Doppler, occlusion and early reflections with existing environmental reverb. Listening pending. |
 | DML-R003 — THE OSCILLATOR FOUNDRY | [Development implementation](docs/OSCILLATORS.md) of band-limited sources, wavetable reconstruction, additive and subtractive synthesis, FM and phase modulation. Listening pending. |
-| DML-R004 — THE VOICE REFINERY | Phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. |
+| DML-R004 — THE VOICE REFINERY | [Development implementation](docs/REFINERY.md) of phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. Listening pending. |
 | DML-R005 — THE TRACKER REFINERY | Pattern editing and interpolation, instruments, automation, arrangement, sample manipulation and original procedural composition. |
 | DML-R006 — THE SPECTRAL WORKBENCH | FFT analysis, spectrograms, waveform inspection, harmonic decomposition, spectral editing, data sonification and numerical validation. |
 | DML-R007 — THE LIVING SCORE | Adaptive arrangements, smooth transitions, scoring layers, event cues, quantisation and deterministic performance replay. |

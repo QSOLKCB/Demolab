@@ -48,7 +48,23 @@ The cue's `sound.kind` is `voice`. The resulting track uses the existing `speech
 | `pitch` | Base pitch, 65–260 Hz. Omit or use null to follow character. |
 | `speed` | Integer percent, 60–180, default 100. Applies to pauses and frozen segments too. |
 | `radio` | Integer percent, 0–100, default 0. Mixes in band-limited, saturated, quantised speech with seeded static. |
+| `refinery` | Optional [connected speech](#connected-speech) settings. Omit or use null for classic DML-002. |
 | `phones` | Omit or use an empty array to generate automatically. A nonempty list of 1–256 segments takes priority over text and pronunciation. At least one must sound. |
+
+### Connected speech
+
+Switch **Voice engine** to **Voice Refinery** or pass `--refinery '{}'` to `voice` or `cry`. Use `voices` for defaults and limits. These options are integers in a single object. Unknown fields fail validation.
+
+| Field | Range | Default | Effect |
+| --- | --- | --- | --- |
+| `join_ms` | 0–50 | 16 | Smooth incoming pitch, formants, noise colour, voicing and stress gain over at most half the receiving phone. Zero changes targets immediately and keeps oscillator state. |
+| `formant_pct` | 80–120 | 100 | Scale all three resonance frequencies after accent and character adjustments. |
+| `expression` | 0–150 | 100 | Scale the stress pitch lift and signed bend. Zero keeps the base pitch and retains level stress. |
+| `band_hz` | 1800–6000 | 3400 | Tune two low-pass poles on the radio channel. Set `radio` above zero to hear them. |
+
+**Play join** previews up to 120 ms either side of the selected connected boundary. Voice Factory auditions run at 20% with 5 ms edge fades. Cue WAV retains the rendered level. The display shows target frequencies. The plan adds `transition` with `connected`, `continues`, `frames` and `band_hz`. A pause or stop closure ends the phrase and resets all filter and oscillator state. Timings stay fixed for explicit phones.
+
+For automatic speech the extra vocabulary includes airlock, oxygen, emergency, engine, station and signal. Dictionary overrides still win. Punctuation reaches the last vowel through stop closures. Freeze before switching modes to hold the original pronunciation and bends fixed. Use the [engineering report](REFINERY.md) for measurements and listening instructions.
 
 ### Phone alphabet
 
