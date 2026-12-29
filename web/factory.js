@@ -55,7 +55,7 @@ function drawFactory(cue){
       const pcm=decodePcm(wav).slice(start*2,(start+frames)*2);
       const signal=[Int16Array.from({length:frames},(_,i)=>pcm[2*i]||pcm[2*i+1]),
         new Int16Array(frames),new Int16Array(frames)];
-      play({pcm,signal,frames});
+      play({pcm,signal,frames},0,false,0.2);
     }catch(err){setHint(err.message,true)}
   }
   $('exportCue').onclick=()=>{
@@ -76,6 +76,38 @@ function drawFactory(cue){
         s[key]=node.value===''?null:Number(node.value);
       }else s[key]=node.value;
     });
+  }
+  const settings=v.refinery;
+  $('voiceMode').value=settings?'connected':'classic';
+  $('voiceMode').onchange=()=>edit(s=>{
+    if($('voiceMode').value==='classic')delete s.refinery;
+    else s.refinery={...catalog.refinery.defaults};
+    phoneIndex=0;
+  });
+  for(const key of Object.keys(catalog.refinery.defaults)){
+    const node=$(key);
+    node.parentElement.hidden=!settings;
+    if(!settings)continue;
+    node.value=settings[key];
+    node.disabled=key==='band_hz'&&!v.radio;
+    node.onchange=()=>edit(s=>{
+      if(!node.value)throw Error('Enter a value for '+key);
+      s.refinery[key]=Number(node.value);
+    });
+  }
+  const join=event.transition;
+  $('hearJoin').hidden=$('joinInfo').hidden=!join;
+  if(join){
+    const prev=events[phoneIndex-1];
+    $('hearJoin').disabled=!join.connected;
+    $('hearJoin').onclick=()=>{
+      const lead=Math.min(prev.frames,5760);
+      audition(event.at-lead,lead+Math.min(event.frames,5760));
+    };
+    const from=join.connected?prev.formants.join(' / ')+' → ':'';
+    $('joinInfo').textContent=event.symbol==='_'?'Silent pause · voice state resets':
+      (join.connected?prev.symbol+' → '+event.symbol+' · '+join.frames+' transition frames':'Phrase start')+
+      ' · F1 / F2 / F3 · '+from+event.formants.join(' / ')+' Hz';
   }
   $('pitch').placeholder=catalog.characters.find(c=>c.id===v.character).pitch+' auto';
   $('delivery').value=v.delivery;

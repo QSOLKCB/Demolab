@@ -596,12 +596,28 @@ def main():
         page.select_option("#accent","rhotic")
         page.fill("#radio","90")
         page.locator("#radio").press("Tab")
+        page.select_option("#voiceMode","connected")
+        for key,value in [("join_ms","18"),("expression","125"),("formant_pct","95"),("band_hz","2500")]:
+            page.fill("#"+key,value)
+            page.locator("#"+key).press("Tab")
+        page.locator("#phones button").nth(2).click()
+        expect(page.locator("#joinInfo")).to_contain_text("864 transition frames")
+        click("hearJoin")
         click("roll")
         click("edit")
-        cast=json.loads(save("save"))["cues"]
+        comparison=json.loads(save("save"))
+        cast=comparison["cues"]
+        assert all(c["sound"]["refinery"]==dict(join_ms=18,expression=125,formant_pct=95,band_hz=2500) for c in cast)
+        refined=Path(tmp)/"refined"
+        subprocess.run(["target/release/demolab","render","-","--out",str(refined)],
+                       input=json.dumps(comparison).encode(),check=True,capture_output=True)
         assert len(set(c["sound"]["character"] for c in cast))==4
         assert all(c["sound"]["text"]=="QSOL online!" and c["sound"]["radio"]==90 for c in cast)
         page.locator("#editor [data-close]").click()
+        assert save("export")== (refined/"mix.wav").read_bytes()
+        page.select_option("#voiceMode","classic")
+        assert not page.is_visible("#joinInfo")
+        print("PASS connected phones, join preview, cast controls and native WAV parity")
         click("pin")
         page.select_option("#scene","cries")
         compare("cries")
