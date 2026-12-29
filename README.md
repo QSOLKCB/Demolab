@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Living Score · development build
+
+Open this checkout’s `index.html` and choose **Signal crossing**. Select tick **145** to see why the lead keeps playing when intensity dips below 50. Pin A, switch **Transitions** to **Classic** and compare bars two and three. Try **Perform live** to record a new trace. [Reproduce the seven takes](docs/LIVING-SCORE.md).
+
 ## The Spectral Workbench · development build
 
 Open this checkout’s `index.html`, select **Switchyard**, open **Spectrum** and change **Whole render** to **Workbench**. Click the spectrogram to move the analysis cursor or use **Largest step** to zoom into the stereo waveform. Choose a MIDI pitch to measure its first eight harmonics. **Edit harmonics** transfers relative levels to the tracker. **Sonify RMS** opens the measured envelope in the Curve Editor. [See the workbench and reproduce the measurements](docs/WORKBENCH.md).
