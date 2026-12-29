@@ -35,7 +35,7 @@ For a release, include the recipe, event log, tool version, hashes and reproduct
 
 [Development implementation and benchmarks](docs/CARTRIDGE-REFINERY.md). Prepared banks reuse identical PCM. The runtime mixes active voices in contiguous spans, reserves free slots on request and accepts bounded event pages. The studio estimates storage savings and checks slot use. [Rebuild the comparisons](tools/cartridges.py) with the unchanged DMLB v1 layout.
 
-**Open qualification.** Streaming covers commands for preloaded clips. Disk and network audio streaming, larger bank formats, priority stealing and device callback qualification remain open. PCM payload measurements exclude metadata and synthesis working memory. Hardware listening and measured device latency remain pending. DML-R010 — THE SOUND DESIGNER is the next proposed mission.
+**Open qualification.** Streaming covers commands for preloaded clips. Disk and network audio streaming, larger bank formats, priority stealing and device callback qualification remain open. PCM payload measurements exclude metadata and synthesis working memory. A concurrent offline run observed one 6.03 ms maximum at 16 voices for a 2.67 ms block. Isolate host scheduling and repeat under device load before real-time qualification. Hardware listening and measured device latency remain pending. DML-R010 — THE SOUND DESIGNER is the next proposed mission.
 
 ## DML-R008 · THE MASTERING ROOM
 
