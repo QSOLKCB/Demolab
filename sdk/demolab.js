@@ -37,6 +37,8 @@ export async function createCartridge(wasm){
     },
     load:bytes=>submit(bytes,api.dml_load),
     queue:event=>send({op:'queue',event}),
+    queueBatch:events=>send({op:'queue_batch',events}),
+    queueAuto:(frame,asset,gain=100,pan=0)=>send({op:'queue_auto',frame,asset,gain,pan}),
     schedule:log=>send({op:'schedule',log}),
     reset:()=>send({op:'reset'}),
     stats:()=>send({op:'stats'}),

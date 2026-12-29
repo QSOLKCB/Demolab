@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as tmp:
     run("pack", "-", "--out", root/"roundtrip", data=json.dumps(recovered).encode())
     assert (root/"roundtrip").read_bytes() == bank.read_bytes()
     replay = run("replay", bank, log, "--block", "1", "--out", wav)["result"]
+    assert replay["max_active"]==3 and replay["replacements"]==0
+    assert meta["renders"]==meta["unique_clips"]==6 and meta["saved_pcm_bytes"]==0
     assert replay["clipped"] == 0 and replay["frames"] == 614400 and replay["events"] == 28
     assert replay["wav_sha256"] == hashlib.sha256(wav.read_bytes()).hexdigest() == sha
     assert not run("replay", bank, log, "--out", wav, code=1)["ok"]
@@ -49,7 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert b"10/12" in actual.stderr
     assert json.loads((root/"take.json").read_bytes()) == json.loads(log.read_bytes())
     assert actual.stdout == wav.read_bytes()[44:]
-    sp.run(["cc", "-std=c99", "-Wall", "-Wextra", "-Werror", "-Isdk", "tests/device.c", "-Ltarget/release",
+    sp.run(["cc", "-std=c99", "-DDML_TEST_RELAY", "-Wall", "-Wextra", "-Werror", "-Isdk", "tests/device.c", "-Ltarget/release",
             "-ldemolab_core", "-Wl,-rpath,"+str(Path("target/release").resolve()), "-o", root/"device"], check=True)
     assert sp.check_output([root/"device", bank, log]) == actual.stdout
     edges = Path("examples/relay-edges.json")

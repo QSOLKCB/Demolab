@@ -27,6 +27,8 @@ For a string change, the last argument is JSON. For example, use `demolab set ta
 
 ## Hand audio to a game
 
+Check `resident_pcm_bytes` against `pcm_bytes` and inspect each `pcm_source`. Keep one ID for repeated plays with the same recipe, selection and loop policy where possible. For live allocation, record the explicit event returned by `queue_auto`. Review `max_active` and `replacements` before assigning fixed slots. See [The Cartridge Refinery](docs/CARTRIDGE-REFINERY.md).
+
 1. Run `demolab cartridge` for the limits and an example. Prepare a [manifest](bank.schema.json) with stable asset IDs and one complete recipe per entry. Select a bus explicitly for a printed stem. Use `looped` only after checking the seam.
 2. Run `demolab pack examples/relay-bank.json --out demo.dmlb` and `demolab bank demo.dmlb`. Keep the whole-bank SHA-256 with the approved artifact. Inspect the clip counts and peaks before shipping.
 3. Address slots 0–15 with absolute stereo frames. A 60 Hz game tick equals 800 frames. Record the commands and the exact bank hash in a [log](events.schema.json). Run `demolab replay demo.dmlb examples/relay-events.json --block 128` for the reference.

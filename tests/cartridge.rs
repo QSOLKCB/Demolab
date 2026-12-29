@@ -228,3 +228,203 @@ fn thousand_partitions_one_pcm_stream() {
             .collect::<Vec<_>>()
     );
 }
+
+#[test]
+fn prepared_samples_share_storage_but_keep_loop_and_clock_state() {
+    use std::sync::Arc;
+    let mut m = tiny();
+    for id in ["once", "renamed", "stem"] {
+        let mut a = m.assets[0].clone();
+        a.id = id.into();
+        a.looped = false;
+        if id == "renamed" {
+            a.recipe.name = "Other".into();
+        }
+        if id == "stem" {
+            a.select = "speech".into();
+        }
+        m.assets.push(a);
+    }
+    let bank = Arc::new(Bank::compile(m).unwrap());
+    let info = bank.report();
+    assert_eq!(info["renders"], 3);
+    assert_eq!(info["unique_clips"], 2);
+    assert_eq!(info["pcm_bytes"], 15360);
+    assert_eq!(info["resident_pcm_bytes"], 7680);
+    assert_eq!(info["saved_pcm_bytes"], 7680);
+    assert_eq!(info["assets"][2]["pcm_source"], "beep");
+    assert_eq!(Bank::load(bank.bytes()).unwrap().report(), info);
+    let mut a = Runtime::from_shared(bank.clone());
+    let mut b = Runtime::from_shared(bank);
+    assert!(std::ptr::eq(a.bank(), b.bank()));
+    a.queue_auto(0, "beep".into(), 100, 0).unwrap();
+    b.queue_auto(0, "once".into(), 100, 0).unwrap();
+    let mut x = [0; 3840];
+    let mut y = x;
+    a.pull(&mut x).unwrap();
+    assert_eq!(b.frame(), 0);
+    b.pull(&mut y).unwrap();
+    assert_eq!(x[..1920], y[..1920]);
+    assert_eq!(x[..1920], x[1920..]);
+    assert_eq!(y[1920..], [0; 1920]);
+}
+
+#[test]
+fn allocation_projects_future_endings_stops_and_replacements() {
+    let mut m = tiny();
+    let mut once = m.assets[0].clone();
+    once.id = "once".into();
+    once.looped = false;
+    m.assets.push(once);
+    let mut rt = Runtime::new(Bank::compile(m).unwrap());
+    let mut recorded = vec![];
+    let mut start = |rt: &mut Runtime, t, id: &str, expected| {
+        let e = rt.queue_auto(t, id.into(), 25, 0).unwrap();
+        assert!(matches!(e.command,Command::Play{slot,..} if slot==expected));
+        recorded.push(e);
+    };
+    start(&mut rt, 1, "once", 0);
+    start(&mut rt, 960, "beep", 1);
+    start(&mut rt, 961, "once", 0);
+    let mut pcm = [0; 4096];
+    rt.pull(&mut pcm[..2048]).unwrap();
+    start(&mut rt, 1920, "beep", 2);
+    start(&mut rt, 1921, "beep", 0);
+    for slot in 3..VOICES {
+        start(&mut rt, 1921, "beep", slot);
+    }
+    let before = rt.stats();
+    assert!(rt.queue_auto(1921, "beep".into(), 10, 0).is_err());
+    assert_eq!(rt.stats(), before);
+    rt.pull(&mut pcm[2048..]).unwrap();
+    assert_eq!(rt.stats()["active_mask"], 65535);
+    assert_eq!(rt.stats()["max_active"], 16);
+    assert_eq!(rt.stats()["replacements"], 0);
+    let mut l = log(&rt);
+    l.events = decode(&compact(&recorded)).unwrap();
+    rt.schedule(&l).unwrap();
+    let mut copy = [0; 4096];
+    rt.pull(&mut copy).unwrap();
+    assert_eq!(pcm, copy);
+    rt.queue_batch(&[
+        Event {
+            frame: 2048,
+            command: play(7),
+        },
+        Event {
+            frame: 2048,
+            command: Command::Stop { slot: 5 },
+        },
+    ])
+    .unwrap();
+    assert!(matches!(
+        rt.queue_auto(2048, "beep".into(), 0, 0).unwrap().command,
+        Command::Play { slot: 5, .. }
+    ));
+    rt.pull(&mut [0; 2]).unwrap();
+    assert_eq!(rt.stats()["replacements"], 1);
+    rt.queue(&Event {
+        frame: 2049,
+        command: Command::StopAll {},
+    })
+    .unwrap();
+    assert!(matches!(
+        rt.queue_auto(2049, "beep".into(), 0, 0).unwrap().command,
+        Command::Play { slot: 0, .. }
+    ));
+}
+
+#[test]
+fn streaming_pages_wrap_and_reject_atomically() {
+    let mut rt = player();
+    let events: Vec<_> = (0..3000)
+        .map(|frame| Event {
+            frame,
+            command: play(0),
+        })
+        .collect();
+    rt.queue_batch(&events[..1024]).unwrap();
+    assert!(rt.queue_batch(&events[1024..1025]).is_err());
+    rt.pull(&mut [0; 1800]).unwrap();
+    let before = rt.stats();
+    let mut page = events[1024..1800].to_vec();
+    page.last_mut().unwrap().command = play(16);
+    assert!(rt.queue_batch(&page).is_err());
+    assert_eq!(rt.stats(), before);
+    rt.queue_batch(&events[1024..1800]).unwrap();
+    rt.pull(&mut [0; 1800]).unwrap();
+    for chunk in events[1800..].chunks(317) {
+        rt.queue_batch(chunk).unwrap();
+        rt.pull(&mut vec![0; chunk.len() * 2]).unwrap();
+    }
+    assert_eq!(rt.stats()["replacements"], 2999);
+    assert_eq!(rt.stats()["queue_free"], 1024);
+    assert_eq!(rt.frame(), 3000);
+}
+
+#[test]
+fn seeded_pan_gain_restarts_and_clipping_match_scalar_reference() {
+    let m = tiny();
+    let source = render(&plan(&m.assets[0].recipe).unwrap(), "mix")
+        .unwrap()
+        .samples;
+    let mut rt = Runtime::new(Bank::compile(m).unwrap());
+    let mut seed = 9u32;
+    let mut draw = |bound| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed % bound
+    };
+    for _ in 0..1000 {
+        rt.reset();
+        let mut expected = vec![0i32; 2 * 161];
+        let mut restarts = Vec::new();
+        for slot in 0..VOICES {
+            let start = draw(128) as usize;
+            let gain = draw(101);
+            let pan = draw(201) as i32 - 100;
+            let e = Event {
+                frame: 0,
+                command: Command::Play {
+                    slot,
+                    asset: "beep".into(),
+                    gain,
+                    pan,
+                },
+            };
+            rt.queue(&e).unwrap();
+            for frame in 0..161 {
+                let t = if frame < start { frame } else { frame - start };
+                let g = if frame < start { gain } else { 100 - gain };
+                expected[frame * 2] +=
+                    i32::from(source[t * 2]) * g as i32 * (100 - pan.max(0)) / 10000;
+                expected[frame * 2 + 1] +=
+                    i32::from(source[t * 2 + 1]) * g as i32 * (100 + pan.min(0)) / 10000;
+            }
+            // Collect restarts in chronological order after the initial starts.
+            restarts.push(Event {
+                frame: start as u64,
+                command: Command::Play {
+                    slot,
+                    asset: "beep".into(),
+                    gain: 100 - gain,
+                    pan,
+                },
+            });
+        }
+        restarts.sort_by_key(|e| e.frame);
+        rt.queue_batch(&restarts).unwrap();
+        let mut actual = [0; 322];
+        for chunk in actual.chunks_mut(2 * (1 + draw(161) as usize)) {
+            rt.pull(chunk).unwrap();
+        }
+        let mut clipped = 0;
+        for (x, y) in expected.into_iter().zip(actual) {
+            assert_eq!(x.clamp(-32768, 32767), i32::from(y));
+            if x != i32::from(y) {
+                clipped += 1
+            }
+        }
+        assert_eq!(rt.stats()["clipped"], clipped);
+        assert_eq!(rt.stats()["replacements"], 16);
+    }
+}

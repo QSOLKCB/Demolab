@@ -534,6 +534,13 @@ button:disabled{cursor:default}
 .cartPlay #steer button{background:#21242a;min-width:34px;height:30px}
 .cartHelp{color:var(--soft);line-height:1.5;margin-top:11px}
 #bankStats{border-block:1px solid var(--edge);margin:17px 0 10px;padding:15px 0;justify-content:space-between;gap:4px}
+#bankReuse{line-height:1.6;margin-bottom:10px;overflow-wrap:anywhere}
+#voiceReport{margin:14px 0;padding:12px;background:#141618;border:1px solid var(--edge);border-radius:8px}
+#voiceReport .cartLine{flex-wrap:wrap}
+#voiceSave{margin-left:auto}
+#voiceHistory{display:flex;height:74px;margin:12px 0;background:#101214}
+#cartridge #voiceHistory button{min-width:0;flex:1;height:100%;padding:0;border:none;border-radius:0;background:linear-gradient(to top,var(--b) var(--used),#262a2e var(--used))}
+#cartridge #voiceHistory button:is(:focus-visible,:hover){background-color:var(--lime);filter:brightness(1.6)}
 #bankStats div{display:grid;gap:5px}
 #bankStats span,#bankCount,.assetList button span:first-of-type{font:10px var(--mono);color:var(--soft);letter-spacing:1px;text-transform:uppercase}
 #bankStats b{font:600 15px var(--mono);color:var(--b)}

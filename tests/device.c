@@ -30,6 +30,21 @@ int main(int argc, char **argv) {
     assert((argc == 3 || argc == 5) && dml_version() == 1);
     assert(!dml_pull(1));
     check(dml_load(read_bytes(argv[1], dml_input(), DML_CAPACITY)), 1);
+#ifdef DML_TEST_RELAY
+    /* Resolve a slot, reject a partially valid page and exercise a stop.
+     * The following schedule will reset this short probe. */
+    const char automatic[] = "{\"op\":\"queue_auto\",\"frame\":0,\"asset\":\"motor\",\"gain\":100,\"pan\":0}";
+    const char broken[] = "{\"op\":\"queue_batch\",\"events\":[{\"frame\":0,\"command\":{\"op\":\"stop_all\"}},{\"frame\":0,\"command\":{\"op\":\"stop\",\"slot\":16}}]}";
+    const char stop[] = "{\"op\":\"queue_batch\",\"events\":[{\"frame\":1,\"command\":{\"op\":\"stop\",\"slot\":0}}]}";
+    memcpy(dml_input(), automatic, sizeof(automatic)-1);
+    check(dml_send(sizeof(automatic)-1), 1);
+    memcpy(dml_input(), broken, sizeof(broken)-1);
+    check(dml_send(sizeof(broken)-1), 0);
+    memcpy(dml_input(), stop, sizeof(stop)-1);
+    check(dml_send(sizeof(stop)-1), 1);
+    const int16_t *probe = dml_pull(2);
+    assert(probe && (probe[0] || probe[1]) && !probe[2] && !probe[3]);
+#endif
     const char prefix[] = "{\"op\":\"schedule\",\"log\":";
     uint8_t *input = dml_input();
     size_t n = sizeof(prefix)-1;

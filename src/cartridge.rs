@@ -6,7 +6,7 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::VecDeque;
+use std::{collections::VecDeque, sync::Arc};
 
 pub const BANK_FORMAT: &str = "demolab.bank.v1";
 pub const LOG_FORMAT: &str = "demolab.events.v1";
@@ -22,7 +22,7 @@ pub fn info() -> Value {
     "rate":RATE,"channels":2,"encoding":"pcm_s16le","max_bank_bytes":MAX_INPUT,
     "max_assets":MAX_ASSETS,"max_bank_frames":MAX_BANK_FRAMES,"slots":VOICES,
     "max_events":MAX_EVENTS,"max_log_frames":MAX_FRAMES,"max_block":MAX_BLOCK,
-    "commands":["play","set","stop","stop_all"],"example":demo()})
+    "device_extensions":["queue_batch","queue_auto"],"commands":["play","set","stop","stop_all"],"example":demo()})
 }
 
 pub fn demo() -> Manifest {
@@ -52,10 +52,36 @@ fn mix() -> String {
 
 pub struct Bank {
     manifest: Manifest,
-    clips: Vec<Audio>,
+    clips: Vec<Clip>,
+    renders: usize,
     bytes: Vec<u8>,
     hash: String,
 }
+#[derive(Clone)]
+struct Clip {
+    samples: Arc<Vec<i16>>,
+    peak: u32,
+    clipped: u32,
+    source: usize,
+    hash: [u8; 32],
+}
+
+// Hash exactly the exported WAV without building a second full clip.
+fn wav_hash(audio: &Audio) -> [u8; 32] {
+    let mut header = Vec::with_capacity(44);
+    audio.write_wav_header(&mut header);
+    let mut digest = Sha256::new();
+    digest.update(header);
+    let mut block = [0u8; 4096];
+    for samples in audio.samples.chunks(block.len() / 2) {
+        for (bytes, x) in block.chunks_exact_mut(2).zip(samples) {
+            bytes.copy_from_slice(&x.to_le_bytes());
+        }
+        digest.update(&block[..samples.len() * 2]);
+    }
+    digest.finalize().into()
+}
+
 fn bad(path: &str, msg: &str) -> Error {
     Error::new("bank", path, msg)
 }
@@ -115,10 +141,38 @@ impl Bank {
         if HEADER + payload.len() + count * 32 > MAX_INPUT {
             return Err(bad("assets", "normalized bank exceeds 65536 bytes"));
         }
-        let mut clips = Vec::with_capacity(count);
-        for (a, (_, p)) in manifest.assets.iter().zip(plans) {
-            let clip = render(&p, &a.select)?;
-            payload.extend_from_slice(&Sha256::digest(clip.wav()));
+        // Budget every entry above, including aliases. Only skip synthesis
+        // after exact normalized recipe AND selection equality.
+        let mut clips: Vec<Clip> = Vec::with_capacity(count);
+        let mut keys = Vec::with_capacity(count);
+        let mut renders = 0;
+        for (i, (a, (_, p))) in manifest.assets.iter().zip(plans).enumerate() {
+            let key = compact(&(&a.recipe, &a.select));
+            let clip = if let Some(j) = keys.iter().position(|k| *k == key) {
+                clips[j].clone()
+            } else {
+                renders += 1;
+                let audio = render(&p, &a.select)?;
+                let hash = wav_hash(&audio);
+                // Different sources can print the same PCM. Their clipping
+                // histories need not match, so share only the sample buffer.
+                let same = clips
+                    .iter()
+                    .find(|c| c.hash == hash && *c.samples == audio.samples);
+                let (source, samples) = match same {
+                    Some(c) => (c.source, Arc::clone(&c.samples)),
+                    None => (i, Arc::new(audio.samples)),
+                };
+                Clip {
+                    source,
+                    samples,
+                    hash,
+                    peak: audio.peak,
+                    clipped: audio.clipped,
+                }
+            };
+            keys.push(key);
+            payload.extend_from_slice(&clip.hash);
             clips.push(clip);
         }
         let mut bytes = Vec::with_capacity(HEADER + payload.len());
@@ -132,6 +186,7 @@ impl Bank {
         Ok(Self {
             manifest,
             clips,
+            renders,
             hash: digest(&bytes),
             bytes,
         })
@@ -179,20 +234,26 @@ impl Bank {
     }
     pub fn report(&self) -> Value {
         let frames: usize = self.clips.iter().map(|c| c.samples.len() / 2).sum();
-        let hashes = &self.bytes[self.bytes.len() - 32 * self.clips.len()..];
+        let mut resident = 0;
+        let mut unique = 0;
         let assets: Vec<_> = self
             .manifest
             .assets
             .iter()
             .zip(&self.clips)
-            .zip(hashes.chunks_exact(32))
-            .map(|((a, c), h)| {
+            .enumerate()
+            .map(|(i,(a,c))|{
+                if c.source==i {
+                    resident+=c.samples.len()*2;
+                    unique+=1;
+                }
                 json!({"id":a.id,"select":a.select,"looped":a.looped,"frames":c.samples.len()/2,
-            "peak":c.peak,"clipped":c.clipped,"wav_sha256":hex(h)})
+            "peak":c.peak,"clipped":c.clipped,"wav_sha256":hex(&c.hash),"pcm_source":self.manifest.assets[c.source].id})
             })
             .collect();
         json!({"format":BANK_FORMAT,"name":self.manifest.name,"bank_sha256":self.hash,
-            "bank_bytes":self.bytes.len(),"pcm_bytes":frames*4,"rate":RATE,"assets":assets})
+            "bank_bytes":self.bytes.len(),"pcm_bytes":frames*4,
+            "resident_pcm_bytes":resident,"saved_pcm_bytes":frames*4-resident,"unique_clips":unique,"renders":self.renders,"rate":RATE,"assets":assets})
     }
 }
 fn hex(data: &[u8]) -> String {
@@ -255,8 +316,13 @@ pub enum Command {
 struct Voice {
     index: usize,
     offset: usize,
-    gain: u32,
-    pan: i32,
+    scales: [i32; 2],
+}
+fn scales(gain: u32, pan: i32) -> [i32; 2] {
+    [
+        gain as i32 * (100 - pan.max(0)),
+        gain as i32 * (100 + pan.min(0)),
+    ]
 }
 #[derive(Clone, Copy)]
 enum Action {
@@ -284,8 +350,11 @@ fn params(slot: usize, gain: u32, pan: i32) -> Result<()> {
 /// A single device clock. Load and queue on the owning thread. Pull performs
 /// no synthesis, string lookups or heap allocation on its success path.
 pub struct Runtime {
-    bank: Bank,
-    voices: [Option<Voice>; VOICES],
+    bank: Arc<Bank>,
+    voices: [Voice; VOICES],
+    active: u16,
+    max_active: u32,
+    replacements: u64,
     pending: VecDeque<(u64, Action)>,
     frame: u64,
     peak: u32,
@@ -293,9 +362,16 @@ pub struct Runtime {
 }
 impl Runtime {
     pub fn new(bank: Bank) -> Self {
+        Self::from_shared(Arc::new(bank))
+    }
+    /// Share a prepared bank with independent clocks and queues.
+    pub fn from_shared(bank: Arc<Bank>) -> Self {
         Self {
             bank,
-            voices: [None; VOICES],
+            voices: [Voice::default(); VOICES],
+            active: 0,
+            max_active: 0,
+            replacements: 0,
             pending: VecDeque::with_capacity(MAX_EVENTS),
             frame: 0,
             peak: 0,
@@ -309,14 +385,17 @@ impl Runtime {
         self.frame
     }
     pub fn reset(&mut self) {
-        self.voices.fill(None);
+        self.active = 0;
+        self.max_active = 0;
+        self.replacements = 0;
         self.pending.clear();
         self.frame = 0;
         self.peak = 0;
         self.clipped = 0;
     }
     pub fn stats(&self) -> Value {
-        json!({"frame":self.frame,"queued":self.pending.len(),"active":self.voices.iter().flatten().count(),"peak":self.peak,"clipped":self.clipped,"bank_sha256":self.bank.sha256()})
+        json!({"frame":self.frame,"queued":self.pending.len(),"active":self.active.count_ones(),"active_mask":self.active,
+            "max_active":self.max_active,"replacements":self.replacements,"queue_free":MAX_EVENTS-self.pending.len(),"peak":self.peak,"clipped":self.clipped,"bank_sha256":self.bank.sha256()})
     }
     fn resolve(&self, command: &Command) -> Result<Action> {
         Ok(match *command {
@@ -338,8 +417,7 @@ impl Runtime {
                     Voice {
                         index,
                         offset: 0,
-                        gain,
-                        pan,
+                        scales: scales(gain, pan),
                     },
                 )
             }
@@ -368,6 +446,64 @@ impl Runtime {
         let action = self.resolve(&event.command)?;
         self.pending.push_back((event.frame, action));
         Ok(())
+    }
+    /// Append a page atomically, including across the queue ring's wrap.
+    pub fn queue_batch(&mut self, events: &[Event]) -> Result<()> {
+        let initial = self.pending.len();
+        if events.len() > MAX_EVENTS - initial {
+            return Err(event_error("events", "queue full"));
+        }
+        for (i, event) in events.iter().enumerate() {
+            if let Err(mut e) = self.queue(event) {
+                self.pending.truncate(initial);
+                e.path = format!("events[{i}].{}", e.path);
+                return Err(e);
+            }
+        }
+        Ok(())
+    }
+    /// Choose the lowest free slot at the append horizon. Return the
+    /// explicit event so recordings never depend on allocator policy.
+    pub fn queue_auto(&mut self, frame: u64, asset: String, gain: u32, pan: i32) -> Result<Event> {
+        if frame < self.frame || self.pending.back().is_some_and(|(f, _)| *f > frame) {
+            return Err(event_error(
+                "frame",
+                "cannot queue a past or out-of-order frame",
+            ));
+        }
+        let survives = |v: Voice, start: u64| {
+            self.bank.manifest.assets[v.index].looped
+                || frame - start < ((self.bank.clips[v.index].samples.len() - v.offset) / 2) as u64
+        };
+        let mut used = self.active;
+        for (i, &v) in self.voices.iter().enumerate() {
+            if used & (1 << i) != 0 && !survives(v, self.frame) {
+                used &= !(1 << i);
+            }
+        }
+        for &(start, action) in &self.pending {
+            match action {
+                Action::Play(i, v) if survives(v, start) => used |= 1 << i,
+                Action::Play(i, _) | Action::Stop(i) => used &= !(1 << i),
+                Action::Clear => used = 0,
+                Action::Set(..) => {}
+            }
+        }
+        let slot = used.trailing_ones() as usize;
+        if slot >= VOICES {
+            return Err(event_error("slot", "all slots occupied"));
+        }
+        let event = Event {
+            frame,
+            command: Command::Play {
+                slot,
+                asset,
+                gain,
+                pan,
+            },
+        };
+        self.queue(&event)?;
+        Ok(event)
     }
     /// A rejected log leaves playback and pending events untouched.
     pub fn schedule(&mut self, log: &EventLog) -> Result<()> {
@@ -408,16 +544,16 @@ impl Runtime {
     }
     fn apply(&mut self, cmd: Action) {
         match cmd {
-            Action::Play(i, v) => self.voices[i] = Some(v),
-            Action::Set(i, gain, pan) => {
-                if let Some(v) = &mut self.voices[i] {
-                    v.gain = gain;
-                    v.pan = pan;
-                }
+            Action::Play(i, v) => {
+                self.replacements += u64::from(self.active & (1 << i) != 0);
+                self.active |= 1 << i;
+                self.voices[i] = v;
             }
-            Action::Stop(i) => self.voices[i] = None,
-            Action::Clear => self.voices.fill(None),
+            Action::Set(i, gain, pan) => self.voices[i].scales = scales(gain, pan),
+            Action::Stop(i) => self.active &= !(1 << i),
+            Action::Clear => self.active = 0,
         }
+        self.max_active = self.max_active.max(self.active.count_ones());
     }
     /// Fill interleaved stereo PCM16. A loop restarts at the first frame of the
     /// prepared clip. No sound state is shared between otherwise identical slots.
@@ -425,35 +561,60 @@ impl Runtime {
         if out.is_empty() || out.len() % 2 != 0 || out.len() > 2 * MAX_BLOCK {
             return Err(event_error("block", "expected 1–4096 stereo frames"));
         }
-        for pair in out.chunks_exact_mut(2) {
+        // Accumulate one contiguous span at a time. Split at each command
+        // deadline before advancing any voice past that deadline.
+        let mut rest = out;
+        while !rest.is_empty() {
             while self.pending.front().is_some_and(|(f, _)| *f == self.frame) {
                 if let Some((_, action)) = self.pending.pop_front() {
                     self.apply(action);
                 }
             }
-            let mut sum = [0i32; 2];
-            for slot in &mut self.voices {
-                let Some(v) = slot else { continue };
+            let mut sums = [[0i32; 2]; 128];
+            let limit = (rest.len() / 2).min(sums.len());
+            let frames = self
+                .pending
+                .front()
+                .map_or(limit, |(f, _)| (*f - self.frame).min(limit as u64) as usize);
+            let (span, next) = rest.split_at_mut(2 * frames);
+            rest = next;
+            self.frame += frames as u64;
+            if self.active == 0 {
+                span.fill(0);
+                continue;
+            }
+            let mut mask = self.active;
+            while mask != 0 {
+                let i = mask.trailing_zeros() as usize;
+                mask &= mask - 1;
+                let v = &mut self.voices[i];
                 let pcm = &self.bank.clips[v.index].samples;
-                let p = v.pan;
-                sum[0] += i32::from(pcm[v.offset]) * v.gain as i32 * (100 - p.max(0)) / 10000;
-                sum[1] += i32::from(pcm[v.offset + 1]) * v.gain as i32 * (100 + p.min(0)) / 10000;
-                v.offset += 2;
-                if v.offset == pcm.len() {
-                    if self.bank.manifest.assets[v.index].looped {
+                let mut dst = &mut sums[..frames];
+                while !dst.is_empty() {
+                    let len = dst.len().min((pcm.len() - v.offset) / 2);
+                    let (part, tail) = dst.split_at_mut(len);
+                    let end = v.offset + 2 * len;
+                    for (sum, pair) in part.iter_mut().zip(pcm[v.offset..end].chunks_exact(2)) {
+                        sum[0] += i32::from(pair[0]) * v.scales[0] / 10000;
+                        sum[1] += i32::from(pair[1]) * v.scales[1] / 10000;
+                    }
+                    dst = tail;
+                    v.offset = end;
+                    if end == pcm.len() {
+                        if !self.bank.manifest.assets[v.index].looped {
+                            self.active &= !(1 << i);
+                            break;
+                        }
                         v.offset = 0;
-                    } else {
-                        *slot = None;
                     }
                 }
             }
-            for (sample, s) in pair.iter_mut().zip(sum) {
+            for (sample, &s) in span.iter_mut().zip(sums.as_flattened()) {
                 let y = s.clamp(-32768, 32767);
                 self.clipped += u64::from(y != s);
                 self.peak = self.peak.max(y.unsigned_abs());
                 *sample = y as i16;
             }
-            self.frame += 1;
         }
         Ok(())
     }
@@ -476,6 +637,7 @@ pub fn replay(bank: Bank, log: &EventLog, block: usize) -> Result<(Value, Vec<u8
     }
     .wav();
     let report = json!({"format":LOG_FORMAT,"bank_sha256":rt.bank.sha256(),"log_sha256":digest(&compact(log)),
+        "max_active":rt.max_active,"replacements":rt.replacements,
         "frames":log.frames,"events":log.events.len(),"rate":RATE,"channels":2,"peak":rt.peak,
         "clipped":rt.clipped,"wav_sha256":digest(&wav),"bytes":wav.len()});
     Ok((report, wav))

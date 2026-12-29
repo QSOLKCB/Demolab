@@ -49,6 +49,13 @@ def main():
         assert json.loads(save("bankManifest"))==json.loads(subprocess.check_output([cli,"unpack",bank]))
         log=json.loads(Path("examples/relay-events.json").read_bytes())
         assert json.loads(save("logSave"))==log
+        click("logAudit")
+        expect(page.locator("#voiceSummary")).to_contain_text("3 / 16 peak")
+        report=json.loads(save("voiceSave"))
+        assert report["log"]==log and report["storage"]["resident_pcm_bytes"]==1704768
+        assert report["points"][-1]["frame"]==log["frames"] and report["stats"]["clipped"]==0
+        page.locator("#voiceHistory button").last.click()
+        assert "614400" in page.inner_text("#voicePoint")
         click("raceDemo")
         expect(page.locator("#raceMode")).to_have_text("Finish",timeout=23000)
         assert page.inner_text("#cellScore")=="10 / 12 cells"
@@ -74,6 +81,10 @@ def main():
         expect(page.locator("#bankCount")).to_have_text("1 / 32")
         assert page.is_disabled("#raceStart")
         assert hashlib.sha256(save("logWav")).hexdigest()=="3070059fcde57f2794a846aacd6956348bd5d3139aeca5c664154d1c4051ab5e"
+        page.fill("#assetName","twin")
+        click("addAsset")
+        expect(page.locator("#bankReuse")).to_contain_text("twin → scene")
+        assert not page.is_visible("#voiceReport")
         page.set_input_files("#logFile","examples/relay-events.json")
         expect(page.locator("#cartStatus")).to_contain_text("another bank")
         page.set_input_files("#bankFile",str(bank))

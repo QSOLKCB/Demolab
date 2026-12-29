@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Cartridge Refinery · development build
+
+Open **Cartridge** in this checkout’s `index.html` and choose **Check voices**. Inspect which slots remain active, then save **Report JSON**. Add a Studio take twice under different IDs to see the shared PCM storage. Game hosts can submit event batches and request the first free slot at a future frame. [Rebuild the 16-voice replay and benchmark](docs/CARTRIDGE-REFINERY.md).
+
 ## The Mastering Room · development build
 
 Choose **Airlock · master** in this checkout’s `index.html`. Pin A and toggle **Bypass** to compare the master processing at the same limiter ceiling. Set **Width %** to zero to check the mono fold. Click a stereo RMS bar to seek. [Rebuild the eight comparison takes and check every stem](docs/MASTERING.md).

@@ -66,6 +66,12 @@ The bank admits 1–32 assets. IDs contain 1–40 ASCII letters, digits, hyphens
 
 In the studio, **Use take only** replaces the bank with the current mix or solo selection. **+ Studio take** appends an asset under a fresh ID. Select an asset to audition it for one pass. **Edit selected take in Studio** opens its recipe. Save the bank before resetting or importing another one. To replace an existing ID, edit the exported manifest and reopen it. The demo game needs the six named assets in the [stock manifest](../examples/relay-bank.json) to play. Other banks support auditions, log playback and WAV export.
 
+## Inspect storage and slot use
+
+The studio shows unique clips versus asset count, stored PCM, logical PCM and the bytes saved. The arrow from an ID to its PCM source indicates shared samples. Each ID retains its loop flag, selection and recipe. Choose **Check voices** to pull the current log silently. The history samples active slots at up to 96 intervals, after all frames in each interval. A short effect can start and end between snapshots. The exact peak counts occupancy after each command, including same-frame actions. Select a bar to inspect its frame, bitmask and remaining queue. **Report JSON** includes the bank report, log, snapshots and final statistics.
+
+For the smallest v1 bank, reference the same ID in several plays when the recipe, selection and loop policy are identical. Shared PCM saves decoded storage while separate manifest entries still consume file space and count against the logical frame budget. See [the measurements](CARTRIDGE-REFINERY.md).
+
 ## Version 1 layout
 
 All integers are unsigned little-endian. The hash table contains raw digest bytes. The bank digest in a log covers the entire file.
@@ -125,6 +131,23 @@ fn first_tick(bytes: &[u8]) -> demolab_core::Result<[i16; 1600]> {
 
 Retain the runtime across callbacks in a game. Queue events at a safe boundary. The Rust player owns its state, so independent players can run on different threads. `Runtime::frame()` returns the next stereo frame. `stats()` returns active voices, queue depth, peak and clip count since reset. Keep control parsing, validation and statistics off hard real-time callback paths.
 
+Rust hosts can call `Runtime::from_shared(Arc::clone(&bank))` with a `std::sync::Arc<Bank>` to give multiple players independent queues and clocks over the same immutable bank. Create and drop players outside the audio callback.
+
+## Queue a page or request a slot
+
+Use the R009 library and SDK together. Older ABI v1 binaries support the original calls. New device requests go through `dml_send` and preserve ABI version 1.
+
+```jsonl
+{"op":"queue_batch","events":[{"frame":0,"command":{"op":"play","asset":"motor","slot":0,"gain":35}},{"frame":800,"command":{"op":"set","slot":0,"gain":42,"pan":10}}]}
+{"op":"queue_auto","frame":800,"asset":"cell","gain":40,"pan":0}
+```
+
+On a reset Relay Run device this assigns the cell to slot 1. The response result is the explicit v1 event. Record it once. The call has already queued it. Use Rust `queue_auto(frame, asset, gain, pan)` or JS `queueAuto(frame, asset, gain, pan)`. All four JSON control fields are required. JS defaults gain to 100 and pan to zero. The allocator picks the lowest slot free after all earlier queued commands, including those at the same frame. It accounts for one-shot completion. Loops and zero-gain voices keep their slots. Exhaustion fails without stealing. Later explicit plays still replace a slot.
+
+Pass ordered slices to Rust `queue_batch(&events)` or arrays to JS `queueBatch(events)`. A page appends to the current device clock and returns success in Rust or statistics through the device ABI. A rejected page queues nothing. Use `queue_free` and the 65,536-byte request limit to size each submission. Queue changes before pulling their frames. For long runs refill at control boundaries and keep each recorded log within the original limits. Submission order across pages matters. A successful schedule replaces pending pages.
+
+Statistics include `active_mask` (bit 0 for slot 0), `max_active`, `replacements` (play over an occupied slot) and `queue_free`. Reset and successful schedule clear the counters. Commands waiting at the cursor apply on the next pull.
+
 ## JavaScript and WASM SDK
 
 Use [the ES module](../sdk/demolab.js) with the compiled WASM bytes. No package manager or server is required when the files are embedded. A browser game can supply its own loading mechanism.
@@ -145,7 +168,7 @@ device.pull(800, pcm);
 
 Use [demolab.h](../sdk/demolab.h) with `libdemolab_core.so`. Call `dml_version()` and require 1. Each native owner thread has one device. Use all of its calls on that thread. Copy at most 65,536 bytes to `dml_input()`. Submit a binary bank with `dml_load(length)` or a UTF-8 control request with `dml_send(length)`. Both return the exact JSON byte count at `dml_response()`. Check the `ok` field and consume the reply before the next submission. The buffer has no trailing NUL.
 
-Control requests use `op` values `pack` with `manifest`, `queue` with `event`, `schedule` with `log`, `reset` or `stats`. `dml_pull(frames)` returns a borrowed stereo pointer valid until the next pull on this thread. An unloaded device or invalid count returns NULL. Never free pointers owned by the device. `dml_unload()` drops the prepared bank and queue. See [the C host test](../tests/device.c) for a complete loader and playback loop.
+Alongside the R009 extensions, control requests use `op` values `pack` with `manifest`, `queue` with `event`, `schedule` with `log`, `reset` or `stats`. `dml_pull(frames)` returns a borrowed stereo pointer valid until the next pull on this thread. An unloaded device or invalid count returns NULL. Never free pointers owned by the device. `dml_unload()` drops the prepared bank and queue. See [the C host test](../tests/device.c) for a complete loader and playback loop.
 
 ```sh
 cargo build --release --lib --frozen
