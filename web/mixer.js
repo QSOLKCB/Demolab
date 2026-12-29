@@ -102,6 +102,56 @@ function masterSection(m,meters){
   deskInput(room,'ceiling','Ceiling',m.ceiling,0,32767,v=>change(r=>r.mixer.ceiling=v)).title='0 disables limiting · 1000–32767 PCM';
 }
 
+function drawMaster(cfg,meters){
+  const report=meters.master;
+  $('masterToggle').textContent=cfg?'Remove':'Enable';
+  $('masterToggle').onclick=()=>change(r=>{
+    if(cfg)delete r.mixer.master;
+    else r.mixer.master=invoke({op:'mixer'}).master;
+  });
+  $('masterBypass').hidden=$('masterPanel').hidden=!cfg;
+  $('masterStatus').textContent=cfg?'':'Add neutral processing and full mix meters';
+  if(!cfg)return;
+  const edit=fn=>change(r=>fn(r.mixer.master));
+  $('masterBypass').setAttribute('aria-pressed',cfg.bypass);
+  $('masterBypass').onclick=()=>edit(c=>c.bypass=!c.bypass);
+  const fields=$('masterFields');fields.replaceChildren();
+  for(const [k,name,min,max] of [['frequency_hz','Bell Hz',40,18000],['q_tenths','Q × 10',3,80],
+      ['gain_db','Bell dB',-12,12],['width','Width %',0,200],['trim_db','Trim dB',-12,12],
+      ['release_ms','Limit release ms',0,3000]]){
+    deskInput(fields,'master-'+k,name,cfg[k],min,max,v=>edit(c=>c[k]=v)).disabled=cfg.bypass;
+  }
+  for(const [k,name,min,max] of [['threshold','Threshold',1,32767],['ratio','Ratio',1,20],
+      ['attack_ms','Attack ms',0,500],['release_ms','Release ms',0,3000]]){
+    deskInput(fields,'master-comp-'+k,name,cfg.compressor[k],min,max,v=>edit(c=>c.compressor[k]=v)).disabled=cfg.bypass;
+  }
+  const peak=Math.max(...meters.mix.peak);
+  const clips=[...lanes,'mix'].reduce((n,key)=>n+meters[key].clipped,0);
+  $('masterStatus').textContent=(cfg.bypass?'Bypassed · ':'')+'Full mix · '+clips+' clipped samples across mix and stems';
+  const stats=$('masterStats');stats.replaceChildren();
+  for(const [name,value] of [['Before limiter',deskDb(report.pre_limiter_peak)+' dBFS'],
+      ['K estimate',report.estimated_loudness_centi_db==null?'—':(report.estimated_loudness_centi_db/100).toFixed(2)+' dB'],
+      ['Headroom',peak?(-Number(deskDb(peak))).toFixed(1)+' dB':'∞'],
+      ['Compression',reduction(report.compression_pct)],['Limited',(report.limited_frames/rate).toFixed(3)+' s'],
+      ['Correlation',report.correlation_milli==null?'—':(report.correlation_milli/1000).toFixed(3)],
+      ['Mid RMS',deskDb(report.mid_rms)+' dBFS'],['Side RMS',deskDb(report.side_rms)+' dBFS']]){
+    const node=newNode('span',stats);node.textContent=name;newNode('b',node).textContent=value;
+  }
+  const history=$('masterHistory'),readout=$('masterWindow');
+  history.replaceChildren();
+  readout.textContent='Stereo RMS · 400 ms windows · −60 to 0 dBFS · Select a bar to seek';
+  report.stereo_rms.forEach((rms,i)=>{
+    const start=i*report.window_frames,end=Math.min(current.frames,start+report.window_frames);
+    const b=newNode('button',history);
+    b.style.setProperty('--duration',end-start);
+    b.style.setProperty('--level',Math.max(0,100+(rms?Number(deskDb(rms)):-60)*100/60)+'%');
+    b.title=(start/rate).toFixed(3)+'–'+(end/rate).toFixed(3)+' s · Stereo RMS '+deskDb(rms)+' dBFS';
+    b.setAttribute('aria-label',b.title);
+    b.onfocus=b.onmouseenter=()=>readout.textContent=b.title;
+    b.onclick=()=>{stop();frame=start;showTime(current,frame);inspectCursor()};
+  });
+}
+
 function drawMixer(){
   const m=current.recipe.mixer;
   $('openMixer').hidden=!!m;
@@ -120,6 +170,7 @@ function drawMixer(){
     b.setAttribute('aria-pressed',JSON.stringify(m)===JSON.stringify(match));
   }
   masterSection(m,meters);
+  drawMaster(m.master,meters);
   drawEmitter();
   measureEQ();
 }

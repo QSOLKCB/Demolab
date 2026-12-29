@@ -167,6 +167,25 @@ def main():
         assert page.is_visible("#desk")
         assert page.input_value("#bus-speech-gain")=="100"
         print("PASS Airlock mix, profile A/B, drag EQ, FFT pair, spatial motion, routing and solo WAV parity")
+        page.select_option("#scene","master")
+        master=json.loads(subprocess.check_output(["target/release/demolab","new","master"]))
+        assert save("export")==native_recipe(master)
+        assert page.locator("#masterHistory button").count()==15
+        page.locator("#masterHistory button").last.click()
+        assert "5.600" in page.inner_text("#masterWindow")
+        page.fill("#master-width","0")
+        page.press("#master-width","Tab")
+        report=json.loads(save("saveMeters"))["meters"]["master"]
+        assert report["side_rms"]==0 and report["correlation_milli"]==1000
+        click("masterBypass")
+        assert page.is_disabled("#master-width")
+        master["mixer"]["master"].update(width=0,bypass=True)
+        assert save("export")==native_recipe(master)
+        click("masterToggle")
+        assert not page.is_visible("#masterHistory")
+        click("masterToggle")
+        assert page.input_value("#master-width")=="100"
+        print("PASS mastering, bypass, mono, RMS seek and export")
         page.select_option("#scene","living")
         compare("living","music")
         page.locator("#runInputs button").nth(3).click()

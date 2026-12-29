@@ -44,6 +44,10 @@ jobs:
         run: |
           python3 tools/tracker.py "$RUNNER_TEMP/tracker"
           (cd "$RUNNER_TEMP/tracker" && sha256sum -c SHA256SUMS)
+      - name: Verify Airlock mastering and stem reconstruction
+        run: |
+          python3 tools/mastering.py "$RUNNER_TEMP/mastering"
+          (cd "$RUNNER_TEMP/mastering" && sha256sum -c SHA256SUMS)
       - name: Verify Living Score transitions and cartridge replay
         run: |
           python3 tools/living.py "$RUNNER_TEMP/living"
@@ -68,7 +72,7 @@ jobs:
       - name: Package native CLI and examples
         run: |
           mkdir -p dist/Demolab/tests dist/Demolab/tools
-          cp tools/revs.py tools/spatial.py tools/oscillators.py tools/voices.py tools/tracker.py tools/workbench.py tools/living.py dist/Demolab/tools/
+          cp tools/revs.py tools/spatial.py tools/oscillators.py tools/voices.py tools/tracker.py tools/workbench.py tools/living.py tools/mastering.py dist/Demolab/tools/
           cp tests/device.c dist/Demolab/tests/
           cp target/release/demolab dist/Demolab/
           cp -r README.md ROADMAP.md LICENSE NOTICE docs examples AGENTS.md recipe.schema.json bank.schema.json events.schema.json dist/Demolab/

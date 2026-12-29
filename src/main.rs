@@ -17,7 +17,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab bank FILE.dmlb | unpack FILE.dmlb Verify all assets or recover the manifest
   demolab replay FILE.dmlb LOG [--block N] [--out FILE.wav]
   demolab mixer                              Discover buses, presets and defaults
-  demolab mix FILE --preset neutral|indoor|outdoor
+  demolab mix FILE --preset neutral|indoor|outdoor|master
   demolab meters FILE                        Measure bus levels and gain reduction
   demolab conductor chase|patrol|living [--trace FILE|-] [--grid half_beat|beat|bar]
     [--bpm N] [--bars N] [--root MIDI] [--style NAME] [--fade-rows N] [--seed U32] [--out NEW_DIR] [--stems]
@@ -39,7 +39,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new indoor|outdoor|chase|patrol|living|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new indoor|outdoor|master|chase|patrol|living|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -508,7 +508,7 @@ fn dispatch() -> Result<u8> {
         "mix" => {
             let preset = f
                 .remove("--preset")
-                .ok_or_else(|| invalid("--preset", "choose neutral, indoor or outdoor"))?;
+                .ok_or_else(|| invalid("--preset", "choose neutral, indoor, outdoor or master"))?;
             Some(json!(mix(&read_recipe(&words[0])?, &preset)?))
         }
         "curve" | "derive" | "original" | "remap" | "undo" => {

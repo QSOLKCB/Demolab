@@ -17,9 +17,9 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for indoor, outdoor, chase, patrol, living, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
 | mixer | None | Default desk, bus names, presets, order and units |
-| mix | recipe, preset | Normalized recipe with a replacement neutral, indoor or outdoor desk |
+| mix | recipe, preset | Normalized recipe with a replacement neutral, indoor, outdoor or master desk |
 | meters | recipe | Full mix hash, levels, clip counts and gain reduction without writing WAVs |
 | cartridge | None | Bank and log formats, limits, command names and a complete example manifest |
 | pack | manifest | Verified asset list, sizes, SHA-256 and lowercase `bank_hex` for a binary DMLB file |
@@ -65,7 +65,7 @@ Use the [machine-readable schema](../recipe.schema.json) for structure and `chec
 | cues[].seed | Unsigned 32-bit cue seed. Combined with the global seed rotated left by 13 bits using XOR |
 | cues[].gain | Linear percentage 0–100, default 80 |
 | cues[].pan | −100 to 100, default centre. Instrument pan offsets are added and clamped |
-| mixer | Optional [mixing desk](MIXER.md) with speech, sfx, music, sidechain, room, tail_ms and ceiling |
+| mixer | Optional [mixing desk](MIXER.md) with speech, sfx, music, sidechain, room, tail_ms, ceiling and optional master |
 | cues[].bus | Optional destination override, one of speech, sfx or music |
 | cues[].spatial | Optional starting point, destination, occlusion and [3D propagation](MIXER.md#3d-propagation) |
 | cues[].sound | Exactly one conductor, spectral, tracker, noise, voice, speech, sfx or music definition |
@@ -94,7 +94,7 @@ Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Ev
 
 ## Bus processing
 
-`render` and `inspect` include `result.meters` on recipes with a mixer or spatial cues. Use `meters` for any recipe. A mixer adds `mixer_sha256` to reports and receipts. Supplying `"monitor":true` to `render` also returns each bus’s `envelope`, up to 1,024 pairs of signed stereo minima and maxima. Frame *t* goes to bin `floor(t × bins / frames)`. This display option leaves the PCM and receipt unchanged. See [Mixing Desk](MIXER.md) for solo, limiter, EQ and time semantics.
+`render` and `inspect` include `result.meters` on recipes with a mixer or spatial cues. Use `meters` for any recipe. With `mixer.master`, `result.meters.master` describes the whole printed mix even for a stem request. See [master meter units and nulls](MASTERING.md). A mixer adds `mixer_sha256` to reports and receipts. Supplying `"monitor":true` to `render` also returns each bus’s `envelope`, up to 1,024 pairs of signed stereo minima and maxima. Frame *t* goes to bin `floor(t × bins / frames)`. This display option leaves the PCM and receipt unchanged. See [Mixing Desk](MIXER.md) for solo, limiter, EQ and time semantics.
 
 ## Inspecting audio
 
@@ -127,7 +127,7 @@ Use the [curve and score contract](SPECTRAL.md#edit-a-curve-and-its-notes) for t
 }
 ```
 
-The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with eight optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial`, `/cues/N/spatial/acoustics` (requires a spatial object), `/cues/N/sound/refinery` (requires a [voice](VOICE.md#connected-speech)), `/cues/N/sound/patterns/P/automation` (requires an existing pattern), `/cues/N/sound/instruments/I/oscillator` and `/cues/N/sound/instruments/I/cutoff_hz` (require an existing [tracker instrument](TRACKER.md#instruments)). Clear automation with `[]`. Set any of the other seven to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with nine optional destinations that may be set directly even when absent — `/mixer`, `/mixer/master` (requires a desk), `/cues/N/bus`, `/cues/N/spatial`, `/cues/N/spatial/acoustics` (requires a spatial object), `/cues/N/sound/refinery` (requires a [voice](VOICE.md#connected-speech)), `/cues/N/sound/patterns/P/automation` (requires an existing pattern), `/cues/N/sound/instruments/I/oscillator` and `/cues/N/sound/instruments/I/cutoff_hz` (require an existing [tracker instrument](TRACKER.md#instruments)). Clear automation with `[]`. Set any of the other eight to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
 
 ## Files and verification
 

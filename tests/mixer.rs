@@ -238,3 +238,96 @@ fn thousand_short_mixes_replay_without_state_leaks() {
         assert_eq!(a.samples, render(&p, "sfx").unwrap().samples);
     }
 }
+
+#[test]
+fn mastering_bypass_neutral_mono_and_range_checks() {
+    let mut r = shot();
+    r.cues[0].pan = 60;
+    let original = take(&r, "mix").samples;
+    r.mixer.as_mut().unwrap().master = Some(Master::default());
+    assert_eq!(original, take(&r, "mix").samples);
+    let mut cfg = Master {
+        width: 0,
+        gain_db: 12,
+        trim_db: -8,
+        bypass: true,
+        ..Master::default()
+    };
+    r.mixer.as_mut().unwrap().master = Some(cfg);
+    assert_eq!(original, take(&r, "mix").samples);
+    cfg.bypass = false;
+    r.mixer.as_mut().unwrap().master = Some(cfg);
+    assert!(take(&r, "mix")
+        .samples
+        .chunks_exact(2)
+        .all(|p| p[0] == p[1]));
+    let report = meters(&r);
+    assert_eq!(report["master"]["correlation_milli"], 1000);
+    assert_eq!(report["master"]["side_rms"], 0);
+    assert!(report["master"]["estimated_loudness_centi_db"].is_null());
+    r.mixer.as_mut().unwrap().sfx.mute = true;
+    assert!(meters(&r)["master"]["correlation_milli"].is_null());
+    for (key, value) in [
+        ("frequency_hz", 39),
+        ("frequency_hz", 18001),
+        ("q_tenths", 2),
+        ("q_tenths", 81),
+        ("width", 201),
+        ("trim_db", -13),
+        ("gain_db", 13),
+        ("release_ms", 3001),
+        ("compressor/ratio", 0),
+    ] {
+        let mut v = json!(r);
+        let path = format!("/mixer/master/{key}");
+        *v.pointer_mut(&path).unwrap() = json!(value);
+        assert!(plan(&decode(&compact(&v)).unwrap()).is_err(), "{path}");
+    }
+}
+
+#[test]
+fn seeded_masters_preserve_the_ceiling_and_stem_sum() {
+    let mut r = shot();
+    for (bus, pan) in [(Bus::Music, -100), (Bus::Speech, 100)] {
+        let mut cue = r.cues[0].clone();
+        cue.bus = Some(bus);
+        cue.id = format!("layer{}", r.cues.len());
+        cue.pan = pan;
+        r.cues.push(cue);
+    }
+    let mut seed = 8u32;
+    let mut draw = |n| {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed % n
+    };
+    for _ in 0..1000 {
+        let m = r.mixer.as_mut().unwrap();
+        m.ceiling = 1000 + draw(31768);
+        let ceiling = m.ceiling;
+        m.master = Some(Master {
+            frequency_hz: 40 + draw(17961),
+            q_tenths: 3 + draw(78),
+            gain_db: draw(25) as i32 - 12,
+            width: draw(201),
+            trim_db: draw(25) as i32 - 12,
+            release_ms: draw(3001),
+            compressor: Compressor {
+                ratio: 1 + draw(20),
+                threshold: 1 + draw(32767),
+                attack_ms: draw(10),
+                release_ms: draw(100),
+            },
+            bypass: false,
+        });
+        let result = take(&r, "mix");
+        let copy: Recipe = decode(&compact(&r)).unwrap();
+        let stems = BUSES.map(|s| take(&copy, s));
+        assert!(result.peak <= ceiling && result.clipped == 0);
+        for (i, &x) in result.samples.iter().enumerate() {
+            assert_eq!(
+                i32::from(x),
+                stems.iter().map(|s| i32::from(s.samples[i])).sum::<i32>()
+            );
+        }
+    }
+}

@@ -35,6 +35,20 @@ __CARTRIDGE_PANEL__
   </div>
   <div id="busStrips"></div>
   <div id="masterControls"></div>
+  <section id="mastering" aria-label="Mastering room">
+    <div class="deskTop">
+      <h3>Mastering room</h3>
+      <button id="masterToggle">Enable</button>
+      <button id="masterBypass" hidden>Bypass</button>
+      <span class="small" id="masterStatus"></span>
+    </div>
+    <div id="masterPanel" hidden>
+      <div id="masterFields" class="deskInputs"></div>
+      <div id="masterStats"></div>
+      <div id="masterHistory" aria-label="Seek by stereo RMS window"></div>
+      <div class="small" id="masterWindow" role="status"></div>
+    </div>
+  </section>
   <div class="deskPlots">
     <div>
       <div class="deskTop"><h3>Bus EQ</h3><select id="eqBus" aria-label="EQ bus"></select><button id="eqFlat">Reset EQ</button><button id="eqReport">FFT pair</button></div>

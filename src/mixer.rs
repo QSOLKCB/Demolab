@@ -1,6 +1,8 @@
 //! Fixed-point post-synthesis desk. Every selection shares the same detector
 //! inputs and limiter gain, so exported stems include the mix automation.
 use crate::{model::Track, Audio, Error, Plan, Recipe, Result, BUSES};
+mod master;
+pub use master::Master;
 mod propagation;
 pub(crate) use propagation::Arrival;
 pub use propagation::{Acoustics, Facing};
@@ -42,6 +44,8 @@ pub struct Mixer {
     pub room: Room,
     pub tail_ms: u32,
     pub ceiling: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub master: Option<Master>,
 }
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -127,11 +131,12 @@ impl Default for Room {
 }
 
 pub fn mixer_info() -> Value {
-    json!({"buses":BUSES,"presets":["neutral","indoor","outdoor"],"defaults":Mixer::default(),
+    json!({"buses":BUSES,"presets":["neutral","indoor","outdoor","master"],"defaults":Mixer::default(),
+        "master":Master::default(),
         "eq_bands":["low","mid","high"],"crossovers_hz":[250,3500],
         "coordinates":"centimetres, +x right, +z front",
         "acoustics":{"defaults":Acoustics::default(),"sound_cm_s":34300,"max_speed_cm_s":8575,"axes":["x","y","z"]},"level_unit":"PCM16",
-        "order":["spatial","sum","highpass","lowpass","eq","compressor","fader","sidechain_key","room","duck","limiter"]})
+        "order":["spatial","sum","highpass","lowpass","eq","compressor","fader","sidechain_key","room","duck","master","limiter"]})
 }
 
 pub fn mix(recipe: &Recipe, preset: &str) -> Result<Recipe> {
@@ -139,8 +144,8 @@ pub fn mix(recipe: &Recipe, preset: &str) -> Result<Recipe> {
     let mut m = Mixer::default();
     match preset {
         "neutral" => {}
-        "indoor" | "outdoor" => {
-            let inside = preset == "indoor";
+        "indoor" | "outdoor" | "master" => {
+            let inside = preset != "outdoor";
             m.speech = Channel {
                 gain: 120,
                 highpass_hz: 95,
@@ -188,12 +193,29 @@ pub fn mix(recipe: &Recipe, preset: &str) -> Result<Recipe> {
             };
             m.ceiling = 30000;
             m.tail_ms = 700;
+            if preset == "master" {
+                m.master = Some(Master {
+                    frequency_hz: 2400,
+                    gain_db: 3,
+                    width: 120,
+                    trim_db: 2,
+                    compressor: Compressor {
+                        threshold: 10000,
+                        ratio: 3,
+                        attack_ms: 4,
+                        release_ms: 120,
+                    },
+                    release_ms: 150,
+                    ..Default::default()
+                });
+                m.ceiling = 27000;
+            }
         }
         _ => {
             return Err(Error::new(
                 "preset",
                 "preset",
-                "choose neutral, indoor or outdoor",
+                "choose neutral, indoor, outdoor or master",
             ))
         }
     }
@@ -226,6 +248,9 @@ impl Mixer {
         [self.speech, self.sfx, self.music]
     }
     pub(crate) fn validate(self) -> Result<()> {
+        if let Some(m) = self.master {
+            m.validate()?;
+        }
         bound("mixer.tail_ms", self.tail_ms, 0, 3000)?;
         if self.ceiling != 0 {
             bound("mixer.ceiling", self.ceiling, 1000, 32767)?;
@@ -259,11 +284,7 @@ impl Mixer {
             }
             bound(&format!("{p}.send"), c.send, 0, 100)?;
             bound(&format!("{p}.duck"), c.duck, 0, 100)?;
-            let d = c.compressor;
-            bound(&format!("{p}.compressor.threshold"), d.threshold, 1, 32767)?;
-            bound(&format!("{p}.compressor.ratio"), d.ratio, 1, 20)?;
-            bound(&format!("{p}.compressor.attack_ms"), d.attack_ms, 0, 500)?;
-            bound(&format!("{p}.compressor.release_ms"), d.release_ms, 0, 3000)?;
+            c.compressor.validate(&p)?;
         }
         Ok(())
     }
@@ -385,6 +406,33 @@ fn approach(now: i64, target: i64, ms: u32) -> i64 {
         now + (target - now).signum() * (((target - now).abs() + n - 1) / n)
     }
 }
+impl Compressor {
+    fn validate(self, p: &str) -> Result<()> {
+        let d = self;
+        bound(&format!("{p}.compressor.threshold"), d.threshold, 1, 32767)?;
+        bound(&format!("{p}.compressor.ratio"), d.ratio, 1, 20)?;
+        bound(&format!("{p}.compressor.attack_ms"), d.attack_ms, 0, 500)?;
+        bound(&format!("{p}.compressor.release_ms"), d.release_ms, 0, 3000)?;
+        Ok(())
+    }
+    fn next(self, now: i64, p: i64) -> i64 {
+        let d = self;
+        let target = if p > i64::from(d.threshold) {
+            (p - i64::from(d.threshold)) * UNITY * i64::from(d.ratio - 1) / i64::from(d.ratio) / p
+        } else {
+            0
+        };
+        approach(
+            now,
+            target,
+            if target > now {
+                d.attack_ms
+            } else {
+                d.release_ms
+            },
+        )
+    }
+}
 struct Strip {
     cfg: Channel,
     tone: [Tone; 2],
@@ -427,22 +475,7 @@ impl Strip {
         for (t, x) in self.tone.iter_mut().zip(&mut v) {
             *x = t.tick(*x, c);
         }
-        let d = c.compressor;
-        let p = peak(v);
-        let target = if p > i64::from(d.threshold) {
-            (p - i64::from(d.threshold)) * UNITY * i64::from(d.ratio - 1) / i64::from(d.ratio) / p
-        } else {
-            0
-        };
-        self.compression = approach(
-            self.compression,
-            target,
-            if target > self.compression {
-                d.attack_ms
-            } else {
-                d.release_ms
-            },
-        );
+        self.compression = c.compressor.next(self.compression, peak(v));
         self.max_compression = self.max_compression.max(self.compression);
         let g = i64::from(c.gain) * (UNITY - self.compression);
         let v = v.map(|x| x * g / (100 * UNITY));
@@ -527,6 +560,11 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value
     let mut samples = Vec::with_capacity(2 * n);
     let (mut hold, mut env, mut limiter, mut max_limit) = (0, 0, 0, 0);
     let ceiling = i64::from(cfg.ceiling);
+    let mut stage = cfg.master.map(master::Stage::new);
+    let release = cfg
+        .master
+        .filter(|m| !m.bypass)
+        .map_or(80, |m| m.release_ms);
     let mut keyed_frames = 0u32;
     for t in 0..n {
         let mut v = [[0; 2]; 3];
@@ -550,11 +588,17 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value
         let mut p = 0;
         for i in 0..3 {
             v[i] = strips[i].wet(v[i], cfg.room, if i == key { 0 } else { env });
+        }
+        if let Some(stage) = &mut stage {
+            stage.apply(&mut v)
+        }
+        for i in 0..3 {
             p = p.max(peak(v[i]));
             for (x, y) in sum.iter_mut().zip(v[i]) {
                 *x += y;
             }
         }
+        let pre = peak(sum);
         // Two PCM counts of guard for truncation when summing three
         // independently quantised, possibly opposite-polarity samples.
         if ceiling > 0 {
@@ -564,7 +608,7 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value
             } else {
                 0
             };
-            limiter = needed.max(approach(limiter, 0, 80));
+            limiter = needed.max(approach(limiter, 0, release));
             max_limit = max_limit.max(limiter);
         }
         sum = [0; 2];
@@ -580,9 +624,15 @@ pub(crate) fn process(plan: &Plan, select: &str, monitor: bool) -> (Audio, Value
             }
         }
         let total = master.print(sum);
+        if let Some(stage) = &mut stage {
+            stage.observe(pre, limiter, total, t, n)
+        }
         samples.extend(selected.map_or(total, |i| v[i]).map(|x| x as i16));
     }
     let mut info = json!({"mix":master.report(n),"key":sc.key,"keyed_frames":keyed_frames,"limiter_reduction_pct":percent(max_limit)});
+    if let Some(stage) = stage {
+        info["master"] = stage.report(&master, n)
+    }
     for (i, s) in strips.iter().enumerate() {
         let mut m = meters[i].report(n);
         m["input_peak"] = json!(s.input_peak);

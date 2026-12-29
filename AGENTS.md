@@ -34,6 +34,8 @@ For a string change, the last argument is JSON. For example, use `demolab set ta
 
 ## Mix a scene
 
+For [mastering](docs/MASTERING.md), use `demolab new master` or set `/mixer/master` to `{}` on a recipe with a desk. Compare `meters.master` with bypass on and off at the same ceiling. Check individual stem clipping, correlation and mono. Keep experimental K estimates separate from RMS and listening notes.
+
 1. Run `demolab mixer` for neutral defaults. Use `demolab mix scene.json --preset indoor > hall.json` or attach a sparse `mixer` object. Applying a preset replaces desk settings. Preserve the source recipe.
 2. Set `/cues/0/bus` to route a cue or `/cues/0/spatial` to place it in centimetres. Compare `meters`, `inspect` and `diff` for the same bus. The key is post-mute. Check `keyed_frames` before increasing duck depth.
 3. Export with `--stems` and verify the directory. Use the same recipe for every stem so the detector and limiter see the same inputs. Leave space for `tail_ms` inside explicit frame counts.

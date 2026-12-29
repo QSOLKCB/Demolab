@@ -1945,6 +1945,20 @@
           "maximum": 3000,
           "default": 0
         },
+        "master": {
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "bypass": {"type": "boolean", "default": false},
+            "frequency_hz": {"type": "integer", "minimum": 40, "maximum": 18000, "default": 2000},
+            "q_tenths": {"type": "integer", "minimum": 3, "maximum": 80, "default": 10},
+            "gain_db": {"type": "integer", "minimum": -12, "maximum": 12, "default": 0},
+            "width": {"type": "integer", "minimum": 0, "maximum": 200, "default": 100},
+            "trim_db": {"type": "integer", "minimum": -12, "maximum": 12, "default": 0},
+            "compressor": {"$ref": "#/$defs/compressor"},
+            "release_ms": {"type": "integer", "minimum": 0, "maximum": 3000, "default": 80}
+          }
+        },
         "ceiling": {
           "anyOf": [
             {

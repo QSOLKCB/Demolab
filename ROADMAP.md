@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R008 · THE MASTERING ROOM
+
+[Development implementation and measured comparisons](docs/MASTERING.md). The optional master stage adds a parametric bell, stereo width, linked compression, trim, limiter release and complete mix meters. [Rebuild eight Airlock takes](tools/mastering.py) to verify stems, sample ceilings and prepared cartridge replay.
+
+**Open qualification.** The gated K-weighted estimate has a limited FFmpeg comparison. Independent standards validation, true-peak analysis, hardware playback, listening and live device performance remain open. DML-R009 — THE CARTRIDGE REFINERY is the next proposed mission.
+
 ## DML-R007 · THE LIVING SCORE
 
 [Development implementation and measurements](docs/LIVING-SCORE.md). The optional Conductor profile adds threshold hysteresis, eased layer transitions and stinger gain and ducking. [Signal crossing](examples/living.json) and the [comparison generator](tools/living.py) exercise reversals, event collisions, short and long fades and frozen cartridge replay.
 
-**Open qualification.** Listening on physical hardware, audible onset, device latency and live scheduling under load remain unverified. The cartridge plays a prepared score. Streaming score synthesis and independent event grids remain open. DML-R008 — THE MASTERING ROOM is the next proposed mission.
+**Open qualification.** Listening on physical hardware, audible onset, device latency and live scheduling under load remain unverified. The cartridge plays a prepared score. Streaming score synthesis and independent event grids remain open.
 
 ## DML-R006 · THE SPECTRAL WORKBENCH
 
@@ -85,7 +91,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 | DML-R005 — THE TRACKER REFINERY | [Development implementation](docs/TRACKER-REFINERY.md) of pattern interpolation, instrument automation, arrangement editing, wavetable sample operations and an original score. Listening pending. |
 | DML-R006 — THE SPECTRAL WORKBENCH | [Development implementation](docs/WORKBENCH.md) of FFT analysis, spectrograms, waveform inspection, harmonic projection and editing, data sonification and numerical validation. Listening pending. |
 | DML-R007 — THE LIVING SCORE | [Development implementation](docs/LIVING-SCORE.md) of adaptive layers, eased transitions, quantised event cues and deterministic replay. Listening pending. |
-| DML-R008 — THE MASTERING ROOM | Parametric EQ, compression, limiting, stereo imaging, loudness analysis, meters, headroom and complete mix checks. |
+| DML-R008 — THE MASTERING ROOM | [Development implementation](docs/MASTERING.md) of parametric EQ, dynamics, stereo imaging, experimental loudness estimation, headroom and stem checks. Listening pending. |
 | DML-R009 — THE CARTRIDGE REFINERY | Compact banks, memory, sample reuse, voice allocation, runtime performance, streaming studies and game integration. |
 | DML-R010 — THE SOUND DESIGNER | Engines, machinery, weather, footsteps, impacts, ambience, industrial and science-fiction effects. |
 | DML-R011 — THE AGENT AUDIO WORKBENCH | Expanded Rust, C99 and WASM interfaces, JSON API, batch asset generation, recipe validation and reproducible reports. |

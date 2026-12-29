@@ -19,7 +19,8 @@ pub use foundry::{
 mod inspect;
 mod mixer;
 pub use mixer::{
-    mix, mixer_info, Acoustics, Bus, Channel, Compressor, Facing, Mixer, Room, Sidechain, Spatial,
+    mix, mixer_info, Acoustics, Bus, Channel, Compressor, Facing, Master, Mixer, Room, Sidechain,
+    Spatial,
 };
 mod edition;
 mod model;
@@ -84,7 +85,7 @@ pub fn decode<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T> {
 }
 
 pub fn example(name: &str) -> Result<Recipe> {
-    if matches!(name, "indoor" | "outdoor") {
+    if matches!(name, "indoor" | "outdoor" | "master") {
         let mut r: Recipe = decode(include_bytes!("../examples/airlock.json"))?;
         r.name = format!("Airlock · {name}");
         return mix(&r, name);
@@ -146,7 +147,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             _ => return Err(Error::new(
                 "preset",
                 "preset",
-                "choose indoor, outdoor, chase, patrol, living, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
+                "choose indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             )),
         };
     decode(source.as_bytes())
@@ -161,7 +162,7 @@ pub fn describe() -> Value {
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","living","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","master","chase","patrol","living","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":tracker,
     "operations":operations,
@@ -427,6 +428,11 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
                 key,
                 "use distinct, non-overlapping field pointers",
             ));
+        }
+        if key == "/mixer/master" {
+            if let Some(m) = v.get_mut("mixer").and_then(Value::as_object_mut) {
+                m.entry("master").or_insert(Value::Null);
+            }
         }
         if key == "/mixer" && v.get("mixer").is_none() {
             v["mixer"] = Value::Null;

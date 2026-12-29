@@ -1,6 +1,22 @@
 # DML-007 · The Mixing Desk
 
-Use one recipe for every stem of a scene. The desk processes a full frame of all three buses before selecting an output. That keeps dialogue ducking audible on the isolated score and prints the same limiter gain into every export. The CLI, JSON Lines API and offline studio run the same fixed-point Rust code.
+Use one recipe for every stem of a scene. The desk processes a full frame of all three buses before selecting an output. That keeps dialogue ducking audible on the isolated score and prints the same limiter gain into every export. The CLI, JSON Lines API and offline studio run the same Rust renderer.
+
+## Master a complete scene
+
+Choose **Airlock · master** for the indoor desk plus a 2.4 kHz bell, 120% width, linked compression, +2 dB trim and a 27,000-count sample ceiling. On an existing desk choose **Enable** to attach transparent controls and extra meters. **Bypass** keeps your settings, restores the standard 80 ms limiter release and leaves the ceiling in force. **Remove** deletes the master object. Changing a room preset replaces the whole desk.
+
+```sh
+demolab new master > print.json
+demolab set print.json /mixer/master/bypass true > dry.json
+demolab set print.json /mixer/master/width 0 > mono.json
+demolab diff dry.json print.json
+demolab meters print.json
+demolab render print.json --stems --out printed
+demolab verify printed
+```
+
+**Meters JSON** saves the report. Choose an RMS bar to seek to its first frame. The master meter continues to describe the full mix during solo playback. The earlier **Bus EQ** chart compares bus EQ settings with the master stage retained. See [Mastering Room](MASTERING.md) for ranges, measurement units, reproducible examples and limitations.
 
 ## Compare two rooms
 
@@ -47,7 +63,8 @@ All numeric inputs use integers. `demolab mixer` prints the complete neutral con
 3. Apply the stereo-linked compressor, fader, balance and mute. The detector measures the larger absolute channel sample. Above threshold, the target peak equals threshold plus excess divided by ratio. Attack and release smooth the gain reduction.
 4. Detect the key on the post-fader signal before reverb. Either channel meeting the threshold activates it. Hold spans the specified number of frames after the last hit. Attack and release approach the target by a fraction of the remaining distance each frame, rounded up in fixed point. Zero milliseconds switches immediately.
 5. Add a separate room return per bus. Four unequal delays share size, damping and feedback settings. Two cross-feed left and right. Duck the dry and wet signal together. A key never ducks itself. Muting it also disables its trigger.
-6. Limit all three stems with one gain derived from the largest absolute stem or sum sample. The limiter attacks immediately with an 80 ms release and two counts of rounding headroom. It measures sample peaks. It does not estimate inter-sample peaks. Clamp stems to PCM16, add them, then clamp the master. With the ceiling enabled, summing the exported stems exactly reconstructs the master. With it disabled, saturate the sum to PCM16.
+6. When present, apply the master bell, width, stereo-linked compressor and trim to the aligned stems.
+7. Limit all three stems with one gain derived from the largest absolute stem or sum sample. The limiter attacks immediately with a default 80 ms release and two counts of rounding headroom. It measures sample peaks. It does not estimate inter-sample peaks. Clamp stems to PCM16, add them, then clamp the master. With the ceiling enabled, summing the exported stems exactly reconstructs the master. With it disabled, saturate the sum to PCM16.
 
 | Object | Controls |
 | --- | --- |

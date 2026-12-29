@@ -239,6 +239,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
     assert call("mixer")["result"]==call("describe")["result"]["mixer"]
     for scene,sha in [
+        ("master","8f2db529f3b52ce33b07d84598c2b006428264f601fb05f48e6808fb91c37568"),
         ("indoor","3070059fcde57f2794a846aacd6956348bd5d3139aeca5c664154d1c4051ab5e"),
         ("outdoor","6e792796926074268ad25f4b8dd728079f2843d5d3859f184061a98d277a2aa3")
     ]:
