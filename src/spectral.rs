@@ -292,6 +292,7 @@ impl Spectral {
             instruments: decode(BANK)?,
             patterns: vec![Pattern {
                 id: "series".into(),
+                automation: Vec::new(),
                 rows,
                 notes,
             }],

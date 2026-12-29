@@ -32,7 +32,7 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | undo | recipe, optional cue | Rewind one curve gesture on a spectral cue or one recorded series edit on a derived tracker |
 | original | recipe, optional cue | Recover the first mapping of the selected cue as a frozen spectral recipe |
 | remap | recipe, optional cue | Recover the frozen mapping used at the tracker handoff |
-| cell | recipe, cell | Validated recipe after inserting, replacing or clearing one tracker note |
+| cell | recipe, cell | Validated recipe after editing an onset or interpolating a tracker column |
 | patches | None | Noise Foundry patches, loop flags, default durations, surfaces, sources and limits |
 | variants | recipe, count | Consecutive render requests in `jobs` for one noise cue and 1–32 takes |
 | voices | None | Character profiles, accents, deliveries, phone alphabet and segment example |
@@ -78,7 +78,7 @@ These bus assignments are defaults. A cue may override its destination.
 
 **Spectral** maps a versioned integer series onto the music bus. Use `mappings` for discovery and `freeze` for a checked note snapshot. `result.lineage` accompanies spectral recipes in check, plan, render, inspect and export receipts. Each track's `spectral` object in the plan carries its source, per-row scale degrees and resolved lane seeds. See the [Spectral Engine contract](SPECTRAL.md).
 
-**Tracker** uses the music bus. Supply `bpm`, `instruments`, `patterns` and `order`. Discover limits and a sample cell via `describe` → `result.tracker`. Use `cell` to address an onset by cue ID, pattern ID, zero-based row and instrument ID. Set `note` to a pitch object or `"off"`. The [tracker contract](TRACKER.md) covers waveform values, row timing, transitions and plan fields.
+**Tracker** uses the music bus. Supply `bpm`, `instruments`, `patterns` and `order`. Discover limits and a sample cell via `describe` → `result.tracker`. Use `cell` to address an onset by cue ID, pattern ID, zero-based row and instrument ID. Set `note` to a pitch object, `"off"` or `{"interpolate":"velocity","end_row":12}`. See [pattern automation](TRACKER.md#pattern-automation) for continuous controls and the MIDI option. The [tracker contract](TRACKER.md) covers waveform values, row timing, transitions and plan fields.
 
 **Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
 
@@ -119,7 +119,7 @@ Use the [curve and score contract](SPECTRAL.md#edit-a-curve-and-its-notes) for t
 }
 ```
 
-The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with seven optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial`, `/cues/N/spatial/acoustics` (requires a spatial object), `/cues/N/sound/refinery` (requires a [voice](VOICE.md#connected-speech)), `/cues/N/sound/instruments/I/oscillator` and `/cues/N/sound/instruments/I/cutoff_hz` (require an existing [tracker instrument](TRACKER.md#instruments)). Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with eight optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial`, `/cues/N/spatial/acoustics` (requires a spatial object), `/cues/N/sound/refinery` (requires a [voice](VOICE.md#connected-speech)), `/cues/N/sound/patterns/P/automation` (requires an existing pattern), `/cues/N/sound/instruments/I/oscillator` and `/cues/N/sound/instruments/I/cutoff_hz` (require an existing [tracker instrument](TRACKER.md#instruments)). Clear automation with `[]`. Set any of the other seven to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
 
 ## Files and verification
 

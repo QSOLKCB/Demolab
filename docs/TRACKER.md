@@ -2,6 +2,34 @@
 
 A `tracker` cue owns its instruments, patterns and playback order. Rust expands the order into a timed plan, then renders the notes on the music bus. The offline studio uses that same compiler for edits, previews and WAV downloads.
 
+## Pattern automation
+
+Load [Switchyard](../examples/switchyard.json) or select it from the studio presets. Choose an instrument and control. Click or drag on the graph and release to write a point. To edit precisely, enter a row and value then press **Set point**. The frame display refers to the first pass of the selected order. **Remove point** drops the chosen row. **Clear curve** removes just that control for this instrument in the shared pattern.
+
+Each pattern can include an `automation` array. Use at most one curve per instrument and parameter. The points must have strictly increasing integer rows from zero through the pattern length. The last row boundary is an exclusive endpoint for a ramp. A hold point there affects no sample. Each curve takes 1–65 points, with at most 4096 expanded points per tracker cue including repeats.
+
+| Parameter | Values | Effect |
+| --- | --- | --- |
+| `gain` | 0–100 | Percentage of note level after velocity. Zero silences the signal while phase advances. |
+| `pan` | −100…100 | Replace instrument pan, add cue pan and clamp. Negative favours left. |
+| `cutoff_hz` | 20–20000 | Engage both low-pass stages and replace the instrument cutoff. Remove the curve to restore the instrument setting. |
+
+The first and last values extend to the pattern edges. `linear` (default) interpolates in stereo frames. `hold` switches on the exact target frame. Curves restart on each pass. An overlapping pass keeps its own controls. The plan gives absolute `at` values under `tracker.spans[].automation[].points`.
+
+```sh
+demolab tracker switchyard > yard.json
+demolab cell yard.json east 0 bell interpolate --field velocity --to-row 12 > filled.json
+demolab set filled.json /cues/0/sound/patterns/0/automation '[{"instrument":"bell","parameter":"pan","points":[{"row":0,"value":-80},{"row":16,"value":80}]}]' > pan.json
+demolab plan pan.json
+demolab diff yard.json filled.json
+```
+
+The `set` command replaces every curve in that pattern. Use `[]` to clear all of them. For one existing point target its array index. The studio edits one control at a time.
+
+**Fill between** uses the selected note and a later onset in the same column. It interpolates either velocity or MIDI pitch by row distance, rounding ties upward. Both endpoints stay intact. At least one intermediate onset is required. Rests, durations and the other attribute stay intact. The example changes velocities 48, 70, 64, 82, 96 to 48, 60, 68, 84, 96. In JSON Lines use `"cell":{"cue":"score","pattern":"east","row":0,"instrument":"bell","note":{"interpolate":"velocity","end_row":12}}` with the full recipe and `"op":"cell"`. Use `"midi"` for pitch. One fill is one recorded edit in a derived series.
+
+**Earlier** and **Later** swap adjacent pattern references with their repeat and transpose settings. Each transition remains at its order position. Invalid overlaps and pitches reject the change. **Rotate** shifts one table sample with wrap, **Reverse** swaps the sample order and **Invert** negates all 16 values. These operations affect every use of the instrument in table modes. Pin A before editing. See [the measurements](TRACKER-REFINERY.md).
+
 ## Audition Night relay
 
 [The score](../examples/suite.json) has six patterns and seven instruments. Each preset keeps every pattern and the full instrument bank. The standalone versions select the relevant order entries and start with a cut.

@@ -1,7 +1,10 @@
 //! Sparse tracker patterns. A row is one sixteenth. Expand the order list
 //! before rendering so every note and crossfade uses one absolute clock.
+mod automation;
 use crate::model::{Event, Source};
 use crate::{plan, valid_id, Error, Recipe, Result, Sound, MAX_FRAMES};
+pub use automation::{Automation, Keyframe, Parameter, Shape};
+use automation::{Cursor, Q};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -67,6 +70,8 @@ pub struct Pattern {
     pub id: String,
     pub rows: u32,
     pub notes: Vec<Cell>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub automation: Vec<Automation>,
 }
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -113,6 +118,8 @@ pub(crate) struct Span {
     frames: u32,
     fade_in: u32,
     fade_out: u32,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    automation: Vec<automation::Curve>,
 }
 #[derive(Debug, Serialize)]
 pub(crate) struct Timeline {
@@ -204,6 +211,7 @@ impl Tracker {
                 return Err(bad(&format!("{p}.id"), "expected a unique pattern ID"));
             }
             bounds(pattern.rows, 1, 64, &format!("{p}.rows"))?;
+            pattern.validate_curves(&ids, &p)?;
             let mut used = BTreeSet::new();
             for (j, c) in pattern.notes.iter().enumerate() {
                 let key = format!("{p}.notes[{j}]");
@@ -247,6 +255,7 @@ pub(crate) fn sequence(
     let mut spans: Vec<Span> = Vec::new();
     let mut cursor = 0;
     let mut last_overlap = 0;
+    let mut point_budget = 4096;
     for (order, section) in t.order.iter().enumerate() {
         let p = format!("{path}.order[{order}]");
         let pat = t
@@ -311,6 +320,7 @@ pub(crate) fn sequence(
                 frames: frame(cursor + pat.rows) - frame(cursor),
                 fade_in: if iteration == 0 { fade } else { 0 },
                 fade_out: 0,
+                automation: pat.curves(|row| start + frame(cursor + row), &mut point_budget, &p)?,
             });
             for cell in &pat.notes {
                 let lane = lanes[&cell.instrument];
@@ -387,6 +397,7 @@ pub struct CellEdit {
 pub enum CellValue {
     Note(NoteValue),
     Clear(Clear),
+    Interpolate(Interpolation),
 }
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -401,6 +412,19 @@ pub struct NoteValue {
 #[serde(rename_all = "snake_case")]
 pub enum Clear {
     Off,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Column {
+    Midi,
+    Velocity,
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Interpolation {
+    pub interpolate: Column,
+    pub end_row: u32,
 }
 
 pub fn edit_cell(recipe: &Recipe, edit: &CellEdit) -> Result<Recipe> {
@@ -471,6 +495,46 @@ impl Pattern {
                     pat.notes.push(cell);
                 }
             }
+            CellValue::Interpolate(range) => {
+                let end = range.end_row;
+                if end <= edit.row || end >= pat.rows {
+                    return Err(bad(
+                        "cell.note.end_row",
+                        "expected a later row inside the pattern",
+                    ));
+                }
+                let endpoint = |row| {
+                    pat.notes
+                        .iter()
+                        .find(|n| n.row == row && n.instrument == edit.instrument)
+                        .map(|n| match range.interpolate {
+                            Column::Midi => n.midi,
+                            Column::Velocity => n.velocity,
+                        })
+                        .ok_or_else(|| bad("cell.row", "both endpoints must start a note"))
+                };
+                let (a, b) = (endpoint(edit.row)?, endpoint(end)?);
+                // An edit can arrive before plan validation on the CLI.
+                let width = u64::from(end - edit.row);
+                let mut found = false;
+                for n in &mut pat.notes {
+                    if n.instrument == edit.instrument && edit.row < n.row && n.row < end {
+                        // Round the positive weighted mean to nearest, ties upward.
+                        let value = ((u64::from(a) * u64::from(end - n.row)
+                            + u64::from(b) * u64::from(n.row - edit.row)
+                            + width / 2)
+                            / width) as u32;
+                        match range.interpolate {
+                            Column::Midi => n.midi = value,
+                            Column::Velocity => n.velocity = value,
+                        }
+                        found = true;
+                    }
+                }
+                if !found {
+                    return Err(bad("cell.note.end_row", "no note starts between endpoints"));
+                }
+            }
             CellValue::Clear(_) => {
                 let i = target.ok_or_else(|| bad("cell.row", "no note starts at this row"))?;
                 pat.notes.remove(i);
@@ -514,7 +578,9 @@ pub(crate) fn render_note(
     let attack = (ins.attack_ms * 48).max(1);
     let release = (ins.release_ms * 48).max(1);
     let decay = ins.decay_ms * 48;
-    let pan = (pan + ins.pan).clamp(-100, 100);
+    let mut volume = Cursor::new(&span.automation, &ins.id, Parameter::Gain);
+    let mut balance = Cursor::new(&span.automation, &ins.id, Parameter::Pan);
+    let mut cutoff = Cursor::new(&span.automation, &ins.id, Parameter::CutoffHz);
     let level = i64::from(gain * ins.level * note.velocity);
     for i in 0..e.frames {
         let age = e.at + i - span.at;
@@ -542,17 +608,32 @@ pub(crate) fn render_note(
         let noise = ins.noise as i32;
         let sample = (tone * (100 - noise) + rng.noise() * noise) / 100;
         let mut x = i64::from(sample);
-        if let Some(a) = filter {
+        let frame = e.at + i;
+        let coefficient = match &mut cutoff {
+            Some(c) => Some(crate::mixer::pole((c.value(frame) / Q) as u32)),
+            None => filter,
+        };
+        if let Some(a) = coefficient {
             for state in &mut low {
                 x = state.tick(x, a);
             }
         }
-        let x = x * level / 1_000_000;
+        let x = match &mut volume {
+            Some(c) => x * level * c.value(frame) / (1_000_000 * 100 * Q),
+            None => x * level / 1_000_000,
+        };
         let x = (x * i64::from(envelope) * i64::from(release_gain) * i64::from(mix)
             / (1024 * 1024 * 1024)) as i32;
-        let at = 2 * (e.at + i) as usize;
-        out[at] += x * (100 - pan.max(0)) / 100;
-        out[at + 1] += x * (100 + pan.min(0)) / 100;
+        let at = 2 * frame as usize;
+        if let Some(c) = &mut balance {
+            let p = (i64::from(pan) * Q + c.value(frame)).clamp(-100 * Q, 100 * Q);
+            out[at] += (i64::from(x) * (100 * Q - p.max(0)) / (100 * Q)) as i32;
+            out[at + 1] += (i64::from(x) * (100 * Q + p.min(0)) / (100 * Q)) as i32;
+        } else {
+            let p = (pan + ins.pan).clamp(-100, 100);
+            out[at] += x * (100 - p.max(0)) / 100;
+            out[at + 1] += x * (100 + p.min(0)) / 100;
+        }
         phase = phase.wrapping_add(advance);
     }
 }

@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R005 · THE TRACKER REFINERY
+
+[Development implementation and evidence](docs/TRACKER-REFINERY.md). Interpolate existing note pitches or velocities, automate gain, pan and cutoff on the pattern clock, move sections and transform 16-sample instrument waves. The original [Switchyard score](examples/switchyard.json) exercises repeats, overlap and a gap. [Rebuild the listening pairs and cartridge](tools/tracker.py).
+
+**Open qualification.** Listening on hardware remains open, especially abrupt hold steps, stereo movement, crossfades and filter sweeps. Sample editing covers the existing single-cycle tables. Imported PCM instruments, arbitrary sample slicing, live automation recording, spline curves and device deadlines remain outside this pass. DML-R006 — THE SPECTRAL WORKBENCH is the next proposed mission.
+
 ## DML-R004 · THE VOICE REFINERY
 
 [Development implementation and measurements](docs/REFINERY.md). Voice Factory now offers connected phones, moving formants, expressive pitch contours, additional game pronunciations and a tunable radio channel. Compare the [dispatch](examples/refinery.json), cast, cries and Airlock mix with the [listening generator](tools/voices.py). Original voices remain available unchanged.
 
-**Open qualification.** Physical listening, pronunciation and consonant recognition, short-phone timing, fatigue and dialogue masking remain open. Join durations are experimental. The small English dictionary, phrase resets at pauses and stylised pulse source limit naturalness. Hardware latency and live streaming synthesis remain unqualified. DML-R005 — THE TRACKER REFINERY is the next proposed mission.
+**Open qualification.** Physical listening, pronunciation and consonant recognition, short-phone timing, fatigue and dialogue masking remain open. Join durations are experimental. The small English dictionary, phrase resets at pauses and stylised pulse source limit naturalness. Hardware latency and live streaming synthesis remain unqualified.
 
 ## DML-R003 · THE OSCILLATOR FOUNDRY
 
@@ -64,7 +70,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 | DML-R002 — THE SPATIAL ENGINE | [Development implementation](docs/SPATIAL.md) of moving sources, distance, Doppler, occlusion and early reflections with existing environmental reverb. Listening pending. |
 | DML-R003 — THE OSCILLATOR FOUNDRY | [Development implementation](docs/OSCILLATORS.md) of band-limited sources, wavetable reconstruction, additive and subtractive synthesis, FM and phase modulation. Listening pending. |
 | DML-R004 — THE VOICE REFINERY | [Development implementation](docs/REFINERY.md) of phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. Listening pending. |
-| DML-R005 — THE TRACKER REFINERY | Pattern editing and interpolation, instruments, automation, arrangement, sample manipulation and original procedural composition. |
+| DML-R005 — THE TRACKER REFINERY | [Development implementation](docs/TRACKER-REFINERY.md) of pattern interpolation, instrument automation, arrangement editing, wavetable sample operations and an original score. Listening pending. |
 | DML-R006 — THE SPECTRAL WORKBENCH | FFT analysis, spectrograms, waveform inspection, harmonic decomposition, spectral editing, data sonification and numerical validation. |
 | DML-R007 — THE LIVING SCORE | Adaptive arrangements, smooth transitions, scoring layers, event cues, quantisation and deterministic performance replay. |
 | DML-R008 — THE MASTERING ROOM | Parametric EQ, compression, limiting, stereo imaging, loudness analysis, meters, headroom and complete mix checks. |

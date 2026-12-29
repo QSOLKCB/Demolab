@@ -63,6 +63,7 @@ Both diffs should report `identical_pcm: true`. Compare `score/recipe.json` with
 | Operation | Effect on the selected cue |
 | --- | --- |
 | `curve FILE JSON` | Apply one change to a validated spectral cue. Supply distinct zero-based `points` with `row` and `value`, or a replacement `values` array. Optional fields are `id`, `revision`, `mapping`, `root`, `bpm` and `streams`. A supplied streams object replaces all four settings with the usual defaults for omitted lanes. Empty or unchanged edits fail. |
+| `cell FILE series ROW INSTRUMENT interpolate --field velocity --to-row END` | Record one [interpolation](TRACKER.md#pattern-automation) edit. Undo restores the previous notes and preserves pattern automation. |
 | `derive FILE` | Freeze the current spectral mapping and place its notes in a tracker pattern named `series`. Keep per-lane noise seeds and all cue settings. |
 | `cell FILE series ROW INSTRUMENT MIDI\|off` | Write or clear an onset through the [tracker API](TRACKER.md). The ordered edits live in `sound.origin.edits`. |
 | `undo FILE` | Pop one curve change, or one series note edit in tracker mode. A saved recipe retains undo history. |

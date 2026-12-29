@@ -48,9 +48,9 @@ function drawTracker(cue){
   tr.row=Math.min(tr.row,pattern.rows-1);
   const covering=pattern.notes.find(n=>n.instrument===ins.id&&n.row<=tr.row&&tr.row<n.row+n.length);
   if(covering)tr.row=covering.row;
-  const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[{...cue,at:0}]};
+  const single={format:current.recipe.format,name:cue.id,seed:current.recipe.seed,cues:[cue]};
   const timeline=invoke({op:'plan',recipe:single}).plan.tracks[0].tracker;
-  const spans=timeline.spans.map(s=>({...s,at:s.at+cue.at}));
+  const spans=timeline.spans;
   const here=spans.find(s=>s.order===tr.order);
   const info='Order '+two(tr.order+1)+' · '+(here.at/rate).toFixed(3)+' s';
   trClock={spans,bpm:t.bpm,start:cue.at,info};
@@ -58,12 +58,13 @@ function drawTracker(cue){
   $('tr-message').textContent=t.origin&&pattern.id==='series'?'Set a note in series to record the edit. Clear a neighbouring note to make room for a longer sound.':'Changes to a pattern affect every use. Clone to edit one copy.';
   const error=err=>{$('tr-message').textContent=err.message;setHint(err.message,true)};
   const update=fn=>{
+    const selection={...tr};
     const r=structuredClone(current.recipe);
     try{
       const score=r.cues.find(c=>c.id===cue.id).sound;
       fn(score,score.order[tr.order],score.instruments[tr.lane]);
       commit(render(r,current.solo));
-    }catch(err){drawTracker(cue);error(err)}
+    }catch(err){tr=selection;drawTracker(cue);error(err)}
   };
   const numeric=(id,value,fn)=>{
     $(id).value=value;
@@ -111,6 +112,18 @@ function drawTracker(cue){
     while(list.some(x=>x.id===prefix+n))n++;
     return prefix+n;
   }
+  // Transitions describe joins at order slots. Move the music, keeping those joins.
+  for(const [key,delta] of [['orderEarlier',-1],['orderLater',1]]){
+    const dest=tr.order+delta;
+    $(key).disabled=dest<0||dest>=t.order.length;
+    $(key).onclick=()=>update((s,e)=>{
+      const other=s.order[dest];
+      for(const field of ['pattern','repeat','transpose']){
+        [e[field],other[field]]=[other[field],e[field]];
+      }
+      tr.order=dest;
+    });
+  }
   $('addOrder').disabled=t.order.length>=32;
   $('clonePattern').disabled=t.patterns.length>=32||t.order.length>=32;
   $('removeOrder').disabled=t.order.length===1;
@@ -153,6 +166,7 @@ function drawTracker(cue){
   function selectCell(row,lane,focus){
     const name=t.instruments[lane].id;
     tr.row=occupied.get(row+'/'+name)?.row??row;
+    tr.autoRow=row;
     tr.lane=lane;
     drawTracker(cue);
     if(focus)$('grid').querySelector('button[aria-pressed=true]').focus({preventScroll:true});
@@ -206,6 +220,11 @@ function drawTracker(cue){
   };
   $('clearCell').onclick=()=>write('off');
 
+  const ends=pattern.notes.filter(n=>n.instrument===ins.id&&n.row>tr.row).sort((a,b)=>a.row-b.row).slice(1);
+  $('fillEnd').replaceChildren(...ends.map(n=>new Option(two(n.row)+' · '+pitchName(n.midi),n.row)));
+  $('fillEnd').disabled=$('fillNotes').disabled=!note||!ends.length;
+  $('fillNotes').onclick=()=>write({interpolate:$('fillField').value,end_row:Number($('fillEnd').value)});
+  drawAutomation(pattern,ins,here,update,error);
   choose('instrument',t.instruments,ins.id);
   $('instrument').onchange=()=>selectCell(tr.row,$('instrument').selectedIndex,false);
   $('copyInstrument').disabled=t.instruments.length>=12;
@@ -221,10 +240,16 @@ function drawTracker(cue){
   $('fixedPitch').checked=ins.fixed_pitch;
   $('fixedPitch').onchange=()=>update((_,e,i)=>i.fixed_pitch=$('fixedPitch').checked);
   drawOscillator(ins,timeline.spectra?.[tr.lane]?.partials,numeric,fn=>update((_,e,i)=>fn(i)),error);
+  for(const [id,transform] of Object.entries({
+    waveLeft:w=>w.push(w.shift()),waveRight:w=>w.unshift(w.pop()),
+    waveReverse:w=>w.reverse(),waveInvert:w=>w.forEach((v,i)=>w[i]=-v)
+  }))$(id).onclick=()=>update((_,e,i)=>transform(i.wave));
   drawWave(ins.wave,wave=>update((_,e,i)=>i.wave=wave));
   function audition(mode){
     try{
       const recipe=structuredClone(single);
+      // Only isolated playback and export start at zero. Keep plan targets absolute.
+      recipe.cues[0].at=0;
       const synth=recipe.cues[0].sound;
       recipe.name=pattern.id;
       synth.order=[{...entry,transition:'cut',transition_rows:0,repeat:1}];
@@ -280,7 +305,7 @@ function drawWave(samples,save){
 function drawOscillator(ins,spectrum,numeric,edit,error){
   const op=ins.oscillator,mode=op?.kind??'legacy';
   const isTable=mode==='legacy'||mode==='table';
-  $('waveBox').hidden=$('waveSamples').hidden=!isTable;
+  $('waveTools').hidden=$('waveBox').hidden=$('waveSamples').hidden=!isTable;
   $('harmonicView').hidden=!op;
   $('partials').hidden=mode!=='additive';
   $('operators').hidden=mode!=='fm'&&mode!=='pm';
@@ -318,4 +343,94 @@ function drawOscillator(ins,spectrum,numeric,edit,error){
   $('partialText').textContent=spectrum.length?
     'Harmonics before pitch limiting · '+spectrum.length+' active. Open Spectrum for measured output.':
     'No AC harmonics. Only the noise mix can sound.';
+}
+
+// The graph uses musical rows. Exact frame positions come from the compiled span.
+function drawAutomation(pattern,ins,span,update,error){
+  const param=$('autoParam'),shape=$('autoShape'),row=$('autoRow'),value=$('autoValue');
+  const graph=$('autoGraph'),parameter=param.value;
+  const match=c=>c.instrument===ins.id&&c.parameter===parameter;
+  const curve=pattern.automation?.find(match);
+  const points=curve?.points??[];
+  const targets=span.automation?.find(match)?.points;
+  const [min,max,base]={
+    gain:[0,100,100],pan:[-100,100,ins.pan],cutoff_hz:[20,20000,ins.cutoff_hz??5000]
+  }[parameter];
+  row.max=pattern.rows;
+  value.min=min;value.max=max;
+  shape.value=curve?.shape??'linear';
+  $('autoTitle').textContent='Automation · '+ins.id;
+  $('autoCount').textContent=points.length+(points.length===1?' point':' points')+' · rows 0–'+pattern.rows;
+  $('autoClear').disabled=!curve;
+  param.onchange=()=>drawAutomation(pattern,ins,span,update,error);
+
+  function save(next){
+    update(s=>{
+      const pat=s.patterns.find(p=>p.id===pattern.id);
+      const curves=pat.automation??=[];
+      const index=curves.findIndex(match);
+      if(next.length){
+        const replacement={instrument:ins.id,parameter,shape:shape.value,points:next};
+        curves[index<0?curves.length:index]=replacement;
+      }else if(index>=0)curves.splice(index,1);
+      if(!curves.length)delete pat.automation;
+    });
+  }
+  const without=r=>points.filter(p=>p.row!==r);
+  function put(){
+    if(!row.value||!value.value||!row.checkValidity()||!value.checkValidity())
+      return error(Error('Enter a row from 0 to '+pattern.rows+' and a value from '+min+' to '+max+'.'));
+    const r=row.valueAsNumber;
+    tr.autoRow=r;
+    save([...without(r),{row:r,value:value.valueAsNumber}].sort((a,b)=>a.row-b.row));
+  }
+  shape.onchange=()=>{if(curve)save(points)};
+  $('autoDelete').onclick=()=>save(without(row.valueAsNumber));
+  $('autoClear').onclick=()=>save([]);
+  $('autoSet').onclick=put;
+  const x=r=>8+464*r/pattern.rows,y=v=>102-94*(v-min)/(max-min);
+  function paint(r,preview){
+    const i=points.findIndex(p=>p.row===r);
+    const left=points.filter(p=>p.row<r).at(-1),right=points.find(p=>p.row>r);
+    const guess=left&&right&&shape.value==='linear'
+      ? Math.round(left.value+(right.value-left.value)*(r-left.row)/(right.row-left.row))
+      : left?.value??right?.value??base;
+    row.value=r;value.value=preview??points[i]?.value??guess;
+    $('autoDelete').disabled=i<0;
+    $('autoHint').textContent=i<0?'Click the graph or set a point. The first and last values extend to the edges.':
+      'Row '+r+' · frame '+targets[i].at.toLocaleString('en-US')+' in the first pass · '+points[i].value;
+    graph.replaceChildren();
+    function draw(tag,attrs){
+      const el=document.createElementNS(graph.namespaceURI,tag);
+      for(const [key,v] of Object.entries(attrs))el.setAttribute(key,v);
+      graph.append(el);
+    }
+    for(let k=0;k<=pattern.rows;k++)draw('line',{x1:x(k),x2:x(k),y1:5,y2:105,stroke:k===r?'#fff':k%4?'#24282e':'#414650'});
+    if(points.length){
+      let path='M8 '+y(points[0].value);
+      for(const p of points)path+=shape.value==='hold'?' H'+x(p.row)+' V'+y(p.value):' L'+x(p.row)+' '+y(p.value);
+      draw('path',{d:path+' H472',stroke:'#6fe6ce','stroke-width':2,fill:'none'});
+      for(const p of points)draw('circle',{cx:x(p.row),cy:y(p.value),r:4,fill:'#6fe6ce'});
+    }
+    draw('circle',{cx:x(r),cy:y(Number(value.value)),r:5,fill:'#ffad74'});
+  }
+  row.onchange=()=>{
+    if(row.value&&row.checkValidity())paint(tr.autoRow=row.valueAsNumber);
+    else $('autoDelete').disabled=true;
+  };
+  function position(e){
+    const b=graph.getBoundingClientRect();
+    const fraction=n=>Math.max(0,Math.min(1,n));
+    const r=Math.round(pattern.rows*fraction(((e.clientX-b.left)*480/b.width-8)/464));
+    paint(r,Math.round(min+(max-min)*fraction((102-(e.clientY-b.top)*110/b.height)/94)));
+  }
+  graph.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary)return;
+    graph.setPointerCapture(e.pointerId);
+    position(e);
+  };
+  graph.onpointermove=e=>{if(graph.hasPointerCapture(e.pointerId))position(e)};
+  graph.onpointerup=e=>{if(graph.hasPointerCapture(e.pointerId)){position(e);put()}};
+  graph.onpointercancel=()=>paint(Math.min(tr.autoRow??tr.row,pattern.rows));
+  paint(Math.min(tr.autoRow??tr.row,pattern.rows));
 }

@@ -112,6 +112,14 @@ with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     suite=call("new","suite")
     assert suite==call("tracker","suite")
+    yard=call("tracker","switchyard")
+    filled=call("cell","examples/switchyard.json","east","0","bell","interpolate","--field","velocity","--to-row","12")
+    assert [n["velocity"] for n in filled["cues"][0]["sound"]["patterns"][0]["notes"][:5]]==[48,60,68,84,96]
+    path="/cues/0/sound/patterns/0/automation"
+    curves=yard["cues"][0]["sound"]["patterns"][0]["automation"]
+    flat=call("set","-",path,"[]",data=json.dumps(yard).encode())
+    assert call("set","-",path,json.dumps(curves),data=json.dumps(flat).encode())==yard
+    assert not call("cell","examples/switchyard.json","east","0","bell","interpolate","--field","velocity","--to-row","4",code=2)["ok"]
     for preset in ("title","stage","boss"):
         score=call("tracker",preset)
         assert score==call("new",preset)

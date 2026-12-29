@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Tracker Refinery · development build
+
+Open this checkout’s `index.html` and select **Switchyard**. Pin A, choose the **bell** instrument and select **Pan** under Automation. Click the graph to set a point or enter an exact row and value. Change the curve from Linear to Hold, play the pattern quietly and compare with A. **Fill between** reshapes pitch or velocity across existing notes. [Follow the tracker guide](docs/TRACKER.md#pattern-automation) or [rebuild the comparisons](docs/TRACKER-REFINERY.md).
+
 ## The Voice Refinery · development build
 
 Open this checkout’s `index.html`, choose **Voice roll call**, then **Pin A** and switch **Voice engine** to **Voice Refinery**. Select the second phone and use **Play join** to hear the transition. Adjust the join time, formants and expression, then compare all four characters. Try the [radio dispatch](examples/refinery.json) or [rebuild the listening comparisons](docs/REFINERY.md). Classic remains the default.
@@ -141,6 +145,7 @@ For effects, try **Play layer** in **Foundry floor** or **Bank ZIP** in **Surfac
 | Midnight intercept · Patrol | 12.8 s | Start a live take or import a game trace |
 | [Ion trail](examples/orbit.json) | 6⅔ s | Reactor readings, editable curve, tracker handoff and lane density |
 | Ion trail · Flux | 6⅔ s | Signed changes from the same readings |
+| [Switchyard](examples/switchyard.json) | 6.898 s | Gain, pan and filter automation, repeated phrases, crossfade and gap |
 | [Night relay](examples/suite.json) | 17.4 s | Pattern chain, crossfade into the stage and gap before the boss |
 | Night relay · Title | 3.2 s | Lead wavetable and halo release |
 | Night relay · Stage | 6.4 s | Loop tempo and transposition |
@@ -210,7 +215,7 @@ demolab verify theme
 demolab tracker stage --bpm 150 --out stage-loop
 ```
 
-The [original score](examples/suite.json) uses six patterns and seven instruments. Each of the four presets keeps the same bank. Edit a note by pattern, row and instrument ID, or use `demolab set` to change the waveform, envelope or order. The [tracker guide](docs/TRACKER.md) includes a minimal recipe, JSON Lines requests, timing rules and the limits for custom scores.
+The [original score](examples/suite.json) uses six patterns and seven instruments. The four Night relay presets share that bank. Switchyard has its own three instruments. Edit a note by pattern, row and instrument ID, or use `demolab set` to change the waveform, envelope or order. The [tracker guide](docs/TRACKER.md) includes a minimal recipe, JSON Lines requests, timing rules and the limits for custom scores.
 
 ## Make effects for a game
 
@@ -360,4 +365,4 @@ bun tests/runtime.mjs
 
 The native cartridge test uses a C99 compiler and the Linux shared library. The browser test uses Chrome and Python Playwright. With the dependencies available, run `uv run --no-project --with playwright==1.55.0 python tests/browser.py`. See the [workflow](.github/workflows/check.yml) for the pinned build and test sequence.
 
-Tests cover 20 reference WAV hashes, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, pointer and keyboard curve edits, recorded tracker revisions, browser-to-CLI history and WAV comparisons, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
+Tests cover reference WAV hashes, 1,000 automated tracker replays, cartridge corruption and replay, 1,000 runtime block sizes, 1,000 short mixer replays, sidechain timing, bounded reverb tails, spatial motion, stem reconstruction under limiting, 1,000 conductor timing cases, dense and sparse chase replay, live performance export, frozen spectral plans, pointer and keyboard curve edits, recorded tracker revisions, browser-to-CLI history and WAV comparisons, independent stream edits, a known-frequency stereo test, aligned stem sums, gap and crossfade timing, loop boundaries, 1,000 seeded replays each for classic effects, voices, footsteps and tracker percussion, 1,000 seeded spectral plans, ZIP bank reconstruction, corrupt output, blocked overwrites, invalid JSON Lines records, native/WASM comparisons and real browser downloads. The stock sweep checks 6,500 variations at seed 1983 for silent audio, clipping and duplicate WAVs within each group. Listening is still needed to judge quality and intelligibility.
