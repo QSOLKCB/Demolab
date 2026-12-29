@@ -533,7 +533,12 @@
                             "motor",
                             "noise",
                             "grit",
-                            "drops"
+                            "drops",
+                            "sine",
+                            "band_saw",
+                            "band_square",
+                            "band_triangle",
+                            "band_motor"
                           ]
                         },
                         "hz": {
@@ -688,6 +693,8 @@
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,40}$"
                         },
+                        "oscillator": { "$ref": "#/$defs/oscillator" },
+                        "cutoff_hz": { "type": ["integer", "null"], "minimum": 20, "maximum": 20000 },
                         "wave": {
                           "type": "array",
                           "minItems": 16,
@@ -1500,6 +1507,96 @@
         "speech",
         "sfx",
         "music"
+      ]
+    },
+    "oscillator": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "table"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "partials"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "additive"
+            },
+            "partials": {
+              "type": "array",
+              "minItems": 8,
+              "maxItems": 8,
+              "items": {
+                "type": "integer",
+                "minimum": -100,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "ratio",
+            "depth"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "fm"
+            },
+            "ratio": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "ratio",
+            "depth"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "pm"
+            },
+            "ratio": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8
+            },
+            "depth": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
       ]
     },
     "spatial": {

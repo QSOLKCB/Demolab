@@ -395,7 +395,23 @@ pub fn plan(r: &Recipe) -> Result<Plan> {
                 s @ crate::Spatial {
                     acoustics: Some(a), ..
                 },
-            ) => Some(a.plan(s, c.at, len, r.mixer.unwrap_or_default().room, &p)?),
+            ) => {
+                let arrival = a.plan(s, c.at, len, r.mixer.unwrap_or_default().room, &p)?;
+                let scale = a.pitch_scale(s, len);
+                if let Some(t) = &mut tracker {
+                    for bank in t.spectra.iter_mut().flatten() {
+                        bank.pitch_scale_q16 = scale;
+                    }
+                }
+                for event in &mut events {
+                    if let Source::Layer(layer) = &mut event.source {
+                        if let Some(bank) = &mut layer.spectrum {
+                            bank.pitch_scale_q16 = scale;
+                        }
+                    }
+                }
+                Some(arrival)
+            }
             _ => None,
         };
         let end = arrival.as_ref().map_or(c.at + len, |a| a.end_exclusive);

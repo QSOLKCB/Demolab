@@ -99,14 +99,25 @@ impl State {
             let p = phase / u64::from(n);
             (((p / Q) as u32) % wrap, (p % Q) as u32)
         };
-        let (k, p) = pos(self.phase, rate, count);
-        let mut v = l.wave(k, p, Some(count));
+        let period = u64::from(n) * Q;
+        let mut v = if let Some(bank) = &l.spectrum {
+            let phase = if direct {
+                u64::from(t) * rate
+            } else {
+                self.phase
+            };
+            let p = (((phase % period) << 16) / u64::from(n)) as u32;
+            let step = ((rate << 16) / u64::from(n)) as u32;
+            bank.sample(p.wrapping_add(l.seed << 16), step)
+        } else {
+            let (k, p) = pos(self.phase, rate, count);
+            l.wave(k, p, Some(count))
+        };
         if pulse > 0 {
             let (_, p) = pos(self.pulse, pulse, 1);
             v = l.modulate(v, p);
         }
         // Even the largest loop has <=192000 cycles and 576000 frames.
-        let period = u64::from(n) * Q;
         self.phase = (self.phase + rate) % (period * u64::from(count));
         self.pulse = (self.pulse + pulse) % period;
         if left > 0 {

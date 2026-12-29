@@ -38,6 +38,11 @@ pub enum Wave {
     Noise,
     Grit,
     Drops,
+    Sine,
+    BandSaw,
+    BandSquare,
+    BandTriangle,
+    BandMotor,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -112,7 +117,7 @@ pub fn patches() -> Value {
     .map(|p| json!({"id":p,"duration_ms":p.duration(),"looped":p.looped()}))
     .collect();
     json!({"patches":list,"surfaces":["concrete","gravel","metal","wood"],
-        "sources":["tone","triangle","motor","noise","grit","drops"],
+        "sources":["tone","triangle","motor","noise","grit","drops","sine","band_saw","band_square","band_triangle","band_motor"],
         "max_layers":8,"max_variants":32,"default_throttle":40,"drive":{"modes":["direct","continuous"],"max_points":512,"max_ramp_ms":100}})
 }
 
@@ -249,6 +254,8 @@ fn stream(seed: u32, variation: u32, id: &str) -> u32 {
 
 #[derive(Debug, Serialize)]
 pub(crate) struct LayerEvent {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) spectrum: Option<crate::oscillator::Spectrum>,
     id: String,
     source: Wave,
     seed: u32,
@@ -380,6 +387,7 @@ pub(crate) fn sequence(
             at: start + offset,
             frames,
             source: Source::Layer(LayerEvent {
+                spectrum: crate::oscillator::Spectrum::layer(l.source),
                 id: l.id.clone(),
                 base: sound.drive.as_ref().map(|_| drive::Base::from(l)),
                 source: l.source,
@@ -438,17 +446,36 @@ fn point(kind: Wave, key: u32, k: u32) -> i32 {
 }
 impl LayerEvent {
     pub fn sample(&self, t: u32, n: u32, phase: &mut u64) -> i32 {
-        let (k, p) = if let Some(count) = self.cycles {
-            position(t, n, count)
+        let mut value = if let Some(bank) = &self.spectrum {
+            let (p, step) = if let Some(count) = self.cycles {
+                let numerator = u64::from(count) << 32;
+                let n = u64::from(n);
+                let pos = (u64::from(t) * u64::from(count)) % n;
+                (((pos << 32) / n) as u32, (numerator / n) as u32)
+            } else {
+                let hz = (u64::from(self.hz) * u64::from(n - t)
+                    + u64::from(self.end_hz) * u64::from(t))
+                    * 65536
+                    / u64::from(n);
+                let step = (hz * 65536 / u64::from(RATE)) as u32;
+                let p = *phase as u32;
+                *phase = u64::from(p.wrapping_add(step));
+                (p, step)
+            };
+            bank.sample(p.wrapping_add(self.seed << 16), step)
         } else {
-            let hz = (u64::from(self.hz) * u64::from(n - t)
-                + u64::from(self.end_hz) * u64::from(t))
-                / u64::from(n);
-            let pos = *phase;
-            *phase += hz * 65536 / u64::from(RATE);
-            ((pos >> 16) as u32, (pos & 65535) as u32)
+            let (k, p) = if let Some(count) = self.cycles {
+                position(t, n, count)
+            } else {
+                let hz = (u64::from(self.hz) * u64::from(n - t)
+                    + u64::from(self.end_hz) * u64::from(t))
+                    / u64::from(n);
+                let pos = *phase;
+                *phase += hz * 65536 / u64::from(RATE);
+                ((pos >> 16) as u32, (pos & 65535) as u32)
+            };
+            self.wave(k, p, self.cycles)
         };
-        let mut value = self.wave(k, p, self.cycles);
         if self.pulse_cycles > 0 {
             let (_, phase) = position(t, n, self.pulse_cycles);
             value = self.modulate(value, phase);
