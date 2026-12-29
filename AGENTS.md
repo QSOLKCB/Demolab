@@ -68,6 +68,8 @@ See the [Spectral guide](docs/SPECTRAL.md) for exact units, hash inputs and JSON
 3. Inspect `result.plan.tracks[].tracker.spans` from `demolab plan take.json` before editing a shared pattern. Each reference plays the edit. To vary one pass, copy the pattern with a fresh ID and point just that order entry at the copy.
 4. Run `demolab diff song.json take.json --select music`, render and verify. Keep the normalized recipe with its WAV. A new seed changes noise, while new pitches and rhythms require a pattern edit.
 
+To compare oscillator modes, run `demolab tracker title > linear.json`, then `demolab set linear.json /cues/0/sound/instruments/0/oscillator '{"kind":"table"}' > limited.json`. Compare with `demolab diff linear.json limited.json`. Inspect the compiled partials in `tracker.spectra` and the rendered signal with `inspect`. Keep the original wave. See [oscillator comparisons](docs/OSCILLATORS.md).
+
 See the [tracker guide](docs/TRACKER.md) for JSON Lines examples and the [suite](examples/suite.json) for the authored instrument bank.
 
 ## Design layered effects

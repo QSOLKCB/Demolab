@@ -85,10 +85,12 @@ Use integer values. IDs are case-sensitive strings of 1–40 ASCII letters, digi
 
 ### Instruments
 
-Supply 1–12 instruments. Each needs an `id` and a `wave` of exactly 16 signed integers between −127 and 127. The table describes one cycle. A 32-bit phase accumulator advances at the note frequency. The renderer interpolates adjacent values, including the wrap from point 15 back to point 0.
+Supply 1–12 instruments. Each needs an `id` and a `wave` of exactly 16 signed integers between −127 and 127. The table describes one cycle. A 32-bit phase accumulator advances at the note frequency. By default the renderer interpolates adjacent values, including the wrap from point 15 back to point 0.
 
 | Optional field | Range | Default | Meaning |
 | --- | --- | --- | --- |
+| `oscillator` | Object or null | null | Linear table when absent. See [mode parameters](OSCILLATORS.md#instrument-controls). |
+| `cutoff_hz` | 20–20,000 or null | null | Two low-pass stages per note after noise mixing. Clear to bypass. |
 | `level` | 0–100 | 20 | Percent before cue gain and note velocity |
 | `pan` | −100…100 | 0 | Offset added to cue pan, clamped to the stereo range |
 | `attack_ms`, `decay_ms`, `release_ms` | 0–2,000 each | 3, 0, 24 | Attack to peak, decay to sustain and fade to zero inside the note |
@@ -110,6 +112,6 @@ Send one request per line to `demolab api`. Each job is independent. In a client
 
 The key is `cue` + `pattern` + `row` + `instrument`. A note object inserts or replaces the entire onset. Omitted length and velocity take their defaults. Use `"note":"off"` to remove an existing onset. Clearing an empty or held cell is an error. The CLI infers the cue when exactly one tracker exists. Otherwise supply `--cue ID`.
 
-For a tracker, `result.plan.tracks[]` carries `tracker.bpm`, `tracker.instruments` and `tracker.spans`. Each span records the pattern, zero-based order and iteration, transposition, first arrangement row, row count, absolute start frame, duration and fade lengths in frames. A `tracker_note` event carries its span index, local row, lane index, instrument ID, resolved MIDI pitch, velocity, noise seed, absolute start and frame count. The studio numbers order buttons from 01. Plan indices and grid rows start at 0.
+For a tracker, `result.plan.tracks[]` carries `tracker.bpm`, `tracker.instruments` and `tracker.spans`. With any new oscillator, `tracker.spectra` lists one entry per instrument in bank order. Linear lanes have null entries. Each span records the pattern, zero-based order and iteration, transposition, first arrangement row, row count, absolute start frame, duration and fade lengths in frames. A `tracker_note` event carries its span index, local row, lane index, instrument ID, resolved MIDI pitch, velocity, noise seed, absolute start and frame count. The studio numbers order buttons from 01. Plan indices and grid rows start at 0.
 
 Use the existing `edit` operation for bulk changes such as replacing `/cues/0/sound/order` in one validated request. Run `check`, inspect `plan`, then `render` and verify the exported receipt. The `music` bus also accepts the original generated score format. Its renderer and reference audio remain unchanged.

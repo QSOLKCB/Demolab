@@ -6,6 +6,8 @@ pub use conductor::{
     conductor_info, Conductor, Decision, FrozenRun, GameInput, Grid, Levels, Run, Stage, Stinger,
 };
 mod dsp;
+mod oscillator;
+pub use oscillator::Oscillator;
 mod factory;
 mod foundry;
 pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
@@ -150,12 +152,13 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
+    let tracker = json!({"oscillators":["table","additive","fm","pm"],"partials":8,"cutoff_hz":[20,20000],"guard_hz":[20000,24000],"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
+    "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
     "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
-    "tracker":{"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
-    "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}},
+    "tracker":tracker,
     "operations":operations,
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
     "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","curve","derive","original","remap","undo","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
@@ -417,6 +420,19 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
             v["mixer"] = Value::Null;
         }
         if let Some((idx, field)) = key.strip_prefix("/cues/").and_then(|s| s.split_once('/')) {
+            if let Some((lane, name)) = field
+                .strip_prefix("sound/instruments/")
+                .and_then(|s| s.split_once('/'))
+            {
+                if matches!(name, "oscillator" | "cutoff_hz") {
+                    if let Some(ins) = v
+                        .pointer_mut(&format!("/cues/{idx}/sound/instruments/{lane}"))
+                        .and_then(Value::as_object_mut)
+                    {
+                        ins.entry(name).or_insert(Value::Null);
+                    }
+                }
+            }
             if field == "spatial/acoustics" {
                 if let Some(s) = v["cues"]
                     .get_mut(idx.parse::<usize>().unwrap_or(usize::MAX))

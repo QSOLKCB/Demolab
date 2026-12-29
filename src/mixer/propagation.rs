@@ -66,6 +66,30 @@ impl Acoustics {
         })
     }
 
+    // Distance to each ear along a straight line is convex. The greatest
+    // closing speed is at emission start. Bound both ears using Q12 cm.
+    pub(crate) fn pitch_scale(self, s: Spatial, n: u32) -> u32 {
+        let [a, b] = self.path(s);
+        let mut scale = 65536;
+        for ear in [-EAR, EAR] {
+            let relative = [a[0] - ear, a[1], a[2]];
+            let closing: i64 = (0..3).map(|i| relative[i] * (a[i] - b[i])).sum();
+            if closing <= 0 {
+                continue;
+            }
+            // Called only after validating speed <= c/4.
+            // Both sides of the ratio must carry two factors of UNIT:
+            // closing is a dot product of two fixed-point vectors.
+            let travel = i128::from(length(relative))
+                * i128::from(UNIT)
+                * i128::from(n - 1)
+                * i128::from(SPEED);
+            let remaining = travel - i128::from(closing) * i128::from(RATE);
+            scale = scale.max(((travel * 65536 + remaining - 1) / remaining) as u32);
+        }
+        scale
+    }
+
     pub(crate) fn plan(
         self,
         s: Spatial,

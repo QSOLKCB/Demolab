@@ -271,14 +271,14 @@ impl Mixer {
 
 // Q16 filter states retain fractional samples, including at low cutoffs.
 const Q: i64 = 65536;
-fn pole(hz: u32) -> i64 {
+pub(crate) fn pole(hz: u32) -> i64 {
     let w = 6283 * i64::from(hz);
     Q * w / (48000000 + w)
 }
 #[derive(Default)]
-struct Low(i64);
+pub(crate) struct Low(i64);
 impl Low {
-    fn tick(&mut self, x: i64, a: i64) -> i64 {
+    pub(crate) fn tick(&mut self, x: i64, a: i64) -> i64 {
         self.0 += (x * Q - self.0) * a / Q;
         self.0 / Q
     }

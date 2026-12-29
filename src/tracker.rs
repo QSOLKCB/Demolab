@@ -26,6 +26,10 @@ fn level() -> u32 {
 pub struct Synth {
     pub id: String,
     pub wave: [i32; 16],
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub oscillator: Option<crate::Oscillator>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cutoff_hz: Option<u32>,
     #[serde(default = "level")]
     pub level: u32,
     #[serde(default)]
@@ -115,6 +119,12 @@ pub(crate) struct Timeline {
     bpm: u32,
     instruments: Vec<Synth>,
     spans: Vec<Span>,
+    #[serde(skip_serializing_if = "legacy_bank")]
+    pub(crate) spectra: Vec<Option<crate::oscillator::Spectrum>>,
+}
+
+fn legacy_bank(bank: &[Option<crate::oscillator::Spectrum>]) -> bool {
+    bank.iter().all(Option::is_none)
 }
 
 #[derive(Debug, Serialize)]
@@ -165,6 +175,12 @@ impl Tracker {
                 if !(-127..=127).contains(n) {
                     return Err(bad(&format!("{p}.wave[{k}]"), "expected -127 to 127"));
                 }
+            }
+            if let Some(mode) = ins.oscillator {
+                mode.validate(&p)?;
+            }
+            if let Some(hz) = ins.cutoff_hz {
+                bounds(hz, 20, 20000, &format!("{p}.cutoff_hz"))?;
             }
             if !(-100..=100).contains(&ins.pan) {
                 return Err(bad(&format!("{p}.pan"), "expected -100 to 100"));
@@ -344,6 +360,14 @@ pub(crate) fn sequence(
         Timeline {
             bpm: t.bpm,
             instruments: t.instruments.clone(),
+            spectra: t
+                .instruments
+                .iter()
+                .map(|s| {
+                    s.oscillator
+                        .map(|m| crate::oscillator::Spectrum::tracker(m, &s.wave))
+                })
+                .collect(),
             spans,
         },
     ))
@@ -484,6 +508,9 @@ pub(crate) fn render_note(
     let mut rng = crate::dsp::Stream(note.seed);
     let mut phase = 0u32;
     let step = crate::dsp::note_step(note.midi);
+    let spectrum = timeline.spectra[note.lane].as_ref();
+    let filter = ins.cutoff_hz.map(crate::mixer::pole);
+    let mut low = [crate::mixer::Low::default(), crate::mixer::Low::default()];
     let attack = (ins.attack_ms * 48).max(1);
     let release = (ins.release_ms * 48).max(1);
     let decay = ins.decay_ms * 48;
@@ -505,17 +532,27 @@ pub(crate) fn render_note(
             1024 - (100 - ins.sustain) as i32 * ramp(i - attack, decay) / 100
         };
         let release_gain = ramp(e.frames - 1 - i, release);
-        let tone = wavetable(&ins.wave, phase);
+        // Evaluate the guard at the instantaneous pitch, including the 60 ms sweep.
+        let bend = ins.sweep_pct * (1024 - ramp(i, 2880)) as u32;
+        let advance = (u64::from(step) * u64::from(102400 + bend) / 102400) as u32;
+        let tone = match spectrum {
+            None => wavetable(&ins.wave, phase),
+            Some(bank) => bank.sample(phase, advance),
+        };
         let noise = ins.noise as i32;
         let sample = (tone * (100 - noise) + rng.noise() * noise) / 100;
-        let x = i64::from(sample) * level / 1_000_000;
+        let mut x = i64::from(sample);
+        if let Some(a) = filter {
+            for state in &mut low {
+                x = state.tick(x, a);
+            }
+        }
+        let x = x * level / 1_000_000;
         let x = (x * i64::from(envelope) * i64::from(release_gain) * i64::from(mix)
             / (1024 * 1024 * 1024)) as i32;
         let at = 2 * (e.at + i) as usize;
         out[at] += x * (100 - pan.max(0)) / 100;
         out[at + 1] += x * (100 + pan.min(0)) / 100;
-        // Start above the played pitch, settling over the first 60 ms.
-        let bend = ins.sweep_pct * (1024 - ramp(i, 2880)) as u32;
-        phase = phase.wrapping_add((u64::from(step) * u64::from(102400 + bend) / 102400) as u32);
+        phase = phase.wrapping_add(advance);
     }
 }

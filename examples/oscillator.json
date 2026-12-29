@@ -1,0 +1,24 @@
+{
+  "format": "demolab.v1",
+  "name": "Table probe",
+  "seed": 1983,
+  "cues": [{
+    "id": "probe",
+    "sound": {
+      "kind": "tracker",
+      "bpm": 120,
+      "instruments": [{
+        "id": "carrier",
+        "wave": [0,49,90,117,127,117,90,49,0,-49,-90,-117,-127,-117,-90,-49],
+        "oscillator": {"kind": "table"},
+        "level": 30
+      }],
+      "patterns": [{
+        "id": "test",
+        "rows": 4,
+        "notes": [{"row": 0, "instrument": "carrier", "midi": 93, "length": 4}]
+      }],
+      "order": [{"pattern": "test"}]
+    }
+  }]
+}

@@ -621,3 +621,9 @@ button:disabled{cursor:default}
 #acousticActions:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
 #desk #acousticActions button{font-size:12px;height:31px;padding:0 9px}
 #arrivalTime{line-height:1.5;font-variant-numeric:tabular-nums}
+
+#tracker .osc-controls{margin:12px 0}
+.osc-controls label{flex:1;min-width:0}
+.osc-controls label:first-child{flex:1.65}
+#harmonics{display:block;width:100%;background:#101214;border-radius:6px}
+#partialText{margin:6px 0 12px;line-height:1.45}

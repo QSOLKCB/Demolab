@@ -7,6 +7,13 @@ const pitchName=m=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','
 const two=i=>String(i).padStart(2,'0');
 function setupTracker(){
   resetTracker();
+  for(let i=1;i<=8;i++){
+    const label=document.createElement('label');
+    label.textContent='H'+i;
+    const node=document.createElement('input');
+    Object.assign(node,{id:'partial'+i,type:'number',min:-100,max:100});
+    label.append(node);$('partials').append(label);
+  }
   for(let i=24;i<=99;i++)$('note').add(new Option(pitchName(i)+' · '+i,i));
   for(let i=0;i<16;i++)$('waveIndex').add(new Option(two(i),i));
 }
@@ -213,6 +220,7 @@ function drawTracker(cue){
   }
   $('fixedPitch').checked=ins.fixed_pitch;
   $('fixedPitch').onchange=()=>update((_,e,i)=>i.fixed_pitch=$('fixedPitch').checked);
+  drawOscillator(ins,timeline.spectra?.[tr.lane]?.partials,numeric,fn=>update((_,e,i)=>fn(i)),error);
   drawWave(ins.wave,wave=>update((_,e,i)=>i.wave=wave));
   function audition(mode){
     try{
@@ -227,7 +235,7 @@ function drawTracker(cue){
       }
       const b=render(recipe,cue.bus||'music');
       if(mode==='export')download(b.wav,'audio/wav','.wav',b);
-      else play({...b,previewPattern:mode==='pattern'});
+      else play({...b,previewPattern:mode==='pattern'},0,false,mode==='instrument' ? 0.2 : null);
     }catch(err){error(err)}
   }
   $('hearInstrument').onclick=()=>audition('instrument');
@@ -265,4 +273,49 @@ function drawWave(samples,save){
     save(wave);
   };
   paintTable();
+}
+
+// Coefficients come from the Rust plan. The measured output, including
+// pitch, envelope, filter and mixer, is available under Spectrum.
+function drawOscillator(ins,spectrum,numeric,edit,error){
+  const op=ins.oscillator,mode=op?.kind??'legacy';
+  const isTable=mode==='legacy'||mode==='table';
+  $('waveBox').hidden=$('waveSamples').hidden=!isTable;
+  $('harmonicView').hidden=!op;
+  $('partials').hidden=mode!=='additive';
+  $('operators').hidden=mode!=='fm'&&mode!=='pm';
+  $('synthMode').value=mode;
+  $('synthMode').onchange=()=>edit(i=>{
+    const kind=$('synthMode').value;
+    if(kind==='legacy')delete i.oscillator;
+    else if(kind==='table')i.oscillator={kind};
+    else if(kind==='additive')i.oscillator={kind,partials:[70,0,20,0,10,0,0,0]};
+    else i.oscillator={kind,ratio:op?.ratio??2,depth:op?.depth??50};
+  });
+  const cutoff=$('synthCutoff');
+  cutoff.value=ins.cutoff_hz??'';
+  cutoff.onchange=()=>{
+    if(!cutoff.checkValidity()){
+      cutoff.value=ins.cutoff_hz??'';
+      error(Error('Choose 20–20000 Hz or clear to bypass.'));
+      return;
+    }
+    edit(i=>{if(cutoff.value==='')delete i.cutoff_hz;else i.cutoff_hz=cutoff.valueAsNumber});
+  };
+  if(!op)return;
+  if(mode==='additive'){
+    op.partials.forEach((p,j)=>numeric('partial'+(j+1),p,v=>edit(i=>i.oscillator.partials[j]=v)));
+  }else if(!isTable){
+    numeric('synthRatio',op.ratio,v=>edit(i=>i.oscillator.ratio=v));
+    numeric('synthDepth',op.depth,v=>edit(i=>i.oscillator.depth=v));
+  }
+  const width=384/(isTable||mode==='additive'?8:24);
+  $('harmonics').innerHTML=spectrum.map(([h,s,c])=>{
+    const magnitude=Math.hypot(s,c),height=75*magnitude/32768;
+    return '<rect x="'+((h-1)*width+2)+'" y="'+(78-height)+'" width="'+(width-4)+'" height="'+height+
+      '" fill="#6fe6ce"><title>H'+h+' · '+(magnitude/327.68).toFixed(1)+'%</title></rect>';
+  }).join('');
+  $('partialText').textContent=spectrum.length?
+    'Harmonics before pitch limiting · '+spectrum.length+' active. Open Spectrum for measured output.':
+    'No AC harmonics. Only the noise mix can sound.';
 }

@@ -119,7 +119,7 @@ Use the [curve and score contract](SPECTRAL.md#edit-a-curve-and-its-notes) for t
 }
 ```
 
-The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with four optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial` and `/cues/N/spatial/acoustics` (requires a spatial object). Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
+The compiler applies one to 32 disjoint JSON Pointer replacements to a normalized copy. Pointers reference existing fields, with six optional destinations that may be set directly even when absent — `/mixer`, `/cues/N/bus`, `/cues/N/spatial`, `/cues/N/spatial/acoustics` (requires a spatial object), `/cues/N/sound/instruments/I/oscillator` and `/cues/N/sound/instruments/I/cutoff_hz` (require an existing [tracker instrument](TRACKER.md#instruments)). Set one of these to null to restore the default. Use plain keys and numeric array indices. Escapes, overlapping paths, insertion and removal are excluded. Replace the containing sound object or the cues array to introduce an optional field. The result is returned only after validation. The source document stays intact.
 
 ## Files and verification
 

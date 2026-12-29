@@ -91,6 +91,22 @@ for(const preset of ['indoor','outdoor']){
   queries.push({op:'plan',recipe},{op:'meters',recipe},{op:'render',recipe,id:'space-'+preset},
     {op:'render',recipe,select:'sfx',id:'space-sfx-'+preset});
 }
+for(const oscillator of [{kind:'table'},{kind:'additive',partials:[90,0,-30,12,0,0,0,2]},
+                         {kind:'fm',ratio:2,depth:100},{kind:'pm',ratio:8,depth:90}]){
+  const recipe=run({op:'example',preset:'title'}).json.result;
+  Object.assign(recipe.cues[0].sound.instruments[0],{oscillator,cutoff_hz:2700,sweep_pct:400});
+  queries.push({op:'plan',recipe},{op:'render',id:'osc-'+oscillator.kind,recipe});
+}
+for(const source of ['sine','band_triangle','band_motor','band_saw','band_square']){
+  const recipe=JSON.parse(readFileSync('examples/revs.json'));
+  recipe.cues[0].sound.layers=[{source,id:'motor',level:55,hz:2900}];
+  queries.push({op:'render',id:'drive-'+source,recipe},{op:'render',id:'hit-'+source,
+    recipe:one({kind:'noise',patch:'blaster',layers:[{id:'hit',source,hz:10000,end_hz:10,
+      level:80,attack_pct:1,release_pct:99}]})});
+}
+queries.push({op:'render',id:'approaching-saw',recipe:{format:'demolab.v1',name:'Approach',
+  cues:[{id:'saw',spatial:{x_cm:6960,to:[100,0],acoustics:{}},sound:{kind:'noise',patch:'machinery',
+    duration_ms:1000,layers:[{id:'one',source:'band_saw',hz:3600,level:50}]}}]}});
 const native=spawnSync('target/release/demolab',['api','--out',root],
   {input:queries.map(q=>JSON.stringify(q)).join('\n'),encoding:'utf8',maxBuffer:8*1024*1024});
 assert.equal(native.status,0,native.stderr+native.stdout.slice(-400));
