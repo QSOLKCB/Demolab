@@ -219,19 +219,24 @@ function fftPlot(){
 }
 
 function inspectCursor(){
-  if(!specView||$('specMode').value!=='cursor')return;
+  if(!specView||$('specMode').value==='all')return;
+  if($('specMode').value==='work')return benchSeek(frame);
   measureSpectrum();
 }
 
 function measureSpectrum(){
   const {recipe,solo:select}=current;
-  const at=$('specMode').value==='cursor'?frame:undefined;
-  const {wav,...report}=invoke({op:'inspect',recipe,select,at});
+  const mode=$('specMode').value;
+  const workbench=mode==='work'?specView.range:undefined;
+  const at=mode==='cursor'?frame:workbench?specView.center:undefined;
+  const {wav,...report}=invoke({op:'inspect',recipe,select,at,workbench});
   if(report.wav_sha256!==current.wav_sha256)throw Error('Spectrum render mismatch');
   specView.report=report;
   $('specBus').textContent=select+' · '+(at===undefined?'4,096 FFT':'Frame '+at.toLocaleString('en-US'));
   $('specDownload').onclick=()=>download(pretty(report),'application/json','.inspect.json');
   fftPlot();
+  $('bench').hidden=!workbench;
+  if(workbench)drawBench(report.workbench);
 }
 
 function streamEditor(cue,edit){
@@ -376,6 +381,7 @@ function editionControls(cue){
 }
 
 function drawSpectral(cue){
+  const previous=specView?.report?.workbench;
   specView?.cancel?.();
   editionControls(cue);
   const score=cue?.sound.kind==='spectral'?cue.sound:null;
@@ -387,8 +393,16 @@ function drawSpectral(cue){
   if(!visible)return;
   specView={cue};
   for(const id of ['specInput','specTools','specBank','curveTools','curveTip'])$(id).hidden=!score;
-  $('specMode').onchange=measureSpectrum;
-  measureSpectrum();
+  $('specMode').onchange=()=>{
+    if($('specMode').value==='work'){
+      const at=frame||Math.floor(current.frames/2);
+      return benchMeasure(0,current.frames,at,specView.range?.midi??69);
+    }
+    measureSpectrum();
+  };
+  if($('specMode').value==='work'&&previous&&previous.end<=current.frames)
+    benchMeasure(previous.start,previous.end,previous.center_frame,previous.midi);
+  else $('specMode').onchange();
   $('specSource').hidden=true;
   if(!score)return;
   const track=invoke({op:'plan',recipe:current.recipe}).plan.tracks.find(t=>t.id===cue.id);
@@ -439,6 +453,7 @@ function drawSpectral(cue){
 }
 window.addEventListener('resize',()=>{
   if(specView?.report)fftPlot();
+  if(specView?.report?.workbench)benchPlots(specView.report.workbench);
   if(specView?.track){specView.cancel?.();seriesPlot()}
 });
 window.addEventListener('keydown',e=>{

@@ -171,6 +171,17 @@ with tempfile.TemporaryDirectory() as tmp:
     rows=batch(b'\n'.join(json.dumps(x).encode() for x in [dict(req,op="check"),req]),root,3)
     assert not rows[0]["ok"] and rows[1]["result"]["spectrum"]["windows"]==1
     assert call("spectral","orbit","--values","[]",code=2)["error"]["path"].endswith("values")
+    probe=Path("examples/oscillator.json")
+    options=dict(midi=93,start=11800,end=12201)
+    standard=call("inspect",probe,"--at","12000")["result"]
+    detailed=call("inspect",probe,"--at","12000","--workbench",json.dumps(options))["result"]
+    assert {k:v for k,v in detailed.items() if k!="workbench"}==standard
+    request=dict(op="inspect",recipe=json.loads(probe.read_bytes()),at=12000,workbench=options)
+    results=batch(b"\n".join(json.dumps(x).encode() for x in [dict(request,op="plan",at=None),request]),root,3)
+    assert results[0]["error"]["path"]=="workbench" and results[1]["result"]==detailed
+    assert len(detailed["workbench"]["signal"]["wave"])==401
+    for value in ('{"midi":100}','{"start":24000}','{"bad":3}','{"midi":69.1}',"{"):
+        assert not call("inspect",probe,"--workbench",value,code=2)["ok"]
     print("PASS spectral reference WAVs, inspection, frozen plans, receipts and CLI/API validation")
 
     orbit=Path("examples/orbit.json")

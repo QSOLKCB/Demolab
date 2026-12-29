@@ -40,15 +40,7 @@ fn millihz(bin: usize) -> usize {
     ((bin as u64 * RATE as u64 * 1000 + N as u64 / 2) / N as u64) as usize
 }
 
-pub fn spectrum(audio: &Audio, at: Option<u32>) -> Result<Value> {
-    let frames = audio.samples.len() / 2;
-    if frames == 0 || at.is_some_and(|f| f as usize >= frames) {
-        return Err(Error::new(
-            "range",
-            "at",
-            "choose a frame inside the render",
-        ));
-    }
+fn twiddles() -> Vec<Pair> {
     // cos(2π/N), -sin(2π/N), rounded to Q30. Mirror the first quadrant
     // so the cardinal points are exact on every target.
     let mut rot = (ONE, 0);
@@ -61,6 +53,43 @@ pub fn spectrum(audio: &Audio, at: Option<u32>) -> Result<Value> {
         table[k + 3 * N / 4] = (-y, x);
         rot = rotate(rot, (1_073_740_561, -1_647_099));
     }
+    table
+}
+
+fn windowed(audio: &Audio, center: usize, k: usize, ch: usize, table: &[Pair]) -> i64 {
+    let i = (center + k).wrapping_sub(N / 2);
+    if i >= audio.samples.len() / 2 {
+        return 0;
+    }
+    let x = i64::from(audio.samples[i * 2 + ch]);
+    (x * (ONE - table[k].0) + ONE) >> 31
+}
+
+fn accumulate(audio: &Audio, center: usize, table: &[Pair], buf: &mut [Pair], power: &mut [u64]) {
+    for channel in 0..2 {
+        for (k, entry) in buf.iter_mut().enumerate() {
+            *entry = (windowed(audio, center, k, channel, table), 0);
+        }
+        fft(buf, table);
+        for (p, &(x, y)) in power.iter_mut().zip(buf.iter()) {
+            *p += (x * x + y * y) as u64;
+        }
+    }
+}
+
+mod workbench;
+pub use workbench::{workbench, Workbench};
+
+pub fn spectrum(audio: &Audio, at: Option<u32>) -> Result<Value> {
+    let frames = audio.samples.len() / 2;
+    if frames == 0 || at.is_some_and(|f| f as usize >= frames) {
+        return Err(Error::new(
+            "range",
+            "at",
+            "choose a frame inside the render",
+        ));
+    }
+    let table = twiddles();
     let mut buf = vec![(0, 0); N];
     let mut power = vec![0u64; N / 2 + 1];
     let mut windows = 0u64;
@@ -71,21 +100,7 @@ pub fn spectrum(audio: &Audio, at: Option<u32>) -> Result<Value> {
     };
     for center in centers.step_by(hop) {
         windows += 1;
-        for channel in 0..2 {
-            for (k, entry) in buf.iter_mut().enumerate() {
-                let i = (center + k).wrapping_sub(hop);
-                let x = if i < frames {
-                    i64::from(audio.samples[i * 2 + channel])
-                } else {
-                    0
-                };
-                *entry = ((x * (ONE - table[k].0) + ONE) >> 31, 0);
-            }
-            fft(&mut buf, &table);
-            for (p, &(x, y)) in power.iter_mut().zip(&buf) {
-                *p += (x * x + y * y) as u64;
-            }
-        }
+        accumulate(audio, center, &table, &mut buf, &mut power);
     }
     // Mean squared |FFT/N|, in Q20 PCM-count². Sum powers, not waveforms,
     // so signals with opposite channel polarity remain visible.

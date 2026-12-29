@@ -124,10 +124,33 @@ __CARTRIDGE_PANEL__
       <div class="specRow small"><span id="specSample"></span><button id="specEdit">Edit data</button></div>
     </div>
     <div id="specAnalysis">
-      <div class="specRow"><span class="eyebrow" id="specBus"></span><label><select id="specMode" aria-label="Analysis window"><option value="all">Whole render</option><option value="cursor">At cursor</option></select></label></div>
+      <div class="specRow"><span class="eyebrow" id="specBus"></span><label><select id="specMode" aria-label="Analysis window"><option value="all">Whole render</option><option value="cursor">At cursor</option><option value="work">Workbench</option></select></label></div>
       <canvas id="fftPlot" aria-label="Stereo power in dB relative to the strongest frequency bin"></canvas>
       <div class="specRow small"><span id="specStats"></span><button id="specDownload">Report JSON</button></div>
     </div>
+  </div>
+  <div id="bench" hidden>
+    <div class="specRow">
+      <h2>Spectral Workbench</h2><button id="benchFull">Full range</button><button id="benchZoom">Zoom ×4</button><button id="benchStep">Largest step</button>
+    </div>
+    <div class="specRow" id="benchInputs">
+      <label>Start<input id="benchStart" type="number" min="0"></label>
+      <label>End excl.<input id="benchEnd" type="number" min="1"></label>
+      <label>Cursor<input id="benchAt" type="number" min="0"></label>
+      <label>Probe MIDI<input id="benchMidi" type="number" min="24" max="99"></label>
+      <button id="benchApply">Measure</button>
+    </div>
+    <div id="benchScope">
+      <canvas id="benchWave" aria-label="Left and right waveform. Click to set the analysis frame."></canvas>
+      <canvas id="benchMap" aria-label="Time and frequency spectrogram. Click to set the analysis frame."></canvas>
+    </div>
+    <p id="benchRead" class="small"></p>
+    <div id="benchMeters" class="small"></div>
+    <div class="specRow"><strong id="benchProbe"></strong><span id="benchDiff" class="small"></span></div>
+    <div id="benchHarmonics"></div>
+    <div class="specRow"><span class="small">Probe amplitudes in PCM counts · H1–H8 · levels normalized on transfer</span>
+      <button id="benchPatch">Edit harmonics</button><button id="benchSeries">Sonify RMS</button></div>
+    <p class="small">Open a new recipe from the measurements. The current take is pinned if A is empty. Save your source and Report JSON before switching.</p>
   </div>
   <div id="curveTip" class="small"></div>
   <div id="specSource" hidden>
@@ -378,7 +401,7 @@ __CARTRIDGE_PANEL__
 <p>Perform live starts a fresh run. State and stinger pads schedule changes on the chosen grid. Keep take replaces the selected cue’s trace. Save trace exports just the inputs. Save frozen includes the checked decisions. Pin A before performing to retain the original.</p>
 <p>In Ion trail, drag a point vertically or use Draw to sketch across rows. Click to seek. Select a row and enter a value for precise changes. Use Undo to reverse a gesture. Play original auditions the first mapping. Save frozen keeps the generated notes with the source history.</p>
 <p>Choose Edit notes or select a coloured note in a stream to open the tracker. Use Set note to change pitch, length and velocity. Save score keeps the edited pattern, the original data and the frozen mapping together. Edit curve returns to the mapping. Save your score before starting a new variation.</p>
-<p>Spectrum measures the current export, including solo selections. At cursor centres a 4,096-frame window where you click on the timeline. The plot shows relative power from the first non-DC bin to 24 kHz. Report JSON includes all bins, the full WAV hash and any source lineage.</p>
+<p>Spectrum measures the current export, including solo selections. At cursor centres a 4,096-frame window where you click on the timeline. The plot shows relative power from the first non-DC bin to 24 kHz. Workbench adds stereo sample inspection, a time-frequency map and eight harmonic probes at the selected MIDI pitch. Report JSON includes all bins, the full WAV hash and any source lineage.</p>
 <p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns. Compare Linear table with Band-limited table using Pin A. Additive sets eight signed harmonic weights. FM and PM use integer ratios. Clear Low-pass to bypass it. Play instrument previews at reduced level.</p>
 <p>Play pattern and Pattern WAV isolate one pass at the selected transposition. Play mix follows the entire order, including gaps and crossfades. Use the scene menu for standalone title, stage and boss arrangements.</p>
 <p>Select an effect and click a layer to edit it. Choose Engine, change Throttle and enable Loop to hear a running motor. Bank ZIP saves consecutive variations and a jobs.jsonl file for the CLI. Switching patches or resetting layers discards manual layer edits.</p>
@@ -396,6 +419,7 @@ const binary = Uint8Array.from(atob("__WASM__"), c => c.charCodeAt(0));
 __FACTORY__
 __FOUNDRY__
 __CONDUCTOR__
+__WORKBENCH__
 __SPECTRAL__
 __TRACKER__
 __MIXER__

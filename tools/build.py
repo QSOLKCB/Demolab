@@ -20,6 +20,7 @@ def bundle(wasm):
         "__STYLE__": (WEB / "style.css").read_text(encoding="utf-8"),
         "__ENGINE__": (WEB / "engine.js").read_text(encoding="utf-8"),
         "__CONDUCTOR__": (WEB / "conductor.js").read_text(encoding="utf-8"),
+        "__WORKBENCH__": (WEB / "workbench.js").read_text(encoding="utf-8"),
         "__SPECTRAL__": (WEB / "spectral.js").read_text(encoding="utf-8"),
         "__TRACKER__": (WEB / "tracker.js").read_text(encoding="utf-8"),
         "__FOUNDRY__": (WEB / "foundry.js").read_text(encoding="utf-8"),

@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Spectral Workbench · development build
+
+Open this checkout’s `index.html`, select **Switchyard**, open **Spectrum** and change **Whole render** to **Workbench**. Click the spectrogram to move the analysis cursor or use **Largest step** to zoom into the stereo waveform. Choose a MIDI pitch to measure its first eight harmonics. **Edit harmonics** transfers relative levels to the tracker. **Sonify RMS** opens the measured envelope in the Curve Editor. [See the workbench and reproduce the measurements](docs/WORKBENCH.md).
+
 ## The Tracker Refinery · development build
 
 Open this checkout’s `index.html` and select **Switchyard**. Pin A, choose the **bell** instrument and select **Pan** under Automation. Click the graph to set a point or enter an exact row and value. Change the curve from Linear to Hold, play the pattern quietly and compare with A. **Fill between** reshapes pitch or velocity across existing notes. [Follow the tracker guide](docs/TRACKER.md#pattern-automation) or [rebuild the comparisons](docs/TRACKER-REFINERY.md).
