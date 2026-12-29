@@ -2,6 +2,8 @@
 
 A bank contains recipes, stable asset IDs and expected WAV hashes. Build it once, load it before a level starts, and queue commands on a 48,000 Hz stereo frame clock. Each device holds up to 16 live voices. Its Rust mixer pulls any block size from 1 to 4,096 frames without allocating on a successful pull.
 
+The [qualification report](QUALIFICATION.md) covers allocation instrumentation, offline block timings and interrupted browser playback. Run `cartridge_bench --json` for machine-readable observations. Device latency and hardware underruns require separate measurement.
+
 ## First run
 
 ```sh
