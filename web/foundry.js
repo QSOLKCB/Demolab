@@ -68,6 +68,37 @@ function envelope(event,frames){
   const path='M'+x+' 32 q'+a/2+' 0 '+a+' '+(-h)+' H'+(x+w-r)+' q'+r/2+' '+h+' '+r+' '+h+' Z';
   return '<svg viewBox="0 0 300 34" preserveAspectRatio="none" aria-hidden="true"><path d="'+path+'"/></svg>';
 }
+function drawParticles(cue,event,modify){
+  const cloud=event.particles;
+  $('particlePanel').hidden=!cloud;
+  if(!cloud)return;
+  for(const [id,key] of [['grainRate','density'],['grainDecay','decay_ms'],['grainScatter','scatter'],['grainHardness','hardness']]){
+    const field=$(id);
+    field.value=cloud.settings[key];
+    field.onchange=()=>modify(l=>{
+      if(!field.value||!field.checkValidity())throw Error('Choose a value from '+field.min+' to '+field.max);
+      l.particles={...cloud.settings,[key]:Number(field.value)};
+    });
+  }
+  const bins=$('particleBins'),out=$('particleReadout');
+  bins.replaceChildren();
+  const top=Math.max(...cloud.onset_bins);
+  out.textContent='Strike count · Select an interval to seek in the scene';
+  cloud.onset_bins.forEach((count,i)=>{
+    const start=cue.at+event.at+Math.min(event.frames-1,Math.ceil(i*event.frames/cloud.onset_bins.length));
+    const b=document.createElement('button');
+    b.style.setProperty('--height',100*count/top+'%');
+    b.title='Frame '+start+' · '+count+(count===1?' strike':' strikes');
+    b.setAttribute('aria-label',b.title);
+    b.onfocus=b.onmouseenter=()=>out.textContent=b.title;
+    b.onclick=()=>{stop();frame=start;showTime(current,frame);inspectCursor();out.textContent=b.title};
+    bins.append(b);
+  });
+  $('resolved').textContent=cloud.count+' strikes · '+(cloud.life_frames/48).toFixed(2)+' ms decay';
+  $('layerHint').textContent='Rate sets the body pitch. Scatter varies timing and pitch. Hardness adds a higher resonance.'+
+    (cloud.life_frames<cloud.settings.decay_ms*48?' Decay shortened to fit the layer and two strike intervals.':'');
+}
+
 function drawFoundry(cue){
   const s=cue?.sound;
   $('foundry').hidden=s?.kind!=='noise';
@@ -107,7 +138,7 @@ function drawFoundry(cue){
   $('surface').disabled=!!s.layers.length;
   $('surface').onchange=()=>edit(c=>c.sound.surface=$('surface').value);
   drawDrive(cue,track,edit);
-  $('throttleBox').hidden=s.patch!=='engine';
+  $('throttleBox').hidden=!patch.motor;
   slider('throttle','loadPct',s.throttle??inventory.default_throttle,'%');
   $('throttle').onchange=()=>edit(c=>c.sound.throttle=Number($('throttle').value));
   $('noiseDuration').min=patch.looped?250:20;
@@ -118,11 +149,12 @@ function drawFoundry(cue){
   $('nextTake').disabled=s.variation===4294967295;
   $('nextTake').onclick=()=>edit(c=>c.sound.variation++);
   const variants=count=>invoke({op:'variants',recipe:single,count}).jobs;
-  $('hearNoise').onclick=()=>run(()=>play(render(single,cue.bus||'sfx')));
+  const audition=recipe=>play(render(recipe,cue.bus||'sfx'),0,false,null,.2);
+  $('hearNoise').onclick=()=>run(()=>audition(single));
   $('hearLayer').onclick=()=>run(()=>{
     const copy=structuredClone(single);
     copy.cues[0].sound.layers=[layer];
-    play(render(copy,cue.bus||'sfx'));
+    audition(copy);
   });
   $('saveNoise').onclick=()=>run(()=>{
     const job=variants(1)[0];
@@ -158,6 +190,8 @@ function drawFoundry(cue){
     ?'Enable Loop for continuous playback. Rates resolve to whole cycles.'
     :'Start and span use cue time. Attack and release use layer time.';
   if(s.patch==='footstep'&&s.layers.length)$('layerHint').textContent+=' Reset layers to change surface.';
+  drawParticles(cue,event,modify);
+  $('osc').querySelector('[value=particles]').disabled=!!s.drive;
   slider('layerLevel','levelPct',layer.level,'%');
   slider('layerPan','panPct',layer.pan,'');
   const fields={osc:'source',layerHz:'hz',endHz:'end_hz',pulseHz:'pulse_hz',layerStart:'start_pct',
@@ -168,6 +202,7 @@ function drawFoundry(cue){
     node.onchange=()=>modify(l=>{
       if(!node.value&&id!=='endHz')throw Error('Enter a value for '+key);
       l[key]=id==='osc'?node.value:node.value===''?null:Number(node.value);
+      if(id==='osc'&&l.source!=='particles')delete l.particles;
       if(id==='layerHz'&&patch.looped)l.end_hz=null;
       if(id==='layerStart')l.span_pct=Math.min(l.span_pct,100-l.start_pct);
       if(id==='layerAttack')l.release_pct=Math.min(l.release_pct,100-l.attack_pct);
@@ -207,11 +242,14 @@ function joinMetrics(take,at){
 }
 
 function drawDrive(cue,track,edit){
-  $('revs').hidden=cue.sound.patch!=='engine';
+  $('revs').hidden=!inventory.patches.find(p=>p.id===cue.sound.patch).motor;
   if($('revs').hidden)return;
   const d=cue.sound.drive,points=d?.points||[],n=track.frames;
   const mode=$('driveMode'),ramp=$('driveRamp'),list=$('drivePoint');
   mode.value=d?.mode||'steady';
+  mode.disabled=track.events.some(e=>e.particles);
+  mode.title=mode.disabled?'Replace particle layers before recording a drive':'';
+
   mode.onchange=()=>edit(c=>{
     if(mode.value==='steady'){delete c.sound.drive;return}
     c.sound.drive={mode:mode.value,ramp_ms:mode.value==='direct'?0:10,
