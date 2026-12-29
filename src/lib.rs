@@ -10,7 +10,7 @@ mod oscillator;
 pub use oscillator::Oscillator;
 mod factory;
 mod foundry;
-pub use factory::{freeze, voices, Accent, Character, Delivery, Segment, Voice};
+pub use factory::{freeze, voices, Accent, Character, Delivery, Refinery, Segment, Voice};
 pub use foundry::{
     patches, variants, Drive, DriveMode, DrivePoint, EngineVoice, Layer, Noise, NoisePatch,
     Surface, Wave,
@@ -431,6 +431,14 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
                     {
                         ins.entry(name).or_insert(Value::Null);
                     }
+                }
+            }
+            if field == "sound/refinery" {
+                if let Some(sound) = v
+                    .pointer_mut(&format!("/cues/{idx}/sound"))
+                    .and_then(Value::as_object_mut)
+                {
+                    sound.entry("refinery").or_insert(Value::Null);
                 }
             }
             if field == "spatial/acoustics" {

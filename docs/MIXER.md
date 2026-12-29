@@ -105,4 +105,6 @@ The receipt’s `mixer_sha256` covers the normalized desk. Cue routes and paths 
 
 ## Mirrored flyby
 
+The [R004 voice comparisons](REFINERY.md) keep the Airlock flyby, effects and score fixed while changing both spoken cues. Check the radio line in context before changing the speech bus.
+
 [The R001 listening set](REFINEMENT.md#airlock) exports both room presets and aligned stems with only the flyby’s starting and ending x coordinates negated. Compare approach levels before the other effects enter. Check mono and listen to both radio lines. Identical speech stem bytes cannot establish intelligibility under masking.

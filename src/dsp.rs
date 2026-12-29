@@ -127,6 +127,7 @@ pub struct Audio {
     pub clipped: u32,
 }
 fn event_into(
+    phrase: &mut crate::factory::Phrase,
     e: &Event,
     seed: u32,
     gain: u32,
@@ -143,6 +144,12 @@ fn event_into(
             pan,
             out,
         );
+    }
+    if let Source::Vocal(v) = e.source {
+        if let Some(join) = v.transition {
+            phrase.render(v, join, e, seed, track, out);
+            return;
+        }
     }
     let mut rng = Stream(seed);
     let mut throat = crate::factory::Throat::default();
@@ -211,6 +218,7 @@ pub(crate) fn synth_track(track: &crate::model::Track, bus: &mut [i32]) {
         }
         return;
     }
+    let mut phrase = crate::factory::Phrase::default();
     for e in &track.events {
         // A lane mute or scheduling another cue cannot reseed existing hits.
         let salt = match e.source {
@@ -219,7 +227,7 @@ pub(crate) fn synth_track(track: &crate::model::Track, bus: &mut [i32]) {
             _ => 0,
         };
         let seed = track.seed ^ (e.at - track.at).wrapping_mul(0x9e3779b9) ^ salt;
-        event_into(e, seed, track.gain, track.pan, bus, track);
+        event_into(&mut phrase, e, seed, track.gain, track.pan, bus, track);
     }
 }
 /// A stem retains its timing and headroom. Clipped stem samples are counted

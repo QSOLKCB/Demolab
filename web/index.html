@@ -305,6 +305,15 @@ __CARTRIDGE_PANEL__
   <label>Speed · %<input type="number" id="speed" min="60" max="180"></label>
   <label>Radio · %<input type="number" id="radio" min="0" max="100"></label>
 </div>
+<div class="voice-fields">
+  <label>Voice engine<select id="voiceMode"><option value="classic">Classic</option><option value="connected">Voice Refinery</option></select></label>
+  <label hidden>Join · ms<input type="number" id="join_ms" min="0" max="50"></label>
+  <label hidden>Formants · %<input type="number" id="formant_pct" min="80" max="120"></label>
+  <label hidden>Expression · %<input type="number" id="expression" min="0" max="150"></label>
+  <label hidden>Radio pole · Hz<input type="number" id="band_hz" min="1800" max="6000" title="Set Radio above zero to hear this filter"></label>
+  <button id="hearJoin" hidden>Play join</button>
+</div>
+<p id="joinInfo" class="small" hidden></p>
 <div id="scriptLine" class="voice-fields">
   <label>Callout<input type="text" maxlength="96" id="callout" spellcheck="false"></label>
   <label>Pronunciations<input type="text" id="dictionary" placeholder="qsol=kUsOl, relay=rilEy" spellcheck="false"></label>

@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Voice Refinery · development build
+
+Open this checkout’s `index.html`, choose **Voice roll call**, then **Pin A** and switch **Voice engine** to **Voice Refinery**. Select the second phone and use **Play join** to hear the transition. Adjust the join time, formants and expression, then compare all four characters. Try the [radio dispatch](examples/refinery.json) or [rebuild the listening comparisons](docs/REFINERY.md). Classic remains the default.
+
 ## The Oscillator Foundry · development build
 
 Open this checkout’s `index.html` and load a tracker score. Pin A, select an instrument and switch **Linear table** to **Band-limited table**. Inspect the harmonics, play the instrument quietly and compare the rendered spectrum. Try signed additive partials, FM, PM or a low-pass filter. **Restore A** brings back the original recipe. [Reproduce the measurements and listening pairs](docs/OSCILLATORS.md).

@@ -283,6 +283,17 @@
                     "maximum": 100,
                     "default": 0
                   },
+                  "refinery": {
+                    "type": ["object", "null"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "join_ms": {"type": "integer", "minimum": 0, "maximum": 50, "default": 16},
+                      "formant_pct": {"type": "integer", "minimum": 80, "maximum": 120, "default": 100},
+                      "expression": {"type": "integer", "minimum": 0, "maximum": 150, "default": 100},
+                      "band_hz": {"type": "integer", "minimum": 1800, "maximum": 6000, "default": 3400}
+                    },
+                    "default": null
+                  },
                   "pronunciations": {
                     "type": "object",
                     "propertyNames": {

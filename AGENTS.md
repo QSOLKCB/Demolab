@@ -91,6 +91,8 @@ Use `demolab voices` for the current alphabet and cast. For a new game line star
 3. To re-transcribe a frozen line, send an `edit` with both the new text and `/cues/0/sound/phones` set to `[]`. To add an override, replace the entire `pronunciations` map.
 4. Check the `speech` bus, save the recipe and verify the export. Use [the bank example](examples/voice-bank.jsonl) for one WAV per asset and [the voice guide](docs/VOICE.md) for all fields.
 
+For connected speech, freeze the original first to compare identical phone timing. Use `demolab set phones.json /cues/0/sound/refinery '{}' > connected.json`. Inspect `transition.frames` and the adjacent formant targets in the plan. For new lines use `demolab voice "Airlock clear?" --refinery '{}'`. Automatic pronunciation can change the length, so check the timeline before packing. See [Voice Refinery](docs/REFINERY.md).
+
 ## Many assets in one process
 
 ```sh

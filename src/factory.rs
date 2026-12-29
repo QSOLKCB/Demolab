@@ -6,6 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
+mod refinery;
+pub(crate) use refinery::Phrase;
+pub use refinery::Refinery;
+
 const VOWELS: &str = "aAeEioOuU";
 const SYMBOLS: &str = "aAeEioOuUwyrlmnNsSzhfvTDbdgptk_";
 
@@ -65,6 +69,8 @@ pub struct Segment {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Voice {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refinery: Option<Refinery>,
     #[serde(default)]
     pub text: String,
     #[serde(default)]
@@ -101,7 +107,7 @@ pub fn voices() -> Value {
             json!({"id":c, "pitch":pitch, "formant_percent":formant_percent,"breath":breath})
         })
         .collect();
-    json!({"characters":characters,"accents":["neutral","broad","rhotic"],
+    json!({"refinery":{"defaults":Refinery::default(),"join_ms":[0,50],"formant_pct":[80,120],"expression":[0,150],"band_hz":[1800,6000]},"characters":characters,"accents":["neutral","broad","rhotic"],
            "deliveries":["speech","charge","hurt","fall","victory"],
            "symbols":SYMBOLS,"vowels":VOWELS,"pause":"_",
            "segment":{"symbol":"A","ms":160,"stress":2,"bend":-24}})
@@ -195,6 +201,7 @@ impl Voice {
         }
         let mut result: Vec<Segment> = Vec::new();
         let mut word = String::new();
+        let mut last_vowel = None;
         for ch in self.text.to_ascii_lowercase().chars().chain(['\0']) {
             if ch.is_ascii_alphabetic() {
                 word.push(ch);
@@ -204,11 +211,34 @@ impl Voice {
                 continue;
             }
             if !word.is_empty() {
-                let phones = self
-                    .pronunciations
-                    .get(&word)
-                    .cloned()
-                    .unwrap_or_else(|| pronunciation(&word));
+                let phones = self.pronunciations.get(&word).cloned().unwrap_or_else(|| {
+                    if self.refinery.is_some() {
+                        match word.as_str() {
+                            "airlock" => "erlok",
+                            "oxygen" => "oksidSen",
+                            "engage" => "engEdS",
+                            "engine" => "endSin",
+                            "systems" => "sistemz",
+                            "system" => "sistem",
+                            "evacuate" => "ivakyUEt",
+                            "shield" => "Sild",
+                            "station" => "stESun",
+                            "emergency" => "imerdSensi",
+                            "signal" => "signal",
+                            "alert" => "alert",
+                            "approach" => "uprOtS",
+                            "radio" => "rEdiO",
+                            "launch" => "lontS",
+                            "weapons" => "weponz",
+                            "offline" => "oflAyn",
+                            "danger" => "dEndSer",
+                            _ => return pronunciation(&word),
+                        }
+                        .into()
+                    } else {
+                        pronunciation(&word)
+                    }
+                });
                 let mut first = true;
                 for c in phones.chars() {
                     if "ptkbdg".contains(c) {
@@ -218,6 +248,7 @@ impl Voice {
                     let stress = u32::from(first && vowel);
                     if vowel {
                         first = false;
+                        last_vowel = Some(result.len());
                     }
                     let ms = if c == '_' {
                         72
@@ -229,17 +260,24 @@ impl Voice {
                 word.clear();
             }
             if matches!(ch, '?' | '!' | '.') {
-                if let Some(last) = result
-                    .iter_mut()
-                    .rev()
-                    .take_while(|p| p.symbol != '_')
-                    .find(|p| VOWELS.contains(p.symbol))
-                {
+                let target = if self.refinery.is_some() {
+                    last_vowel.take().map(|i| &mut result[i])
+                } else {
+                    result
+                        .iter_mut()
+                        .rev()
+                        .take_while(|p| p.symbol != '_')
+                        .find(|p| VOWELS.contains(p.symbol))
+                };
+                if let Some(last) = target {
                     last.bend = if ch == '?' { 38 } else { -24 };
                     if ch == '!' {
                         last.stress = 2;
                     }
                 }
+            }
+            if ch == ',' {
+                last_vowel = None;
             }
             let pause = match ch {
                 '\0' => 0,
@@ -269,6 +307,9 @@ impl Voice {
         }
         if !(60..=180).contains(&self.speed) {
             return Err(bad("speed", "expected 60–180 percent"));
+        }
+        if let Some(r) = self.refinery {
+            r.validate(path)?;
         }
         if self.radio > 100 {
             return Err(bad("radio", "expected 0–100 percent"));
@@ -377,6 +418,8 @@ pub fn freeze(r: &Recipe) -> Result<Recipe> {
 
 #[derive(Debug, Clone, Copy, Serialize)]
 pub(crate) struct Vocal {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) transition: Option<refinery::Transition>,
     symbol: char,
     ms: u32,
     stress: u32,
@@ -412,15 +455,19 @@ pub(crate) fn sequence(v: &Voice, path: &str, start: u32, events: &mut Vec<Event
             Accent::Rhotic if p.symbol == 'r' => f[2] = 1360,
             _ => {}
         }
-        let formants = f.map(|hz| hz * scale / 100);
+        let settings = v.refinery.unwrap_or_default();
+        let formants = f.map(|hz| hz * scale * settings.formant_pct / 10000);
         let emphasis = if metallic { 4 } else { 18 };
-        let pitch = v.pitch.unwrap_or(base) * (100 + p.stress * emphasis) / 100;
-        let end_pitch = (pitch as i32 + p.bend).clamp(50, 480) as u32;
+        let pitch =
+            v.pitch.unwrap_or(base) * (10000 + p.stress * emphasis * settings.expression) / 10000;
+        let end_pitch =
+            (pitch as i32 + p.bend * settings.expression as i32 / 100).clamp(50, 480) as u32;
         let frames = p.ms * 4800 / v.speed;
         events.push(Event {
             at,
             frames,
             source: Source::Vocal(Vocal {
+                transition: v.refinery.map(|r| r.transition(&segments, i, frames)),
                 symbol: p.symbol,
                 ms: p.ms,
                 stress: p.stress,
