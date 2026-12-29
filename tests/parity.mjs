@@ -109,7 +109,12 @@ for(const [grid,bpm,fade_rows] of [['half_beat',137,2],['beat',150,4],['bar',143
   queries.push({op:'conduct',recipe},{op:'freeze',recipe},{op:'render',recipe:frozen,id:'living-'+grid});
 }
 queries.push({op:'mixer'});
-for(const preset of ['indoor','outdoor']){
+for(const frequency_hz of [40,18000]){
+  const recipe=run({op:'example',preset:'master'}).json.result;
+  Object.assign(recipe.mixer.master,{frequency_hz,q_tenths:80,width:200,gain_db:12,trim_db:12,release_ms:0});
+  queries.push({op:'meters',recipe},{op:'render',id:'bell-'+frequency_hz,recipe});
+}
+for(const preset of ['indoor','outdoor','master']){
   const recipe=run({op:'example',preset}).json.result;
   queries.push({op:'example',preset},{op:'mix',preset:'neutral',recipe},{op:'meters',recipe},
     {op:'inspect',recipe,select:'sfx'},{op:'plan',recipe});
