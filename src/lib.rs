@@ -3,7 +3,8 @@ pub mod cartridge;
 mod conductor;
 mod game_abi;
 pub use conductor::{
-    conductor_info, Conductor, Decision, FrozenRun, GameInput, Grid, Levels, Run, Stage, Stinger,
+    conductor_info, Conductor, Decision, FrozenRun, GameInput, Grid, Levels, Living, Run, Stage,
+    Stinger,
 };
 mod dsp;
 mod oscillator;
@@ -88,6 +89,9 @@ pub fn example(name: &str) -> Result<Recipe> {
         r.name = format!("Airlock · {name}");
         return mix(&r, name);
     }
+    if name == "living" {
+        return decode(include_bytes!("../examples/living.json"));
+    }
     if matches!(name, "chase" | "patrol") {
         let mut r: Recipe = decode(include_bytes!("../examples/chase.json"))?;
         if name == "patrol" {
@@ -142,7 +146,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             _ => return Err(Error::new(
                 "preset",
                 "preset",
-                "choose indoor, outdoor, chase, patrol, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
+                "choose indoor, outdoor, chase, patrol, living, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             )),
         };
     decode(source.as_bytes())
@@ -157,7 +161,7 @@ pub fn describe() -> Value {
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","living","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":tracker,
     "operations":operations,

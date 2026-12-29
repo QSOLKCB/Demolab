@@ -19,7 +19,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab mixer                              Discover buses, presets and defaults
   demolab mix FILE --preset neutral|indoor|outdoor
   demolab meters FILE                        Measure bus levels and gain reduction
-  demolab conductor chase|patrol [--trace FILE|-] [--grid half_beat|beat|bar]
+  demolab conductor chase|patrol|living [--trace FILE|-] [--grid half_beat|beat|bar]
     [--bpm N] [--bars N] [--root MIDI] [--style NAME] [--fade-rows N] [--seed U32] [--out NEW_DIR] [--stems]
   demolab conduct FILE                       Resolve 60 Hz inputs into a transition schedule
   demolab mappings                           Discover spectral maps, lanes and limits
@@ -39,7 +39,7 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new indoor|outdoor|chase|patrol|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new indoor|outdoor|chase|patrol|living|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -103,8 +103,8 @@ fn print_json(v: &Value) -> io::Result<()> {
 }
 fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     if op == "conductor" {
-        if !matches!(words[0].as_str(), "chase" | "patrol") {
-            return Err(invalid("preset", "choose chase or patrol"));
+        if !matches!(words[0].as_str(), "chase" | "patrol" | "living") {
+            return Err(invalid("preset", "choose chase, patrol or living"));
         }
         let mut recipe = example(&words[0])?;
         let Sound::Conductor(s) = &mut recipe.cues[0].sound else {

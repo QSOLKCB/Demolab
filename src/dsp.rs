@@ -199,6 +199,9 @@ fn event_into(
         let x = (i64::from(s) * i64::from(gain) * i64::from(env) / 102400) as i32;
         let x = match (&track.conductor, &e.source) {
             (Some(run), Source::Note { instrument, .. }) => run.scale(x, *instrument, e.at + t),
+            (Some(run), Source::Stinger { .. }) => run
+                .living
+                .map_or(x, |mix| x * mix.stinger_gain as i32 / 100),
             _ => x,
         };
         let p = (pan + offset).clamp(-100, 100);

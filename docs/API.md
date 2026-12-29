@@ -17,7 +17,7 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for indoor, outdoor, chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for indoor, outdoor, chase, patrol, living, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
 | mixer | None | Default desk, bus names, presets, order and units |
 | mix | recipe, preset | Normalized recipe with a replacement neutral, indoor or outdoor desk |
 | meters | recipe | Full mix hash, levels, clip counts and gain reduction without writing WAVs |
@@ -74,7 +74,7 @@ Normalized recipes containing a mixer, routing, spatial settings, conductor, spe
 
 These bus assignments are defaults. A cue may override its destination.
 
-**Conductor** uses the music bus. Supply `style`, `bpm`, `root`, `bars` and an ordered `trace` of 60 Hz game inputs. Customize `grid`, `fade_rows` and `states` as needed. `describe` exposes defaults under `result.conductor`. The `conduct` operation resolves the timeline without generating PCM. Reports and receipts include `runs` with trace and schedule SHA-256 values. See the [Conductor contract](CONDUCTOR.md) for performance recording, state arbitration and JSON Lines examples.
+**Conductor** uses the music bus. Supply `style`, `bpm`, `root`, `bars` and an ordered `trace` of 60 Hz game inputs. Customize `grid`, `fade_rows` and `states` as needed. Optional `living` selects `demolab.conductor.living.v1` and requires integer `hysteresis`, `duck` and `stinger_gain` from 0 to 100. Try `{"op":"example","preset":"living"}`. `describe` exposes defaults under `result.conductor`. The `conduct` operation resolves the timeline without generating PCM. Reports and receipts include `runs` with trace and schedule SHA-256 values. See the [Conductor contract](CONDUCTOR.md) for performance recording, state arbitration and JSON Lines examples.
 
 **Spectral** maps a versioned integer series onto the music bus. Use `mappings` for discovery and `freeze` for a checked note snapshot. `result.lineage` accompanies spectral recipes in check, plan, render, inspect and export receipts. Each track's `spectral` object in the plan carries its source, per-row scale degrees and resolved lane seeds. See the [Spectral Engine contract](SPECTRAL.md).
 

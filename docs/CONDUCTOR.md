@@ -2,6 +2,22 @@
 
 Turn a gameplay trace into a soundtrack that can be replayed from the same inputs. One `conductor` cue runs four phase-aligned layers. Changes in intensity select a state with four gain targets. Stingers are short musical phrases scheduled above those layers. The Rust scheduler drives the CLI, JSON Lines API and WASM studio.
 
+## Perform Signal crossing
+
+Use `demolab conductor living` or choose **Signal crossing** in the development studio. Pin a take before switching modes. **Classic** removes the optional settings. Switching back to **Living** installs the preset values. Undo restores previous edits. The trace editor, live pads and frozen export work in either mode.
+
+```json
+{"living":{"hysteresis":5,"duck":45,"stinger_gain":85}}
+```
+
+Add this field to a conductor sound to select cubic fades. All three integers are required and range from 0 to 100.
+
+- **Hysteresis** counts intensity points. Rising inputs enter at the existing minimum. Falling from Chase with minimum 50 and margin 5 holds through 45 and drops at 44. Each lower threshold is checked in turn. The band stops above the next lower state's minimum so its live pad always works.
+- **Duck** is the maximum percentage reduction of the four backing layers when a stinger wins. The reduction builds over 5 ms and releases by one beat or the next grid line, whichever comes first. This follows the event even at zero stinger gain.
+- **Stinger** sets the phrase level as a percentage. It leaves arbitration unchanged. A phrase may outlast its dip. The graph shows approximate backing levels and marks each winning event.
+
+[Engineering report and replay checks](LIVING-SCORE.md). Omit `living` to keep the original linear fades, immediate state selection and schedule hash. A zero row fade still cuts in either mode.
+
 ## Hear Midnight intercept
 
 ```sh
@@ -82,7 +98,7 @@ Row *r* starts at `cue.at + floor(r × 720000 / bpm)`. The scheduler chooses the
 
 1. Read all inputs through the boundary. The latest supplied intensity wins. If none arrived, keep the preceding value. The initial value is zero.
 2. Select at most one new stinger. Priority from highest to lowest is Clear, Hit, Spot, Boost. The latest request breaks ties. Stinger selection is independent of the intensity winner.
-3. Start at the selected level on row zero. Later changes ramp linearly from the previous levels over the specified rows. The end frame comes from the same absolute row clock. Stingers bypass these four gains, share cue gain and pan, and end no later than the cue end. A preceding phrase can ring over the following boundary.
+3. Start at the selected level on row zero. Later changes use cubic fades in Living mode. Classic changes ramp linearly from the previous levels over the specified rows. The end frame comes from the same absolute row clock. Stingers bypass these four gains, share cue gain and pan, and end no later than the cue end. A preceding phrase can ring over the following boundary.
 4. The last playable grid point is strictly before the cue end. Valid inputs after it have a null target and no effect. They never wrap or trigger early. With the stock trace on a bar grid, tick 704 misses the last boundary at tick 672.
 
 ## JSON Lines and replay

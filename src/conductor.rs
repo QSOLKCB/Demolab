@@ -5,6 +5,16 @@ use crate::{compact, digest, valid_id, Error, Result, Sound, Style, MAX_FRAMES, 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+const LIVING: &str = "demolab.conductor.living.v1";
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Living {
+    pub hysteresis: u32,
+    pub duck: u32,
+    pub stinger_gain: u32,
+}
+
 const PROFILE: &str = "demolab.conductor.v1";
 
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize)]
@@ -107,6 +117,8 @@ pub struct Conductor {
     pub fade_rows: u32,
     #[serde(default = "stages")]
     pub states: Vec<Stage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub living: Option<Living>,
     pub trace: Vec<GameInput>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frozen: Option<FrozenRun>,
@@ -140,6 +152,8 @@ pub struct Run {
     pub grid: Grid,
     pub at: u32,
     pub frames: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub living: Option<Living>,
     pub trace_sha256: String,
     pub schedule_sha256: String,
     pub decisions: Vec<Decision>,
@@ -148,7 +162,8 @@ pub struct Run {
 }
 
 pub fn conductor_info() -> Value {
-    json!({"profile":PROFILE,"tick_rate":60,"frames_per_tick":TICK,"presets":["chase","patrol"],
+    json!({"profile":PROFILE,"tick_rate":60,"frames_per_tick":TICK,"presets":["chase","patrol","living"],
+      "living":{"profile":LIVING,"hysteresis":[0,100],"duck":[0,100],"stinger_gain":[0,100],"fade":"smoothstep"},
       "layers":["bass","lead","arp","drums"],"states":stages(),"grid_rows":{"half_beat":2,"beat":4,"bar":16},
       "stingers_low_to_high":["boost","spot","hit","clear"],"max_ticks":1800,"max_states":8,
       "sample":{"tick":81,"intensity":65,"stinger":"spot"}})
@@ -196,6 +211,17 @@ impl Conductor {
                 }
             }
         }
+        if let Some(mix) = self.living {
+            for (path, value) in [
+                ("living.hysteresis", mix.hysteresis),
+                ("living.duck", mix.duck),
+                ("living.stinger_gain", mix.stinger_gain),
+            ] {
+                if value > 100 {
+                    return Err(bad(path, "expected 0–100"));
+                }
+            }
+        }
         let frame = |row: u32| row * 720000 / self.bpm;
         let rows = self.bars * 16;
         let frames = frame(rows);
@@ -223,6 +249,7 @@ impl Conductor {
         let mut targets = vec![None; self.trace.len()];
         let mut next = 0;
         let mut intensity = 0;
+        let mut active = 0;
         let mut last = self.states[0].layers;
         for row in (0..rows).step_by(self.grid.rows() as usize) {
             let start = frame(row);
@@ -247,12 +274,22 @@ impl Conductor {
             if row != 0 && intensity_tick.is_none() && stinger.is_none() {
                 continue;
             }
-            let stage = self
-                .states
-                .iter()
-                .rev()
-                .find(|s| s.min <= intensity)
-                .unwrap();
+            // Enter immediately. On descent test every crossed edge, capping
+            // its dead band so a lower state's own pad can always select it.
+            let margin = self.living.map_or(0, |mix| mix.hysteresis);
+            while active > 0
+                && intensity
+                    < self.states[active]
+                        .min
+                        .saturating_sub(margin)
+                        .max(self.states[active - 1].min + 1)
+            {
+                active -= 1;
+            }
+            while active + 1 < self.states.len() && intensity >= self.states[active + 1].min {
+                active += 1;
+            }
+            let stage = &self.states[active];
             let fade_frames = if row == 0 || stage.layers == last {
                 0
             } else {
@@ -272,7 +309,7 @@ impl Conductor {
             });
         }
         let trace_sha256 = digest(&compact(&self.trace));
-        let schedule_sha256 = digest(&compact(&(
+        let legacy_hash = digest(&compact(&(
             PROFILE,
             at,
             seed,
@@ -286,6 +323,10 @@ impl Conductor {
             &trace_sha256,
             &decisions,
         )));
+        let (profile, schedule_sha256) = match self.living {
+            Some(mix) => (LIVING, digest(&compact(&(LIVING, mix, legacy_hash)))),
+            None => (PROFILE, legacy_hash),
+        };
         if let Some(frozen) = &self.frozen {
             if frozen.schedule_sha256 != schedule_sha256 || frozen.decisions != decisions {
                 return Err(bad(
@@ -295,7 +336,8 @@ impl Conductor {
             }
         }
         Ok(Run {
-            profile: PROFILE,
+            profile,
+            living: self.living,
             bpm: self.bpm,
             bars: self.bars,
             grid: self.grid,
@@ -367,6 +409,27 @@ impl Run {
         let d = &self.decisions[i];
         let level = d.layers.get(instrument);
         let age = at - d.at;
+        if let Some(mix) = self.living {
+            let mut gain = i64::from(level) * ONE;
+            if age < d.fade_frames {
+                let old = i64::from(self.decisions[i - 1].layers.get(instrument));
+                gain = old * ONE + (i64::from(level) - old) * ease(age, d.fade_frames);
+            }
+            // One pulse per winning signal. Finish by the next eligible grid
+            // line even when rows alternate between two frame lengths.
+            if d.stinger.is_some() && mix.duck > 0 {
+                let end = (d.row + self.grid.rows().min(4)) * 720000 / self.bpm - (d.at - self.at);
+                if age < end {
+                    let depth = if age < 240 {
+                        ease(age, 240)
+                    } else {
+                        ease(end - age, end - 240)
+                    };
+                    gain = gain * (100 * ONE - i64::from(mix.duck) * depth) / (100 * ONE);
+                }
+            }
+            return (i64::from(sample) * gain / (100 * ONE)) as i32;
+        }
         if age >= d.fade_frames {
             return sample * level as i32 / 100;
         }
@@ -374,4 +437,12 @@ impl Run {
         let gain = old * (d.fade_frames - age) + level * age;
         (i64::from(sample) * i64::from(gain) / (100 * i64::from(d.fade_frames))) as i32
     }
+}
+
+const ONE: i64 = 1 << 16;
+
+// Q16 cubic, zero endpoint slopes. Round the final polynomial once.
+fn ease(age: u32, duration: u32) -> i64 {
+    let x = i64::from(age) * ONE / i64::from(duration);
+    (x * x * (3 * ONE - 2 * x) + ONE * ONE / 2) / (ONE * ONE)
 }

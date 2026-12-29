@@ -44,6 +44,8 @@ For spatial comparisons start from `demolab new indoor`. Set `/cues/0/spatial/ac
 
 ## Score gameplay
 
+For threshold reversals, start with `demolab conductor living`. Compare the same trace with `living.hysteresis` set to zero, then remove the entire `living` object for classic transitions. Keep the frozen recipe alongside the trace. [Rebuild the listening set](docs/LIVING-SCORE.md).
+
 1. Read `result.conductor` from `demolab describe`. Start from `demolab conductor chase` or pipe an ordered array of 60 Hz inputs into `demolab conductor patrol --trace -`. Each tick can set intensity, request a stinger or do both.
 2. Use `demolab conduct FILE` before rendering. Match the cue ID in `result.schedules`. Inspect `targets` for null deadlines and compare each decision’s winning ticks with the requested inputs. Use `grid` and `fade_rows` to change timing.
 3. Compare like-for-like takes with the same root, style, tempo and seed. Use `freeze` on the chosen run and render into a fresh directory. Verify the result and keep the input trace, decision schedule and receipt together. Strip `sound.frozen` before deliberate schedule edits.

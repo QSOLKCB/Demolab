@@ -1311,6 +1311,16 @@
                     ],
                     "default": "beat"
                   },
+                  "living": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["hysteresis", "duck", "stinger_gain"],
+                    "properties": {
+                      "hysteresis": {"type": "integer", "minimum": 0, "maximum": 100},
+                      "duck": {"type": "integer", "minimum": 0, "maximum": 100},
+                      "stinger_gain": {"type": "integer", "minimum": 0, "maximum": 100}
+                    }
+                  },
                   "fade_rows": {
                     "type": "integer",
                     "minimum": 0,
