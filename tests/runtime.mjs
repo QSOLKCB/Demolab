@@ -98,3 +98,31 @@ const partial=agent.batch('{\n'+jsonl);
 assert.equal(partial.json.result.failed,1);
 assert.deepEqual(partial.files,batch.files);
 console.log('PASS offline agent SDK preflight, extraction, recovery and retained WAVs');
+
+// Check the same approved WAVs as the native portability jobs. Reuse one
+// instance for two complete passes and observe linear memory after warmup.
+const api=(await WebAssembly.instantiate(wasm,{})).instance.exports;
+const encoder=new TextEncoder(),decoder=new TextDecoder();
+function send(query){
+  const bytes=encoder.encode(JSON.stringify(query)),p=api.input();
+  new Uint8Array(api.memory.buffer,p,bytes.length).set(bytes);
+  const n=api.run(bytes.length);
+  const reply=JSON.parse(decoder.decode(new Uint8Array(api.memory.buffer,api.response(),n)));
+  assert(reply.ok,JSON.stringify(reply.error));
+  return reply.result;
+}
+const pins=readFileSync('tests/presets.sha256','utf8').trim().split(/\r?\n/).map(line=>line.split('  '));
+assert.deepEqual(send({op:'describe'}).presets,pins.map(row=>row[1]));
+const pages=[];
+for(let pass=0;pass<2;pass++){
+  for(const [expected,preset] of pins){
+    const recipe=send({op:'example',preset});
+    assert.equal(api.audio_len(),0);
+    const result=send({op:'render',recipe});
+    const wav=new Uint8Array(api.memory.buffer,api.audio(),api.audio_len());
+    assert.equal(hash(wav),expected,preset);
+    assert.equal(wav.length,result.frames*4+44);
+  }
+  pages.push(api.memory.buffer.byteLength/65536);
+}
+console.log('WASM preset passes',pins.length,'linear memory pages',pages);
