@@ -422,6 +422,21 @@ __CARTRIDGE_PANEL__
 <textarea id="code" spellcheck="false" aria-label="Recipe JSON"></textarea>
 <div class="error" id="invalid" role="alert"></div>
 <div class="buttons"><button class="primary" id="apply">Apply recipe</button><button id="load">Open JSON</button><button id="save">Save JSON</button><button id="plan">Save plan</button></div>
+<details id="agent">
+  <summary>Agent Audio Workbench</summary>
+  <p>Queue the recipe above or paste render jobs, one per line. Up to 32 jobs and 60 seconds total. Preflight checks plans without audio. Build keeps successful WAVs and reports every line.</p>
+  <div class="buttons">
+    <input type="text" id="jobId" aria-label="Job ID" placeholder="Job ID" maxlength="40" value="take-1">
+    <select id="jobBus" aria-label="Job output"><option>mix</option><option>speech</option><option>sfx</option><option>music</option></select>
+    <button id="queueJob">Add recipe</button>
+    <button id="openJobs">Open JSONL</button>
+    <input type="file" id="jobsFile" hidden accept=".jsonl,.ndjson">
+  </div>
+  <textarea id="jobsText" aria-label="Render jobs in JSON Lines" spellcheck="false" wrap="off" placeholder="One render request per line"></textarea>
+  <div class="buttons"><button id="dryJobs">Preflight</button><button id="buildJobs" class="primary">Build ZIP</button><button id="saveJobs">Save JSONL</button></div>
+  <div id="jobsSummary" role="status"></div>
+  <ol id="jobsReport"></ol>
+</details>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
 <dialog id="info"><div class="label"><h2>The Curve Editor</h2><button class="flat" data-close>Close</button></div>

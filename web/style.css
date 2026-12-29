@@ -667,3 +667,10 @@ button:disabled{cursor:default}
 #benchMeters{margin:12px 0;padding:10px;background:#151719;border-radius:6px}
 #benchHarmonics{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:6px;margin:12px 0}
 #benchHarmonics div{font:12px var(--mono);padding:10px 6px;background:linear-gradient(90deg,#3e3461 var(--power),#151719 var(--power));border-radius:4px}
+#agent{margin-top:18px;border-top:1px solid #393b40;padding-top:16px}
+#agent summary{color:var(--b);font-weight:bold}
+#editor:has(#agent[open]) #code{height:16vh}
+#jobId{width:128px}
+#jobsText{margin-top:12px;height:16vh}
+#jobsSummary,#jobsReport{font:13px/1.6 var(--mono);overflow-wrap:anywhere;margin-top:12px}
+#jobsReport{padding-left:28px}
