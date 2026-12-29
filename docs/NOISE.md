@@ -39,7 +39,7 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 
 | Patch | Default duration | Behaviour |
 | --- | ---: | --- |
-| `footstep` | 280 ms | Heel, sole and material detail. Choose concrete, gravel, metal or wood. |
+| `footstep` | 280 ms | Heel, sole and material detail. Choose concrete, gravel, metal, wood, snow or water. |
 | `engine` | 2 s | Periodic exhaust, block, intake and whine. Throttle raises layer rates and levels. |
 | `blaster` | 410 ms | Crack, descending arc and recoil. |
 | `impact` | 640 ms | Strike, low mass, scattered debris and resonance. |
@@ -47,6 +47,11 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 | `wind` | 4 s | Two gust rates and a thin wire tone. Periodic. |
 | `thunder` | 2.8 s | Initial split, boom, delayed echo and roll. |
 | `machinery` | 2 s | Shaft, gear teeth, belt and bearing. Periodic. |
+| `hail` | 4 s | Periodic roof strikes and weather bed. |
+| `reactor` | 4 s | Periodic industrial ambience with scattered sparks. |
+| `press` | 850 ms | Hydraulic machinery hit. |
+| `shatter` | 1.1 s | Breaking glass and ringing fragments. |
+| `turbine` | 2 s | Periodic motor with optional drive trace. |
 
 `kind` is `noise`. Supply `patch` and optionally the following values.
 
@@ -55,7 +60,7 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 | `duration_ms` | 20–12,000 ms for hits or 250–12,000 ms for loops. Null or omitted selects the patch default. |
 | `variation` | Unsigned 32-bit number, default 0. Separate from cue and scene seeds. |
 | `surface` | Footsteps only. Defaults to `concrete`. Used to expand a preset. With explicit layers, clear `layers` to regenerate the material. |
-| `throttle` | Engine only, 0–100, default 40. Remains live after layer expansion. |
+| `throttle` | Engine or turbine, 0–100, default 40. Remains live after layer expansion. |
 | `layers` | Omit or use `[]` for the preset. An explicit array replaces it completely. |
 
 ### Editable layers
@@ -81,7 +86,7 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 | Field | Units and constraints |
 | --- | --- |
 | `id` | Unique within the cue, 1–40 ASCII letters, digits, underscores or hyphens. The ID keys the random stream. Renaming changes the sound. |
-| `source` | `tone` (parabolic sine), `triangle`, `motor` (three harmonics), `noise` (interpolated random values), `grit` (stepped texture) `drops` (sparse impulses), or [periodic sources](OSCILLATORS.md#noise-foundry) `sine`, `band_triangle`, `band_square`, `band_saw` and `band_motor`. |
+| `source` | `tone` (parabolic sine), `triangle`, `motor` (three harmonics), `noise` (interpolated random values), `grit` (stepped texture) `drops` (sparse impulses), `particles` (damped resonances), or [periodic sources](OSCILLATORS.md#noise-foundry) `sine`, `band_triangle`, `band_square`, `band_saw` and `band_motor`. |
 | `hz`, `end_hz` | Initial oscillator frequency or random knot rate, 10–10,000 Hz. Nullable end rate defaults to the initial rate. Sweeps are linear. |
 | `level`, `pan` | Linear percentage 0–100. Pan defaults to 0, adds to cue pan and clamps the sum to ±100. |
 | `pulse_hz` | Optional amplitude modulation, 0–200 Hz. Zero disables it. |
@@ -91,6 +96,14 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 A hit uses a squared attack and release with zero endpoint samples. Its seeded detune scales each layer's rates by 94–106%. Engine throttle scales base rates by 1× to 5×, capped at 16 kHz, and layer levels from 70% to 100% of their settings. Rates and levels use integer arithmetic. By default the engine renders one steady setting per asset. Use the optional drive trace below for changes within a cue.
 
 Periodic layers round the number of cycles to the nearest whole cycle for the chosen duration, with a minimum of one for an active oscillator. Random sources interpolate from the last knot to the first. The next sample after the loop wraps to frame zero. The final stored sample need not equal the first. Use `cycles × 48000 / frames` for the exact rate in Hz. Pulse cycles wrap independently. The resolved plan shows timing, initial and final rates, modulation cycles, gains and per-layer seeds.
+
+## Design a strike layer
+
+Choose **Dockyard at dusk** and select a roof layer. **Play layer** and **Play cue** preview at 20% gain. Each bar counts strike starts in one of 48 intervals. Click to seek to that interval on the scene timeline. Freeze before making JSON edits.
+
+Only `source: "particles"` accepts a `particles` object. All settings are optional integers. Set `density` to 1–96 strikes per second (default 24), `decay_ms` to 2–250 (60), `scatter` to 0–100 (70) and `hardness` to 0–100 (50). The plan reports the actual lifetime capped at two strike intervals and the layer length. For these layers `cycles` on loops counts strikes. Pitch is sampled along the sweep at each onset. Scatter varies timing and pitch. Hardness mixes in a higher resonance. See [the measurements](DESIGNER.md).
+
+Engine and turbine accept drive traces. Keep particles in a separate cue when using drive.
 
 ## Between the Revs
 

@@ -88,6 +88,8 @@ See the [tracker guide](docs/TRACKER.md) for JSON Lines examples and the [suite]
 2. Use `freeze` before editing individual layers. Find the intended layer by ID, then use its array index for a JSON Pointer. To change material on a frozen footstep, replace `surface` and set `layers` to `[]` together. Use the plan to inspect the actual rates and timing.
 3. For a family, pipe `demolab variants FILE --count 8` into `demolab api --out family`. To rebuild a studio ZIP, feed the extracted `jobs.jsonl` to that same API. Preserve the seed, ID, variation and recipe. Never infer the design from the filename alone.
 
+For a texture study, freeze `demolab new dockyard` with `demolab freeze -`. Edit `/cues/0/sound/layers/0/particles/hardness` between 0 and 100. Keep the seed and variation fixed. Check the resolved strike count and `life_frames` in the plan. Use a separate cue for a driven turbine.
+
 See [Noise Foundry](docs/NOISE.md) for the layer contract and [the example bank](examples/noise-bank.jsonl) for multiple materials and throttle settings.
 
 For a changing motor start with `examples/revs.json`. Keep the points fixed and change `/cues/0/sound/drive/ramp_ms`. Use `diff`, then `inspect --at 24000` on both renders. Omit `drive` for steady assets. A moving trace needs its own seam check before looping. See [Between the Revs](docs/REFINEMENT.md).

@@ -17,6 +17,10 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Sound Designer · development build
+
+Choose **Dockyard at dusk** in the checkout’s `index.html`. Select the roof cue in Noise Foundry and vary hardness to change the ring of each hailstone. Click a bar to inspect a cluster of strikes. Try the snow and water footsteps, hydraulic press, breaking glass, reactor and turbine. [Rebuild the 16 takes and replay the scene from a cartridge](docs/DESIGNER.md).
+
 ## The Cartridge Refinery · development build
 
 Open **Cartridge** in this checkout’s `index.html` and choose **Check voices**. Inspect which slots remain active, then save **Report JSON**. Add a Studio take twice under different IDs to see the shared PCM storage. Game hosts can submit event batches and request the first free slot at a future frame. [Rebuild the 16-voice replay and benchmark](docs/CARTRIDGE-REFINERY.md).

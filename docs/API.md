@@ -17,7 +17,7 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | --- | --- | --- |
 | describe | None | Profile, rate, budget, operations, schema and example request |
 | schema | None | Recipe JSON Schema |
-| example | preset | Editable recipe for indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
+| example | preset | Editable recipe for indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, dockyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch |
 | mixer | None | Default desk, bus names, presets, order and units |
 | mix | recipe, preset | Normalized recipe with a replacement neutral, indoor, outdoor or master desk |
 | meters | recipe | Full mix hash, levels, clip counts and gain reduction without writing WAVs |
@@ -80,7 +80,7 @@ These bus assignments are defaults. A cue may override its destination.
 
 **Tracker** uses the music bus. Supply `bpm`, `instruments`, `patterns` and `order`. Discover limits and a sample cell via `describe` → `result.tracker`. Use `cell` to address an onset by cue ID, pattern ID, zero-based row and instrument ID. Set `note` to a pitch object, `"off"` or `{"interpolate":"velocity","end_row":12}`. See [pattern automation](TRACKER.md#pattern-automation) for continuous controls and the MIDI option. The [tracker contract](TRACKER.md) covers waveform values, row timing, transitions and plan fields.
 
-**Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
+**Noise** uses the SFX bus. Use `patches` for discovery, `freeze` to expand layer definitions and `variants` to enumerate render jobs. Nonempty layers override preset expansion. Patch entries flag throttle support with `motor`. The `particles` defaults apply to the matching source. Try `{"op":"example","preset":"dockyard"}` and inspect the [strike plan](DESIGNER.md). See the [Noise Foundry contract](NOISE.md) for types, rates, envelope units and periodic sources. The CLI shortcuts `variants FILE --count N` and `noise PATCH --count N` emit raw JSON Lines jobs, or one render reply per take when passed `--out`.
 
 **Voice** accepts a line, a battle cry or an explicit phone sequence. It shares the speech bus. Use `voices` for discovery, `freeze` for editable phones, and `plan` for resolved frame positions. Nonempty `phones` take priority over `text`. See the [Voice Factory contract](VOICE.md) for presets, ranges, overrides, radio, pitch curves and JSON Lines examples.
 
