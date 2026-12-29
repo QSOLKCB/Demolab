@@ -56,6 +56,13 @@ jobs:
             echo "Refresh the Pages studio with python3 tools/build.py && cp dist/index.html index.html"
             exit 1
           }
+      - name: Retain rebuilt studio for byte comparison after a failed package check
+        if: failure() && hashFiles('dist/index.html') != ''
+        uses: actions/upload-artifact@v6
+        with:
+          name: Demolab-rebuilt-studio
+          path: dist/index.html
+          retention-days: 1
       - name: Package native CLI and examples
         run: |
           mkdir -p dist/Demolab/tests dist/Demolab/tools
