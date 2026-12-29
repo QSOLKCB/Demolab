@@ -180,10 +180,27 @@ __CARTRIDGE_PANEL__
     </div>
     <div class="tr-voice">
       <div class="tr-row"><span class="eyebrow">Instrument</span><select id="instrument" aria-label="Instrument"></select><button id="copyInstrument" title="Duplicate this instrument in an empty column">Duplicate</button></div>
+      <div class="tr-row osc-controls">
+        <label>Oscillator<select id="synthMode">
+          <option value="legacy">Linear table</option><option value="table">Band-limited table</option>
+          <option value="additive">Additive</option><option value="fm">Frequency modulation</option>
+          <option value="pm">Phase modulation</option>
+        </select></label>
+        <label>Low-pass · Hz<input id="synthCutoff" type="number" min="20" max="20000" placeholder="Off"></label>
+      </div>
+      <div id="partials" class="tr-synth" hidden></div>
+      <div id="operators" class="tr-synth" hidden>
+        <label>Ratio<input id="synthRatio" type="number" min="1" max="8"></label>
+        <label>Depth · %<input id="synthDepth" type="number" min="0" max="100"></label>
+      </div>
+      <div id="harmonicView" hidden>
+        <svg id="harmonics" viewBox="0 0 384 80" role="img" aria-label="Partial amplitudes before pitch limiting"></svg>
+        <div class="small" id="partialText"></div>
+      </div>
       <div id="waveBox">
         <svg id="tableWave" viewBox="0 0 384 122" preserveAspectRatio="none" aria-label="Draw a wavetable with 16 samples"></svg>
       </div>
-      <div class="tr-row samples"><span class="small">Drag to draw</span><label>Point <select id="waveIndex"></select></label><label>Value <input id="waveValue" type="number" min="-127" max="127"></label></div>
+      <div class="tr-row samples" id="waveSamples"><span class="small">Drag to draw</span><label>Point <select id="waveIndex"></select></label><label>Value <input id="waveValue" type="number" min="-127" max="127"></label></div>
       <div class="tr-synth">
         <label>Attack · ms<input id="envAttack" type="number" min="0" max="2000"></label>
         <label>Decay · ms<input id="envDecay" type="number" min="0" max="2000"></label>
@@ -333,7 +350,7 @@ __CARTRIDGE_PANEL__
 <p>In Ion trail, drag a point vertically or use Draw to sketch across rows. Click to seek. Select a row and enter a value for precise changes. Use Undo to reverse a gesture. Play original auditions the first mapping. Save frozen keeps the generated notes with the source history.</p>
 <p>Choose Edit notes or select a coloured note in a stream to open the tracker. Use Set note to change pitch, length and velocity. Save score keeps the edited pattern, the original data and the frozen mapping together. Edit curve returns to the mapping. Save your score before starting a new variation.</p>
 <p>Spectrum measures the current export, including solo selections. At cursor centres a 4,096-frame window where you click on the timeline. The plot shows relative power from the first non-DC bin to 24 kHz. Report JSON includes all bins, the full WAV hash and any source lineage.</p>
-<p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns.</p>
+<p>Night relay uses one instrument bank for the title, stage and boss. Select an order entry, choose a grid cell and use Set note or Clear. A line marks a held note. Repeat shares the pattern, Clone inserts an independent copy. Drag on the wavetable to change the instrument across all its patterns. Compare Linear table with Band-limited table using Pin A. Additive sets eight signed harmonic weights. FM and PM use integer ratios. Clear Low-pass to bypass it. Play instrument previews at reduced level.</p>
 <p>Play pattern and Pattern WAV isolate one pass at the selected transposition. Play mix follows the entire order, including gaps and crossfades. Use the scene menu for standalone title, stage and boss arrangements.</p>
 <p>Select an effect and click a layer to edit it. Choose Engine, change Throttle and enable Loop to hear a running motor. Bank ZIP saves consecutive variations and a jobs.jsonl file for the CLI. Switching patches or resetting layers discards manual layer edits.</p>
 <p>Select a voice, change the line and use Compare all four to start a new cast from that take. Click a phone to adjust its timing, stress or pitch bend. Editing a phone freezes the timeline. Reset to script regenerates it. A dash represents a pause.</p>
