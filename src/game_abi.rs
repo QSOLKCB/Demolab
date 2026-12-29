@@ -8,9 +8,24 @@ use std::cell::RefCell;
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Control {
-    Pack { manifest: Manifest },
-    Queue { event: Event },
-    Schedule { log: EventLog },
+    Pack {
+        manifest: Manifest,
+    },
+    Queue {
+        event: Event,
+    },
+    QueueBatch {
+        events: Vec<Event>,
+    },
+    QueueAuto {
+        frame: u64,
+        asset: String,
+        gain: u32,
+        pan: i32,
+    },
+    Schedule {
+        log: EventLog,
+    },
     Stats {},
     Reset {},
 }
@@ -44,6 +59,13 @@ impl Device {
         match request {
             Control::Schedule { log } => rt.schedule(&log)?,
             Control::Queue { event } => rt.queue(&event)?,
+            Control::QueueBatch { events } => rt.queue_batch(&events)?,
+            Control::QueueAuto {
+                frame,
+                asset,
+                gain,
+                pan,
+            } => return Ok(json!(rt.queue_auto(frame, asset, gain, pan)?)),
             Control::Reset {} => rt.reset(),
             Control::Stats {} => {}
             Control::Pack { .. } => unreachable!(),

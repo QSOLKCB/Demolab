@@ -14,6 +14,11 @@ extern "C" {
 #define DML_RATE 48000
 #define DML_CAPACITY 65536
 #define DML_MAX_BLOCK 4096
+#define DML_VOICES 16
+#define DML_MAX_EVENTS 1024
+/* Additional dml_send controls in R009, on the control path only.
+ * queue_batch takes events[] and returns stats. queue_auto takes frame,
+ * asset, gain and pan and returns the resolved v1 event for recording. */
 uint32_t dml_version(void);
 uint8_t *dml_input(void);
 size_t dml_load(size_t length);

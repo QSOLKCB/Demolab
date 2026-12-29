@@ -299,8 +299,15 @@ pub(crate) fn render_with_meters(
 }
 impl Audio {
     pub fn wav(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.samples.len() * 2 + 44);
+        self.write_wav_header(&mut out);
+        for s in &self.samples {
+            out.extend(s.to_le_bytes());
+        }
+        out
+    }
+    pub(crate) fn write_wav_header(&self, out: &mut Vec<u8>) {
         let n = self.samples.len() as u32 * 2;
-        let mut out = Vec::with_capacity(n as usize + 44);
         out.extend(b"RIFF");
         out.extend((36 + n).to_le_bytes());
         out.extend(b"WAVEfmt ");
@@ -309,9 +316,5 @@ impl Audio {
         }
         out.extend(b"data");
         out.extend(n.to_le_bytes());
-        for s in &self.samples {
-            out.extend(s.to_le_bytes());
-        }
-        out
     }
 }

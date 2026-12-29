@@ -46,6 +46,33 @@ for(const size of sizes){
   }
   assert.equal(hash(pcm),'e277df8b685887488c3d628230f372ebc4a23e82e8ee76f0a44347494af73b0a');
 }
+device.reset();
+const resolved=device.queueAuto(0,'motor');
+assert.deepEqual(resolved,{frame:0,command:{op:'play',slot:0,asset:'motor',gain:100,pan:0}});
+assert.equal(device.queueAuto(0,'motor',55,-70).command.slot,1);
+const state=device.stats();
+assert.throws(()=>device.queueBatch([edges.events[0],{frame:128,command:{op:'stop',slot:16}}]));
+assert.deepEqual(device.stats(),state);
+device.queueBatch([{frame:1,command:{op:'stop',slot:0}}]);
+assert.equal(device.queueAuto(1,'motor').command.slot,0);
+device.pull(2);
+assert.equal(device.stats().active_mask,3);
+assert.equal(device.stats().replacements,0);
+device.reset();
+const streamed=new Int16Array(log.frames*2);
+for(let frame=0;frame<log.frames;frame+=317){
+  const end=Math.min(frame+317,log.frames);
+  const page=log.events.filter(e=>frame<=e.frame&&e.frame<end);
+  if(page.length)device.queueBatch(page);
+  device.pull(end-frame,streamed.subarray(frame*2,end*2));
+}
+assert.equal(hash(streamed),'4dbdab3942c230d8f0555fdf45cee2c49070b9ebae01fb965ac1254baaa35a67');
+assert.equal(device.stats().max_active,3);
+const motor=meta.manifest.assets.find(a=>a.id==='motor');
+const shared=device.load(device.pack({...meta.manifest,assets:[motor,{...motor,id:'one',looped:false}]}));
+assert.equal(shared.unique_clips,1);
+assert.equal(shared.saved_pcm_bytes,shared.pcm_bytes/2);
+assert.equal(shared.assets[1].pcm_source,'motor');
 device.unload();
 assert.throws(()=>device.stats());
 console.log('PASS WASM SDK, independent devices and Relay Run and edge frame pulls','4dbdab3942c230d8f0555fdf45cee2c49070b9ebae01fb965ac1254baaa35a67');
