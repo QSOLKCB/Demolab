@@ -40,6 +40,8 @@ For a string change, the last argument is JSON. For example, use `demolab set ta
 
 See the [mixing guide](docs/MIXER.md) for units, defaults, room settings and spatial limits.
 
+For spatial comparisons start from `demolab new indoor`. Set `/cues/0/spatial/acoustics` to `{"reflections":35}` and inspect `result.arrivals` before setting an explicit frame count. Mirror only the chosen cue, keep both room profiles and verify stems. Use [the spatial guide](docs/SPATIAL.md) to generate the walk and reversal controls. Leave listening judgments for the owner.
+
 ## Score gameplay
 
 1. Read `result.conductor` from `demolab describe`. Start from `demolab conductor chase` or pipe an ordered array of 60 Hz inputs into `demolab conductor patrol --trace -`. Each tick can set intensity, request a stinger or do both.

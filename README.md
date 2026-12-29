@@ -17,6 +17,12 @@ QSOL-IMC · [Apache 2.0](LICENSE) · [Source notes](NOTICE) · [Roadmap](ROADMAP
 | A game integration | [Mixing Desk](docs/MIXER.md) · [Cartridge SDKs](docs/CARTRIDGE.md) · [Examples](examples/) |
 | A script or AI agent | [Linux CLI](#linux-quick-start) · [Build from source](#build-and-run) · [Agent guide](AGENTS.md) · [JSON Lines API](docs/API.md) · [Recipe schema](recipe.schema.json) |
 
+## The Spatial Engine · development build
+
+Open this checkout’s `index.html` and select the **flyby** cue in Airlock’s Listener panel. Enable **3D propagation**, then **Pin A** and **Mirror path**. Compare **Stereo** and **Mono** at reduced preview level. Change the source height, listener location or facing and inspect the arrival frames. Try both room presets.
+
+[Spatial controls](docs/MIXER.md#3d-propagation) · [Measured comparisons and listening files](docs/SPATIAL.md) · [Rebuild all takes](tools/spatial.py)
+
 ## Between the Revs · development build
 
 Open this checkout’s `index.html`, choose **Engine loop** and expand **Between the Revs** in Noise Foundry. Choose **Direct switch**, **Pin A**, then **Continuous**. Listen A and Listen B use reduced preview levels. Inspect a join, save both WAVs and export the report. Existing steady loops retain their sound.
