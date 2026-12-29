@@ -6,11 +6,11 @@
 <meta name="description" content="Audition and edit game voices, effects and music. Export reproducible WAVs and recipes from a self-contained Rust and WebAssembly studio.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23101113'/%3E%3Cpath d='M4 13v7m6-12v16m6-21v26m6-20v14m6-10v7' stroke='%23d4fa85' stroke-width='3'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; media-src blob:; img-src data:">
-<title>Demolab · The Curve Editor</title>
+<title>Demolab v__VERSION__ · The Sound of Independence</title>
 <style>__STYLE__</style>
 <main inert>
 <header>
-<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">DML-005A &nbsp; / &nbsp; The Curve Editor</span></div>
+<div class="brand"><svg viewBox="0 0 36 32" aria-hidden="true"><path d="M3 14v5M9 8v16M15 3v26M21 10v13M27 6v19M33 13v6" stroke="currentColor" stroke-width="4"/></svg>Demolab<span class="tag">v__VERSION__ &nbsp; / &nbsp; Offline studio</span></div>
 <div class="viewTabs" id="workshopTabs"><button id="studioTab" aria-pressed="true">Studio</button><button id="gameTab" aria-pressed="false">Cartridge</button></div>
 <div class="buttons" id="studioActions"><button id="edit"><svg viewBox="0 0 24 24"><path d="m8 5-6 7 6 7m8-14 6 7-6 7"/></svg>Recipe</button>
 <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><span class="long">Export </span>WAV</span></button></div></header>
@@ -414,7 +414,7 @@ __CARTRIDGE_PANEL__
 </section>
 <section class="rack" id="rack" aria-label="Channel controls"></section>
 <div class="foot"><div class="row"><button id="verify">Verify replay</button><span id="verified" role="status"></span><span class="hash" id="hash"></span></div>
-<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-Curve-Editor.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
+<div class="row"><span id="mix" class="small">48 kHz · PCM16 · Stereo</span><a id="offline" href="./index.html" download="Demolab-v__VERSION__.html" hidden>Save offline studio</a><button class="flat" id="about">About &amp; source</button></div></div>
 </div>
 </main>
 <dialog id="editor"><div class="label"><h2>Sound recipe</h2><button class="flat" data-close>Close</button></div>
@@ -439,7 +439,7 @@ __CARTRIDGE_PANEL__
 </details>
 <input type="file" id="file" hidden accept=".json,application/json">
 </dialog>
-<dialog id="info"><div class="label"><h2>The Curve Editor</h2><button class="flat" data-close>Close</button></div>
+<dialog id="info"><div class="label"><h2>Demolab v__VERSION__</h2><button class="flat" data-close>Close</button></div>
 <p>Cartridge loads a verified six-asset bank. Play the Relay Run demo or drive with A, S and D. Switch between 2D and 3D. Save the event log and bank together to replay your take in a game or with the CLI.</p>
 <p>Use Studio take to add the current scene or solo stem. Use take only starts a new bank with that selection. Open bank accepts a DMLB file or a manifest. Reset demo replaces the bank. Save your edits first.</p>
 <p>Airlock plays the same cues indoors and outdoors. Enable 3D propagation for a cue, adjust height and listener coordinates, then mirror the path. Stereo and Mono preview the selected output at reduced level. Pin A, switch the room preset and compare. Mixer adds neutral bus controls to any other scene. Each strip has a gain fader, balance, duck amount and room send. Filters and compression sit below. Solo keeps the other buses in the sidechain and limiter.</p>

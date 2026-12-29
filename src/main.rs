@@ -10,7 +10,7 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
+const HELP: &str = r#"  demolab --version                         Print package version and audio profile
   demolab describe | schema                 Discover operations and limits
   demolab cartridge                         Discover the runtime and Relay Run example
   demolab pack MANIFEST --out FILE.dmlb     Compile a new cartridge
@@ -96,6 +96,14 @@ fn read_json<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
         decode(&bytes)
     } else {
         decode(&files::read(Path::new(file), MAX_INPUT)?)
+    }
+}
+// A pager may finish reading help or version output early. Keep data errors strict.
+fn print_info(text: &str) -> Result<u8> {
+    match writeln!(io::stdout().lock(), "{text}") {
+        Ok(()) => Ok(0),
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(0),
+        Err(e) => Err(Error::new("io", "stdout", e.to_string())),
     }
 }
 fn print_json(v: &Value) -> io::Result<()> {
@@ -350,13 +358,13 @@ fn dispatch() -> Result<u8> {
         .into_iter();
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     let op = cmd.as_str();
+    let version = env!("CARGO_PKG_VERSION");
     if matches!(op, "--help" | "-h" | "help") {
-        println!("{HELP}");
-        return Ok(0);
+        let help = format!("Demolab v{version}    48 kHz stereo PCM16\n{HELP}");
+        return print_info(&help);
     }
     if op == "--version" {
-        println!("demolab {} {PROFILE}", env!("CARGO_PKG_VERSION"));
-        return Ok(0);
+        return print_info(&format!("demolab {version} {PROFILE}"));
     }
     let mut words = Vec::new();
     let mut f = Flags::new();

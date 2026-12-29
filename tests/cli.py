@@ -2,8 +2,10 @@
 import copy
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 def call(*args, data=b"", code=0):
@@ -15,6 +17,21 @@ def batch(data, root, code=0):
     p = subprocess.run(["target/release/demolab", "api", "--out", root], input=data, capture_output=True)
     assert p.returncode == code, (p.stdout[:400],p.stderr)
     return [json.loads(line) for line in p.stdout.splitlines()]
+
+version = tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+banner = subprocess.check_output(["target/release/demolab", "--version"], text=True).strip()
+assert banner == f"demolab {version} demolab.pcm.v1", banner
+help_text = subprocess.check_output(["target/release/demolab", "--help"], text=True)
+assert help_text.startswith(f"Demolab v{version} "), help_text[:80]
+# Close the reader before launch so this also catches small writes deterministically.
+if os.name == "posix":
+    for flag in ("--help", "--version"):
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as stream:
+            result = subprocess.run(["target/release/demolab", flag], stdout=stream, stderr=subprocess.PIPE)
+        assert result.returncode == 0 and not result.stderr, (flag, result.returncode, result.stderr)
+print("PASS CLI metadata", banner)
 
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)

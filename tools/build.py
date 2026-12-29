@@ -3,6 +3,7 @@ import base64
 import html
 from pathlib import Path
 import subprocess
+import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
@@ -16,6 +17,8 @@ def build():
 
 def bundle(wasm):
     page = (WEB / "index.html").read_text(encoding="utf-8")
+    version = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
+    page = page.replace("__VERSION__", version)
     for marker, value in {
         "__STYLE__": (WEB / "style.css").read_text(encoding="utf-8"),
         "__ENGINE__": (WEB / "engine.js").read_text(encoding="utf-8"),
