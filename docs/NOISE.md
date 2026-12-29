@@ -81,7 +81,7 @@ Without `--out`, a single `noise` prints one recipe. With `--count`, both `noise
 | Field | Units and constraints |
 | --- | --- |
 | `id` | Unique within the cue, 1–40 ASCII letters, digits, underscores or hyphens. The ID keys the random stream. Renaming changes the sound. |
-| `source` | `tone` (parabolic sine), `triangle`, `motor` (three harmonics), `noise` (interpolated random values), `grit` (stepped texture) or `drops` (sparse impulses). |
+| `source` | `tone` (parabolic sine), `triangle`, `motor` (three harmonics), `noise` (interpolated random values), `grit` (stepped texture) `drops` (sparse impulses), or [periodic sources](OSCILLATORS.md#noise-foundry) `sine`, `band_triangle`, `band_square`, `band_saw` and `band_motor`. |
 | `hz`, `end_hz` | Initial oscillator frequency or random knot rate, 10–10,000 Hz. Nullable end rate defaults to the initial rate. Sweeps are linear. |
 | `level`, `pan` | Linear percentage 0–100. Pan defaults to 0, adds to cue pan and clamps the sum to ±100. |
 | `pulse_hz` | Optional amplitude modulation, 0–200 Hz. Zero disables it. |

@@ -1,5 +1,7 @@
 # DML-R002 · The Spatial Engine
 
+For approaching sources, [R003](OSCILLATORS.md#pitch-and-motion) adds a pitch allowance to optional oscillator spectra. The propagation algorithm below stays unchanged.
+
 Baseline `b95ccce2f7d7404eb8faf623c102deb6908decbc` includes the merged R001 controls. This opt-in [Mixing Desk extension](MIXER.md#3d-propagation) uses the existing Rust renderer for native, JSON Lines and WASM output. It adds no runtime dependency, game or laboratory. The three demonstrations retain their original recipes.
 
 ## Rebuild the comparisons

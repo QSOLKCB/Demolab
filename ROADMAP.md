@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R003 · THE OSCILLATOR FOUNDRY
+
+[Development implementation and measurements](docs/OSCILLATORS.md). The tracker offers optional harmonic table reconstruction, additive synthesis, FM, PM and subtractive filtering. Noise Foundry adds five periodic sources. The new harmonic limits account for sweeps, throttle and approaching sources. Existing recipes retain their synthesis paths.
+
+**Open qualification.** Two high-frequency probes establish reductions at specific image frequencies. Broadband modulation, fractional spatial resampling, low-note brightness, device playback and listening preference need separate evaluation. The 24-partial limit trades brightness for bounded work. [Generate matched pairs](tools/oscillators.py) before choosing a new sound. DML-R004 — THE VOICE REFINERY is the next proposed mission.
+
 ## DML-R002 · THE SPATIAL ENGINE
 
 [Development implementation and measurements](docs/SPATIAL.md). Enable 3D propagation per cue in the Mixing Desk for source height, listener position and cardinal orientation, travel time, Doppler, changing occlusion and two early reflections feeding the existing room processing. The original horizontal path remains the default. [Rebuild the comparisons](tools/spatial.py) for mirrored Airlock, a two-surface walk and a one-tick Conductor reversal.
 
-**Open qualification.** Headphone direction, dialogue masking, small-speaker surface recognition and perceived score timing need physical listening. Linear fractional resampling can alias high frequencies on fast approaches. This version bounds source speed, keeps the listener stationary per cue and uses a stereo approximation. Measured HRTFs, geometry-derived reflections, unrestricted rotation, live listener updates, device latency and an anti-aliasing study remain open. DML-R003 is the next proposed mission.
+**Open qualification.** Headphone direction, dialogue masking, small-speaker surface recognition and perceived score timing need physical listening. Linear fractional resampling can alias high frequencies on fast approaches. This version bounds source speed, keeps the listener stationary per cue and uses a stereo approximation. Measured HRTFs, geometry-derived reflections, unrestricted rotation, live listener updates, device latency and an anti-aliasing study remain open.
 
 ## DML-R001 · BETWEEN THE REVS
 
@@ -50,7 +56,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 | Mission | Proposed scope |
 |---|---|
 | DML-R002 — THE SPATIAL ENGINE | [Development implementation](docs/SPATIAL.md) of moving sources, distance, Doppler, occlusion and early reflections with existing environmental reverb. Listening pending. |
-| DML-R003 — THE OSCILLATOR FOUNDRY | Band-limited oscillators, improved wavetables, additive and subtractive synthesis, FM, phase modulation and anti-aliasing. |
+| DML-R003 — THE OSCILLATOR FOUNDRY | [Development implementation](docs/OSCILLATORS.md) of band-limited sources, wavetable reconstruction, additive and subtractive synthesis, FM and phase modulation. Listening pending. |
 | DML-R004 — THE VOICE REFINERY | Phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. |
 | DML-R005 — THE TRACKER REFINERY | Pattern editing and interpolation, instruments, automation, arrangement, sample manipulation and original procedural composition. |
 | DML-R006 — THE SPECTRAL WORKBENCH | FFT analysis, spectrograms, waveform inspection, harmonic decomposition, spectral editing, data sonification and numerical validation. |
