@@ -33,6 +33,7 @@
     <section class="cartBank strip">
       <div class="cartLine"><h2>Soundbank</h2><span class="small" id="bankCount"></span></div>
       <div id="bankStats"></div>
+      <div id="bankReuse" class="small"></div>
       <div class="assetList" id="assets"></div>
       <div class="cartLine cartAdd">
         <input id="assetName" aria-label="New asset ID" placeholder="Asset ID" value="scene" maxlength="40">
@@ -48,10 +49,17 @@
       <div class="row">
         <button id="logOpen">Open log</button><input type="file" hidden id="logFile" accept=".json">
         <button id="logPlay">Replay</button><button id="logSave">Save JSON</button>
+        <button id="logAudit">Check voices</button>
         <button id="logWav">Run WAV</button>
       </div>
     </div>
     <div id="logLanes"></div>
+    <div id="voiceReport" hidden>
+      <div class="cartLine"><strong>Slot use</strong><span id="voiceSummary" class="small"></span>
+        <button id="voiceSave">Report JSON</button></div>
+      <div id="voiceHistory" aria-label="Active voices sampled during replay"></div>
+      <span id="voicePoint" class="small"></span>
+    </div>
     <div id="cartStatus" class="small" role="status"></div>
   </section>
   <div class="cartLine cartBottom"><span class="small" id="bankHash"></span><button id="assetEdit">Edit selected take in Studio</button></div>

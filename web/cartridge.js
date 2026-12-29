@@ -18,6 +18,9 @@ function setupCartridge(){
       events:[{frame:0,command:playCommand(a.id)}]};
   }
   function showLog(){
+    $('voiceReport').hidden=true;
+    $('voiceSave').onclick=null;
+    $('voiceHistory').replaceChildren();
     $('logMeta').textContent=log.events.length+' events · '+(log.frames/rate).toFixed(3)+' s';
     const grid=$('logLanes');grid.replaceChildren();
     const slots=[...new Set(log.events.map(e=>e.command.slot).filter(Number.isInteger))].sort((a,b)=>a-b);
@@ -55,10 +58,13 @@ function setupCartridge(){
     $('bankCount').textContent=bank.assets.length+' / 32';
     $('bankStats').replaceChildren();
     for(const [label,value] of [['Bank',bank.bank_bytes.toLocaleString('en-US')+' B'],
-      ['PCM',(bank.pcm_bytes/1048576).toFixed(2)+' MiB'],['Ratio',(bank.pcm_bytes/bank.bank_bytes).toFixed(1)+'×']]){
+      ['Stored PCM',(bank.resident_pcm_bytes/1048576).toFixed(2)+' MiB'],['Clips',bank.unique_clips+' / '+bank.assets.length]]){
       const line=newNode('div',$('bankStats'));
       newNode('span',line).textContent=label;newNode('b',line).textContent=value;
     }
+    const aliases=bank.assets.filter(a=>a.pcm_source!==a.id).map(a=>a.id+' → '+a.pcm_source);
+    $('bankReuse').textContent=bank.pcm_bytes.toLocaleString('en-US')+' B logical · '+
+      bank.saved_pcm_bytes.toLocaleString('en-US')+' B saved'+(aliases.length?' · '+aliases.join(', '):'');
     $('bankHash').textContent='Bank SHA-256  '+bank.bank_sha256.slice(0,24)+'…';
     $('bankHash').title=bank.bank_sha256;
     const parent=$('assets');parent.replaceChildren();
@@ -127,10 +133,12 @@ function setupCartridge(){
       const n=Math.min(800,r.frames-r.pos);
       if(r.record){
         const lane=r.mode==='Demo'?pilot(r.tick,pose.lane):desired;
-        driveTick(r.tick,pose,lane,command=>{
-          const event={frame:r.pos,command};
-          device.queue(event);r.events.push(event);
-        });
+        const page=[];
+        driveTick(r.tick,pose,lane,command=>page.push({frame:r.pos,command}));
+        if(page.length){
+          device.queueBatch(page);
+          r.events.push(...page);
+        }
       }else{
         while(r.log.events[r.eventIndex]?.frame<r.pos+n){
           const cmd=r.log.events[r.eventIndex++].command;
@@ -163,6 +171,39 @@ function setupCartridge(){
       },16);
       pump(r);
     }catch(e){stopRun();throw e}
+  }
+  // Silent offline pull. Peaks count every command, even short voices
+  // that finish between snapshots. No web audio nodes are created.
+  function checkVoices(){
+    device.schedule(log);
+    const history=$('voiceHistory'),points=[];
+    history.replaceChildren();
+    const stride=Math.ceil(log.frames/96);
+    const buffer=new Int16Array(4096*2);
+    let frame=0;
+    while(frame<log.frames){
+      const end=Math.min(frame+stride,log.frames);
+      while(frame<end){
+        const n=Math.min(end-frame,4096);
+        device.pull(n,buffer.subarray(0,n*2));
+        frame+=n;
+      }
+      const {active,active_mask,queued}=device.stats();
+      points.push({frame,active,active_mask,queued});
+      const b=newNode('button',history);
+      b.style.setProperty('--used',100*active/16+'%');
+      b.title='After '+frame+' frames · '+active+' active · Mask 0x'+active_mask.toString(16).padStart(4,'0')+' · '+queued+' queued';
+      b.setAttribute('aria-label',b.title);
+      b.onmouseenter=b.onfocus=b.onclick=()=>$('voicePoint').textContent=b.title;
+    }
+    const stats=device.stats();
+    $('voiceSummary').textContent=stats.max_active+' / 16 peak · '+stats.replacements+' replacements · '+stats.clipped+' clipped samples';
+    $('voicePoint').textContent='Snapshot interval · up to '+stride+' frames · Select a bar for details';
+    $('voiceSave').onclick=()=>{
+      const {manifest,...storage}=bank;
+      save(pretty({storage,log,stats,points}),'application/json','.voices.json');
+    };
+    $('voiceReport').hidden=false;
   }
   function exportRun(){
     device.schedule(log);
@@ -202,6 +243,7 @@ function setupCartridge(){
   $('raceStop').onclick=()=>stopRun();
   $('logPlay').onclick=guard(()=>start('Replay',log));
   $('logSave').onclick=()=>save(JSON.stringify(log),'application/json','.events.json');
+  $('logAudit').onclick=guard(checkVoices);
   $('logWav').onclick=guard(exportRun);
   $('bankDownload').onclick=()=>save(bytes,'application/octet-stream','.dmlb');
   $('bankManifest').onclick=()=>save(JSON.stringify(bank.manifest),'application/json','.json');
