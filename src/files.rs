@@ -143,3 +143,52 @@ pub fn verify(path: &Path) -> Result<Value> {
     }
     Ok(json!({"verified":true,"receipt":expected}))
 }
+
+pub fn batch(op: &str, source: &str, out: Option<&str>) -> Result<Value> {
+    let verify = op == "verify-batch";
+    let path = Path::new(source);
+    let bytes = if verify {
+        read(&path.join("jobs.jsonl"), MAX_INPUT)?
+    } else if source == "-" {
+        let mut bytes = Vec::new();
+        std::io::stdin()
+            .lock()
+            .take(MAX_INPUT as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|e| io(path, e))?;
+        bytes
+    } else {
+        read(path, MAX_INPUT)?
+    };
+    let jobs =
+        std::str::from_utf8(&bytes).map_err(|_| Error::new("json", "jsonl", "expected UTF-8"))?;
+    let batch = agent::compile(jobs, op == "preflight")?;
+    let dir = if verify {
+        path
+    } else if let Some(dest) = out {
+        let dir = Path::new(dest);
+        fs::create_dir(dir).map_err(|e| io(dir, e))?;
+        put(dir, "jobs.jsonl", &bytes)?;
+        dir
+    } else {
+        return Ok(batch.report);
+    };
+    let emit = |name: &str, data: &[u8]| -> Result<()> {
+        if !verify {
+            return put(dir, name, data);
+        }
+        if read(&dir.join(name), data.len())? != data {
+            return Err(Error::new("mismatch", name, "batch replay differs"));
+        }
+        Ok(())
+    };
+    for row in batch.report["jobs"].as_array().unwrap() {
+        if let Some(name) = row["file"].as_str() {
+            let off = row["offset"].as_u64().unwrap() as usize;
+            let len = row["bytes"].as_u64().unwrap() as usize;
+            emit(name, &batch.audio[off..off + len])?;
+        }
+    }
+    emit("report.json", &compact(&batch.report))?;
+    Ok(batch.report)
+}

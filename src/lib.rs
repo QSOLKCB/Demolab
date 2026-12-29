@@ -1,4 +1,5 @@
 //! One native/WASM recipe compiler. Audio and metadata share the same plan.
+pub mod agent;
 pub mod cartridge;
 mod conductor;
 mod game_abi;
@@ -35,7 +36,6 @@ pub use tracker::{
     NoteValue, Parameter, Pattern, Section, Shape, Synth, Tracker, Transition,
 };
 mod voice;
-#[cfg(target_arch = "wasm32")]
 mod wasm;
 pub use dsp::{render, Audio, BUSES};
 pub use model::{
@@ -158,7 +158,7 @@ pub fn schema() -> Value {
 }
 pub fn describe() -> Value {
     let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?","workbench?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
-        "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
+        "batch":["jsonl"],"preflight":["jsonl"],"render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
     let tracker = json!({"automation":{"gain":[0,100],"pan":[-100,100],"cutoff_hz":[20,20000],"shapes":["linear","hold"],"max_expanded_points":4096},"interpolate":["midi","velocity"],"oscillators":["table","additive","fm","pm"],"partials":8,"cutoff_hz":[20,20000],"guard_hz":[20000,24000],"presets":["suite","title","stage","boss","switchyard"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
@@ -167,8 +167,9 @@ pub fn describe() -> Value {
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":tracker,
     "operations":operations,
+    "batch":{"format":agent::FORMAT,"max_jobs":agent::MAX_JOBS,"max_frames":agent::FRAME_BUDGET,"input":"render jobs with IDs, one JSON object per line"},
     "parts":{"bass":1,"lead":2,"arp":4,"drums":8},
-    "actions":["cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","curve","derive","original","remap","undo","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
+    "actions":["preflight","batch","verify-batch","cartridge","pack","bank","unpack","replay","mixer","mix","meters","conductor","conduct","mappings","curve","derive","original","remap","undo","spectral","inspect","tracker","cell","noise","patches","variants","voice","cry","voices","freeze","speech","sfx","music","new","set","check","plan","render","diff","verify","api"],
     "example_request":{"id":"coin","op":"render","recipe":{"name":"Coin","format":FORMAT,"cues":[
         {"id":"chime","sound":{"kind":"sfx","patch":"pickup"}}]}},
     "workbench":{"profile":"demolab.workbench.v1","midi":[24,99],"harmonics":8,"max_columns":64,"bands":128,"max_wave_columns":512,"example":{"start":0,"end":24000,"midi":93}},
@@ -181,6 +182,8 @@ pub struct Request {
     #[serde(default)]
     pub id: Option<String>,
     pub op: String,
+    #[serde(default)]
+    pub jsonl: Option<String>,
     #[serde(default)]
     pub preset: Option<String>,
     #[serde(default)]
@@ -217,6 +220,7 @@ impl Request {
         Self {
             id: None,
             op: op.to_owned(),
+            jsonl: None,
             preset: None,
             recipe: None,
             other: None,
@@ -249,6 +253,8 @@ impl Request {
         if !matches!(
             op,
             "example"
+                | "batch"
+                | "preflight"
                 | "cartridge"
                 | "pack"
                 | "replay"
@@ -283,6 +289,11 @@ impl Request {
             ));
         }
         for (field, present, required) in [
+            (
+                "jsonl",
+                self.jsonl.is_some(),
+                matches!(op, "batch" | "preflight"),
+            ),
             (
                 "recipe",
                 self.recipe.is_some(),
@@ -503,6 +514,11 @@ pub fn execute(q: &Request) -> Result<Reply> {
     let mut wav = Vec::new();
     let result = match q.op.as_str() {
         "describe" => describe(),
+        "batch" | "preflight" => {
+            let batch = agent::compile(q.jsonl.as_deref().unwrap(), q.op == "preflight")?;
+            wav = batch.audio;
+            batch.report
+        }
         "cartridge" => cartridge::info(),
         "pack" => cartridge::pack(q.manifest.clone().unwrap())?,
         "replay" => {
