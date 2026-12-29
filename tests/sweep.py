@@ -37,6 +37,9 @@ def main():
     for patch in ("impact", "blaster", "thunder", "rain", "machinery", "engine", "wind"):
         total += sweep({"patch": patch}, 1000 if patch in ("impact", "blaster") else 100)
     print(f"PASS {total} renders, unique within each group, no silent or clipped takes")
+    extra=sum(sweep({"patch":"footstep","surface":material},250) for material in ("water","snow"))
+    extra+=sum(sweep({"patch":p},100) for p in ("turbine","press","shatter","reactor","hail"))
+    print(f"PASS {extra} Sound Designer variations")
 
 
 if __name__ == "__main__":

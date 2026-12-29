@@ -14,7 +14,7 @@ mod foundry;
 pub use factory::{freeze, voices, Accent, Character, Delivery, Refinery, Segment, Voice};
 pub use foundry::{
     patches, variants, Drive, DriveMode, DrivePoint, EngineVoice, Layer, Noise, NoisePatch,
-    Surface, Wave,
+    Particles, Surface, Wave,
 };
 mod inspect;
 mod mixer;
@@ -135,6 +135,7 @@ pub fn example(name: &str) -> Result<Recipe> {
     let source =
         match name {
             "switchyard" => include_str!("../examples/switchyard.json"),
+            "dockyard" => include_str!("../examples/dockyard.json"),
             "foundry" => include_str!("../examples/foundry.json"),
             "steps" => include_str!("../examples/steps.json"),
             "engine" => include_str!("../examples/engine.json"),
@@ -147,7 +148,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             _ => return Err(Error::new(
                 "preset",
                 "preset",
-                "choose indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
+                "choose indoor, outdoor, master, chase, patrol, living, orbit, flux, suite, title, stage, boss, switchyard, foundry, dockyard, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             )),
         };
     decode(source.as_bytes())
@@ -162,7 +163,7 @@ pub fn describe() -> Value {
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","master","chase","patrol","living","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","master","chase","patrol","living","orbit","flux","suite","title","stage","boss","switchyard","foundry","dockyard","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":tracker,
     "operations":operations,

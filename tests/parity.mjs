@@ -9,10 +9,10 @@ const run = await soundEngine(readFileSync('target/wasm32-unknown-unknown/releas
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const root = process.argv[2];
 const queries = [];
-for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries','foundry','steps','engine']) {
+for (const preset of ['relay','pursuit','orbital','launch','rollcall','cries','foundry','steps','engine','dockyard']) {
   const recipe = JSON.parse(readFileSync('examples/'+preset+'.json','utf8'));
   const voice = ['rollcall','cries'].includes(preset);
-  const noise = ['foundry','steps','engine'].includes(preset);
+  const noise = ['foundry','steps','engine','dockyard'].includes(preset);
   if (voice||noise) queries.push({id:preset+'-freeze',op:'freeze',recipe});
   for (const select of voice ? ['mix','speech'] : noise ? ['mix','sfx'] : ['mix','speech','sfx','music']) {
     queries.push({id:preset+'-'+select,op:'render',recipe,select});
@@ -51,6 +51,12 @@ queries.push({id:'custom',op:'render',recipe:one({kind:'voice',radio:93,pitch:65
   phones:[{symbol:'a',ms:450,bend:-120,stress:2},{symbol:'_',ms:80},{symbol:'S',ms:90}]})});
 queries.push({id:'callsign',op:'render',recipe:one({kind:'voice',text:'QSOL!',accent:'broad',
   pronunciations:{qsol:'kUsOl'}})});
+for(const patch of ['shatter','press','turbine','hail','reactor']){
+  const recipe=one({kind:'noise',patch,variation:4294967295,duration_ms:1337});
+  queries.push({op:'plan',recipe},{op:'render',recipe,id:'design-'+patch});
+}
+queries.push({op:'render',id:'particles-max',recipe:one({kind:'noise',patch:'hail',duration_ms:12000,
+  layers:[{id:'tap',source:'particles',hz:10000,level:100,particles:{density:96,decay_ms:250,scatter:100,hardness:100}}]})});
 queries.push({id:'patches',op:'patches'});
 queries.push({id:'family',op:'variants',recipe:one({kind:'noise',patch:'footstep',surface:'metal',variation:99}),count:8});
 for (const job of readFileSync('examples/noise-bank.jsonl','utf8').trim().split('\n')) queries.push(JSON.parse(job));

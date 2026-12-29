@@ -181,3 +181,63 @@ fn noise_scene_reference_wavs() {
         assert_eq!(digest(&a.wav()), sha);
     }
 }
+
+#[test]
+fn particle_contract_rejects_unusable_settings() {
+    for (key, value) in [
+        ("density", 0),
+        ("density", 97),
+        ("decay_ms", 1),
+        ("decay_ms", 251),
+        ("hardness", 101),
+        ("scatter", 101),
+    ] {
+        let r = recipe(
+            json!({"patch":"hail","layers":[{"id":"a","source":"particles","hz":500,"level":100,"particles":{(key):value}}]}),
+        );
+        assert_eq!(
+            plan(&r).unwrap_err().path,
+            format!("cues[0].sound.layers[0].particles.{key}")
+        );
+    }
+    let mut r = recipe(
+        json!({"patch":"turbine","layers":[{"id":"a","source":"particles","hz":500,"level":80}]}),
+    );
+    let expanded = freeze(&r).unwrap();
+    assert_eq!(audio(&r).samples, audio(&expanded).samples);
+    assert_eq!(
+        json!(expanded)["cues"][0]["sound"]["layers"][0]["particles"]["density"],
+        24
+    );
+    spec(&mut r).drive = Some(Drive {
+        mode: DriveMode::Direct,
+        ramp_ms: 0,
+        points: vec![],
+    });
+    assert!(plan(&r).is_err());
+    assert!(plan(&recipe(json!({"patch":"wind","layers":[{"id":"a","source":"noise","hz":500,"level":75,"particles":{}}]}))).is_err());
+}
+
+#[test]
+fn dockyard_freeze_and_turbine_live_replay() {
+    let r = example("dockyard").unwrap();
+    let take = audio(&r);
+    assert_eq!(take.clipped, 0);
+    assert_eq!(take.samples.len(), 576000);
+    let frozen: Recipe = decode(&compact(&freeze(&r).unwrap())).unwrap();
+    assert_eq!(audio(&frozen).samples, take.samples);
+    let mut solo = r.clone();
+    solo.cues.retain(|c| c.id == "launch");
+    let printed = audio(&solo);
+    let trace = std::mem::take(&mut spec(&mut solo).drive.as_mut().unwrap().points);
+    let p = plan(&solo).unwrap();
+    let mut voice = p.engine_voice("launch").unwrap();
+    let mut points = trace.iter().peekable();
+    for (t, pair) in printed.samples.chunks_exact(2).enumerate() {
+        if let Some(point) = points.next_if(|v| v.frame == t as u32) {
+            assert!(voice.control(point.throttle, point.load));
+        }
+        assert_eq!(voice.next_frame(), [i32::from(pair[0]), i32::from(pair[1])]);
+    }
+    assert!(points.next().is_none());
+}

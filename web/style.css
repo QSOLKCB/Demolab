@@ -187,6 +187,10 @@ button:disabled{cursor:default}
 #layers span:last-child{font:12px var(--mono);text-align:right;color:var(--ink-layer)}
 #layers svg{width:100%;height:33px;stroke:var(--ink-layer);stroke-width:1;fill:var(--ink-layer);fill-opacity:.29;background:repeating-linear-gradient(90deg,#2b3033 0 1px,transparent 1px 12.5%)}
 .nf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(20%,1fr));gap:10px;margin:14px 0}
+#particleBins{display:flex;gap:2px;height:48px;align-items:stretch;margin:10px 0 6px}
+#foundry #particleBins button{padding:0;min-width:0;height:100%;flex:1;border:0;border-radius:2px;background:linear-gradient(to top,var(--b) var(--height),#292d32 var(--height))}
+#foundry #particleBins button:is(:hover,:focus-visible){filter:brightness(1.5)}
+#particleReadout{min-height:18px}
 #layerHint{line-height:1.5;margin-top:14px}
 #foundry output{float:right}
 .sliders{gap:24px;margin-top:18px}

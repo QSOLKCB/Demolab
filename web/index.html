@@ -285,7 +285,7 @@ __CARTRIDGE_PANEL__
 <div class="nf-row">
   <h2><svg class="icon" viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>Noise Foundry</h2>
   <div id="takes" class="row" aria-label="Patch cues"></div>
-  <div class="row"><button id="hearNoise">Play cue</button><button id="saveNoise">Cue WAV</button></div>
+  <div class="row"><button id="hearNoise" title="Preview at 20% level">Play cue</button><button id="saveNoise">Cue WAV</button></div>
 </div>
 <div class="nf-row options">
   <label>Patch<select id="noisePatch"></select></label>
@@ -330,7 +330,7 @@ __CARTRIDGE_PANEL__
     <div class="nf-row"><div class="eyebrow" id="layerCount"></div><span class="small" id="noiseMode"></span></div>
     <div id="layers"></div>
     <div class="row layerActions">
-      <button id="hearLayer">Play layer</button><button id="duplicate">Duplicate</button><button id="removeLayer">Remove</button>
+      <button id="hearLayer" title="Preview at 20% level">Play layer</button><button id="duplicate">Duplicate</button><button id="removeLayer">Remove</button>
       <button class="flat" id="resetLayers">Reset layers</button>
     </div>
   </div>
@@ -341,6 +341,16 @@ __CARTRIDGE_PANEL__
       <label>Rate · Hz<input id="layerHz" type="number" min="10" max="10000"></label>
       <label id="endBox">End · Hz<input id="endHz" type="number" min="10" max="10000" placeholder="Flat"></label>
       <label>Pulse · Hz<input id="pulseHz" type="number" min="0" max="200"></label>
+    </div>
+    <div id="particlePanel" hidden>
+      <div class="nf-fields">
+        <label>Strikes / s<input id="grainRate" type="number" min="1" max="96"></label>
+        <label>Decay · ms<input id="grainDecay" type="number" min="2" max="250"></label>
+        <label>Scatter %<input id="grainScatter" type="number" min="0" max="100"></label>
+        <label>Hardness %<input id="grainHardness" type="number" min="0" max="100"></label>
+      </div>
+      <div id="particleBins" aria-label="Seek by strike density"></div>
+      <div id="particleReadout" class="small" role="status"></div>
     </div>
     <div class="nf-fields" id="gate">
       <label>Start · %<input id="layerStart" type="number" min="0" max="99"></label>

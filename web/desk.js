@@ -310,7 +310,7 @@ function stop(){
   if(current){if(hearing)paint(current);frame=0;showTime(current,0)}
   hearing=null;isA=false;playLabels();
 }
-async function play(b,offset=0,pinned=false,preview=null){
+async function play(b,offset=0,pinned=false,preview=null,volume=1){
   stop();const id=gen;
   try{
     context??=new AudioContext();await context.resume();if(id!==gen)return;
@@ -318,7 +318,7 @@ async function play(b,offset=0,pinned=false,preview=null){
     for(let j=0;j<2;j++){
       const channel=buf.getChannelData(j);
       for(let n=0;n<b.frames;n++)channel[n]=b.pcm[n*2+j]/32768*
-        (preview===null?1:preview*Math.min(1,n/240,(b.frames-1-n)/240));
+        (preview===null?volume:preview*Math.min(1,n/240,(b.frames-1-n)/240));
     }
     source=context.createBufferSource();source.buffer=buf;source.loop=preview===null&&loop;
     source.connect(context.destination);source.onended=()=>{if(id===gen)stop()};
