@@ -59,6 +59,8 @@ See the [Conductor guide](docs/CONDUCTOR.md) for the collision policy and the [c
 
 For a recorded revision, use `demolab curve lap.json '{"points":[{"row":1,"value":8}]}' > shaped.json`. Group all rows in one gesture. Use `demolab derive shaped.json > score.json` and check `diff` for identical PCM before changing a note. Target the generated pattern `series` with `cell`. Use `original` to recover the first mapping, `remap` for the tracker handoff or `undo` to step back once. Keep each result in a fresh file. Compare `lineage[].edition.history_sha256` as well as the WAV hash on replay.
 
+To inspect a region use `demolab inspect examples/oscillator.json --at 12000 --workbench '{"midi":93,"start":11760,"end":12241}' > analysis.json`. Keep the complete report with the selected WAV. Extract `result.workbench.patch` or `result.workbench.envelope` as a new recipe and validate it with `check`. Read the [workbench guide](docs/WORKBENCH.md) before interpreting the measurements.
+
 See the [Spectral guide](docs/SPECTRAL.md) for exact units, hash inputs and JSON Lines requests.
 
 ## Edit a tracker score

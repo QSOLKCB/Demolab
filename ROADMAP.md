@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R006 · THE SPECTRAL WORKBENCH
+
+[Development implementation and numerical checks](docs/WORKBENCH.md). The optional workbench adds range meters, sample inspection, a spectrogram, eight harmonic probes, pinned FFT comparison, additive instrument editing and RMS sonification. [Generate the measurements](tools/workbench.py) from the existing oscillator and Switchyard recipes. The standard FFT report remains compatible.
+
+**Open qualification.** Physical listening and device measurements are pending. The probe requires a supplied MIDI pitch. Harmonic editing creates an additive approximation without phase or temporal detail. Arbitrary FFT-bin edits with inverse reconstruction, automatic fundamental tracking, live analysis and validated loudness measurements remain open. DML-R007 — THE LIVING SCORE is the next proposed mission.
+
 ## DML-R005 · THE TRACKER REFINERY
 
 [Development implementation and evidence](docs/TRACKER-REFINERY.md). Interpolate existing note pitches or velocities, automate gain, pan and cutoff on the pattern clock, move sections and transform 16-sample instrument waves. The original [Switchyard score](examples/switchyard.json) exercises repeats, overlap and a gap. [Rebuild the listening pairs and cartridge](tools/tracker.py).
 
-**Open qualification.** Listening on hardware remains open, especially abrupt hold steps, stereo movement, crossfades and filter sweeps. Sample editing covers the existing single-cycle tables. Imported PCM instruments, arbitrary sample slicing, live automation recording, spline curves and device deadlines remain outside this pass. DML-R006 — THE SPECTRAL WORKBENCH is the next proposed mission.
+**Open qualification.** Listening on hardware remains open, especially abrupt hold steps, stereo movement, crossfades and filter sweeps. Sample editing covers the existing single-cycle tables. Imported PCM instruments, arbitrary sample slicing, live automation recording, spline curves and device deadlines remain outside this pass.
 
 ## DML-R004 · THE VOICE REFINERY
 
@@ -71,7 +77,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 | DML-R003 — THE OSCILLATOR FOUNDRY | [Development implementation](docs/OSCILLATORS.md) of band-limited sources, wavetable reconstruction, additive and subtractive synthesis, FM and phase modulation. Listening pending. |
 | DML-R004 — THE VOICE REFINERY | [Development implementation](docs/REFINERY.md) of phoneme transitions, formants, pronunciation, prosody, expressive character voices and radio processing. Listening pending. |
 | DML-R005 — THE TRACKER REFINERY | [Development implementation](docs/TRACKER-REFINERY.md) of pattern interpolation, instrument automation, arrangement editing, wavetable sample operations and an original score. Listening pending. |
-| DML-R006 — THE SPECTRAL WORKBENCH | FFT analysis, spectrograms, waveform inspection, harmonic decomposition, spectral editing, data sonification and numerical validation. |
+| DML-R006 — THE SPECTRAL WORKBENCH | [Development implementation](docs/WORKBENCH.md) of FFT analysis, spectrograms, waveform inspection, harmonic projection and editing, data sonification and numerical validation. Listening pending. |
 | DML-R007 — THE LIVING SCORE | Adaptive arrangements, smooth transitions, scoring layers, event cues, quantisation and deterministic performance replay. |
 | DML-R008 — THE MASTERING ROOM | Parametric EQ, compression, limiting, stereo imaging, loudness analysis, meters, headroom and complete mix checks. |
 | DML-R009 — THE CARTRIDGE REFINERY | Compact banks, memory, sample reuse, voice allocation, runtime performance, streaming studies and game integration. |

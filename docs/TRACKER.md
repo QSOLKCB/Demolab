@@ -2,6 +2,8 @@
 
 A `tracker` cue owns its instruments, patterns and playback order. Rust expands the order into a timed plan, then renders the notes on the music bus. The offline studio uses that same compiler for edits, previews and WAV downloads.
 
+From [Spectral Workbench](WORKBENCH.md), **Edit harmonics** opens a separate four-row additive instrument at the selected probe pitch. Edit the H1–H8 controls, export the recipe or compare the new render with A.
+
 ## Pattern automation
 
 Load [Switchyard](../examples/switchyard.json) or select it from the studio presets. Choose an instrument and control. Click or drag on the graph and release to write a point. To edit precisely, enter a row and value then press **Set point**. The frame display refers to the first pass of the selected order. **Remove point** drops the chosen row. **Clear curve** removes just that control for this instrument in the shared pattern.

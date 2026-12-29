@@ -26,7 +26,7 @@ The CLI, the native Rust library and the browser use one compiler. Input is UTF-
 | replay | manifest, log, optional block | Bound log and WAV hashes, counts, frame length and peak. The library and WASM reply also contains WAV bytes |
 | conduct | recipe | One sample-timed schedule per conductor cue, including the target frame of every trace input and the winning ticks |
 | mappings | None | Spectral mapping names, roles, scale, bounds and FFT size |
-| inspect | recipe, optional select and at | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
+| inspect | recipe, optional select, at and workbench | Selected WAV hash and metering, spectrum and any spectral source lineage. No WAV or directory is written |
 | curve | recipe, curve, optional cue | Revised spectral recipe with one gesture appended to the checked source history |
 | derive | recipe, optional cue | Tracker recipe with a generated `series` pattern and frozen spectral origin |
 | undo | recipe, optional cue | Rewind one curve gesture on a spectral cue or one recorded series edit on a derived tracker |
@@ -99,6 +99,14 @@ Every bar contains 16 steps. Step k begins at `at + floor(k * 720000 / bpm)`. Ev
 ## Inspecting audio
 
 `demolab inspect FILE [--select mix|music|speech|sfx] [--at FRAME]` and `op: "inspect"` measure the rendered audio for any recipe. Omit `at` for the mean power across overlapping windows or supply an absolute frame inside the file. The result adds `spectrum` to the render metadata. `spectrum.power_q20[k]` represents bin *k* at `k × 48000 / 4096` Hz. Peak and centroid frequencies use millihertz. An all-zero spectrum has no peaks and a null centroid. See [measurement details](SPECTRAL.md#spectral-inspection).
+
+### Workbench option
+
+Add `--workbench '{}'` or JSON Lines field `"workbench":{}` to `inspect`. Optional integer fields are `start` (default 0), `end` (exclusive, default render length) and `midi` (24–99, default 69). Supply `at` outside the options object. It must fall inside the nonempty range. Without it, the standard spectrum still covers the render and harmonic analysis uses the range midpoint. Only `inspect` accepts the option. Discover bounds and an example with `describe` and see the [report fields](WORKBENCH.md#report-contract).
+
+```jsonl
+{"op":"inspect","select":"sfx","at":2400,"workbench":{"start":1200,"end":3600,"midi":69},"recipe":{"format":"demolab.v1","name":"Probe","cues":[{"id":"hit","sound":{"kind":"sfx","patch":"laser","duration_ms":150,"tone":100}}]}}
+```
 
 ## Editing a mapped score
 

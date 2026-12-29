@@ -135,6 +135,8 @@ Hash inputs use the compiler's compact UTF-8 serialization. Source labels and pa
 
 ## Spectral inspection
 
+Choose **Workbench** for the [stereo waveform, spectrogram and harmonic controls](WORKBENCH.md). The RMS handoff creates a separate spectral recipe with 1–64 linear measurements. The Curve Editor can reshape those values and record mapping revisions.
+
 Use **Spectrum** on any scene. **Whole render** measures the currently exported mix or solo bus. For a local measurement choose **At cursor** and click the waveform. **Report JSON** saves the result object. The CLI wraps it in the usual API envelope. The WAV hash covers the complete selected audio in either mode.
 
 - A 4,096-point integer FFT uses a periodic Hann window. Left and right powers are averaged, preserving signals with opposite stereo polarity.
