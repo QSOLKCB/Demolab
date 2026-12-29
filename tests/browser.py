@@ -10,6 +10,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from playwright.sync_api import expect, sync_playwright
 import re
 
@@ -922,6 +923,9 @@ def main():
                 assert requests==[url] and not errors,(requests,errors)
                 with online.expect_download() as offline:
                     online.click("#offline")
+                version=tomllib.loads(Path("Cargo.toml").read_text())["package"]["version"]
+                assert online.title().startswith(f"Demolab v{version} ")
+                assert offline.value.suggested_filename==f"Demolab-v{version}.html"
                 assert offline.value.path().read_bytes()==Path("dist/index.html").read_bytes()
                 curve=browser.new_page()
                 curve.goto(url+"#curve")

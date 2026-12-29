@@ -10,7 +10,7 @@ use std::{
     process::ExitCode,
 };
 
-const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
+const HELP: &str = r#"  demolab --version                         Print package version and audio profile
   demolab describe | schema                 Discover operations and limits
   demolab cartridge                         Discover the runtime and Relay Run example
   demolab pack MANIFEST --out FILE.dmlb     Compile a new cartridge
@@ -351,6 +351,7 @@ fn dispatch() -> Result<u8> {
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     let op = cmd.as_str();
     if matches!(op, "--help" | "-h" | "help") {
+        println!("Demolab v{}    48 kHz stereo PCM16", env!("CARGO_PKG_VERSION"));
         println!("{HELP}");
         return Ok(0);
     }
