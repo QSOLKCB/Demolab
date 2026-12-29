@@ -326,7 +326,7 @@ async function play(b,offset=0,pinned=false,preview=null,volume=1){
     hearing=b;isA=pinned;paint(b);playLabels();
     function tick(){if(id!==gen)return;const n=offset+Math.floor(Math.max(0,context.currentTime-started)*rate);showTime(b,source.loop?n%b.frames:Math.min(n,b.frames));raf=requestAnimationFrame(tick)}
     tick();
-  }catch(e){stop();setHint(e.message,true)}
+  }catch(e){if(id===gen){stop();setHint(e.message,true)}}
 }
 function download(data,type,ext,b=current){
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));

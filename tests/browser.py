@@ -15,7 +15,7 @@ import re
 
 def main():
     with sync_playwright() as playwright, tempfile.TemporaryDirectory() as tmp:
-        browser = playwright.chromium.launch(executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
+        browser = playwright.chromium.launch(args=["--mute-audio"],executable_path=shutil.which("google-chrome") or shutil.which("chromium"))
         page = browser.new_page(viewport={"width": 1440, "height": 960})
         page.set_default_timeout(8000)
         errors = []
@@ -27,6 +27,27 @@ def main():
         page.wait_for_selector("main:not([inert])")
         def click(key):
             page.locator("#"+key).click()
+        def interrupt():
+            page.evaluate("""() => {
+              Object.defineProperty(document,'hidden',{value:true,configurable:true});
+              document.dispatchEvent(new Event('visibilitychange'));
+              delete document.hidden;
+              document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+
+        def defer_resume(key):
+            page.evaluate("""key => {
+              const resume=AudioContext.prototype.resume;
+              AudioContext.prototype.resume=function(){
+                AudioContext.prototype.resume=resume;
+                return new Promise((resolve,reject)=>{
+                  window.settle=fail=>fail?reject(Error('cancelled resume')):resolve();
+                });
+              };
+              document.getElementById(key).click();
+            }""",key)
+            interrupt()
+
         def save(key):
             with page.expect_download() as item:
                 click(key)
@@ -90,6 +111,14 @@ def main():
         assert page.inner_text("#cellScore")=="10 / 12 cells"
         assert json.loads(save("logSave"))==log
         assert hashlib.sha256(save("logWav")).hexdigest()=="21f3ad034ebf5d075f4291f257d05522e09a6b823e4db67e06cc61e86f0fb9de"
+        defer_resume("logPlay")
+        click("logPlay")
+        expect(page.locator("#raceMode")).to_have_text("Replay")
+        page.evaluate("window.settle(true)")
+        expect(page.locator("#raceMode")).to_have_text("Replay")
+        interrupt()
+        expect(page.locator("#raceMode")).to_have_text("Stopped")
+        assert json.loads(save("logSave"))==log
         click("logPlay")
         expect(page.locator("#raceMode")).to_have_text("Replay")
         click("raceStop")
@@ -283,6 +312,15 @@ def main():
         page.locator("#runStates summary").click()
         click("undo")
         click("pin")
+        defer_resume("runRecord")
+        page.evaluate("window.settle(false)")
+        expect(page.locator("#performance")).to_be_hidden()
+        click("runRecord")
+        expect(page.locator("#performance")).to_be_visible()
+        interrupt()
+        expect(page.locator("#liveMessage")).to_contain_text("stopped while hidden")
+        expect(page.locator("#liveStates button").first).to_be_disabled()
+        click("liveCancel")
         click("runRecord")
         expect(page.locator("#performance")).to_be_visible()
         page.locator("#liveStates button").last.click()
@@ -733,14 +771,12 @@ def main():
         click("driveA")
         click("driveB")
         expect(page.locator("#play")).to_contain_text("Stop")
-        page.evaluate("""() => {
-          Object.defineProperty(document,'hidden',{value:true,configurable:true});
-          document.dispatchEvent(new Event('visibilitychange'));
-          delete document.hidden;
-          document.dispatchEvent(new Event('visibilitychange'));
-        }""")
+        interrupt()
         expect(page.locator("#play")).to_contain_text("Play")
+        defer_resume("driveA")
         click("driveB")
+        expect(page.locator("#play")).to_contain_text("Stop")
+        page.evaluate("window.settle(true)")
         expect(page.locator("#play")).to_contain_text("Stop")
         click("play")
         click("driveAdd")

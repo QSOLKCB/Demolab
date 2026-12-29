@@ -170,7 +170,7 @@ function setupCartridge(){
         try{pump(r)}catch(e){stopRun();status(e.message,true)}
       },16);
       pump(r);
-    }catch(e){stopRun();throw e}
+    }catch(e){if(run===r){stopRun();throw e}}
   }
   // Silent offline pull. Peaks count every command, even short voices
   // that finish between snapshots. No web audio nodes are created.

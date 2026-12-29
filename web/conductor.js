@@ -249,6 +249,8 @@ function drawRun(cue){
 // prefix is identical, so the transport and oscillator phases continue.
 async function performRun(cue){
   stop();
+  // Hiding the page or starting another take cancels a pending resume.
+  const generation=gen;
   const modal=$('performance'), message=$('liveMessage');
   const take=structuredClone(current.recipe);
   const active=take.cues.find(c=>c.id===cue.id);
@@ -344,7 +346,7 @@ async function performRun(cue){
   try{
     context??=new AudioContext();
     await context.resume();
-    if(document.hidden)return;
+    if(generation!==gen||document.hidden)return;
     run=runSchedule(preview,active.id);
     const buffer=makeBuffer();
     pads('liveStates',active.sound.states.map(s=>[s.id,{intensity:s.min}]));
@@ -358,5 +360,5 @@ async function performRun(cue){
     epoch=context.currentTime+.08;
     switchAt(buffer,0);
     refresh();
-  }catch(err){finish(false);setHint(err.message,true)}
+  }catch(err){if(generation===gen){finish(false);setHint(err.message,true)}}
 }

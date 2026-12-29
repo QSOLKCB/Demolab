@@ -2229,6 +2229,8 @@ function drawRun(cue){
 // prefix is identical, so the transport and oscillator phases continue.
 async function performRun(cue){
   stop();
+  // Hiding the page or starting another take cancels a pending resume.
+  const generation=gen;
   const modal=$('performance'), message=$('liveMessage');
   const take=structuredClone(current.recipe);
   const active=take.cues.find(c=>c.id===cue.id);
@@ -2324,7 +2326,7 @@ async function performRun(cue){
   try{
     context??=new AudioContext();
     await context.resume();
-    if(document.hidden)return;
+    if(generation!==gen||document.hidden)return;
     run=runSchedule(preview,active.id);
     const buffer=makeBuffer();
     pads('liveStates',active.sound.states.map(s=>[s.id,{intensity:s.min}]));
@@ -2338,7 +2340,7 @@ async function performRun(cue){
     epoch=context.currentTime+.08;
     switchAt(buffer,0);
     refresh();
-  }catch(err){finish(false);setHint(err.message,true)}
+  }catch(err){if(generation===gen){finish(false);setHint(err.message,true)}}
 }
 
 // SPDX-License-Identifier: Apache-2.0
@@ -4224,7 +4226,7 @@ function setupCartridge(){
         try{pump(r)}catch(e){stopRun();status(e.message,true)}
       },16);
       pump(r);
-    }catch(e){stopRun();throw e}
+    }catch(e){if(run===r){stopRun();throw e}}
   }
   // Silent offline pull. Peaks count every command, even short voices
   // that finish between snapshots. No web audio nodes are created.
@@ -4681,7 +4683,7 @@ async function play(b,offset=0,pinned=false,preview=null,volume=1){
     hearing=b;isA=pinned;paint(b);playLabels();
     function tick(){if(id!==gen)return;const n=offset+Math.floor(Math.max(0,context.currentTime-started)*rate);showTime(b,source.loop?n%b.frames:Math.min(n,b.frames));raf=requestAnimationFrame(tick)}
     tick();
-  }catch(e){stop();setHint(e.message,true)}
+  }catch(e){if(id===gen){stop();setHint(e.message,true)}}
 }
 function download(data,type,ext,b=current){
   const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));
