@@ -209,6 +209,7 @@ with tempfile.TemporaryDirectory() as tmp:
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
     trace=Path("examples/chase-trace.json").read_bytes()
+    assert call("conductor","living")==call("new","living")
     score=call("conductor","chase")
     assert score==call("new","chase")==call("conductor","chase","--trace","-",data=trace)
     assert call("describe")["result"]["conductor"]["frames_per_tick"]==800

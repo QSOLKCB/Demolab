@@ -1,0 +1,33 @@
+{
+  "format": "demolab.v1",
+  "name": "Signal crossing",
+  "seed": 7007,
+  "cues": [{
+    "id": "crossing",
+    "gain": 60,
+    "sound": {
+      "kind": "conductor",
+      "style": "demoscene",
+      "bpm": 150,
+      "bars": 6,
+      "root": 36,
+      "grid": "beat",
+      "fade_rows": 4,
+      "living": {"hysteresis": 5, "duck": 45, "stinger_gain": 85},
+      "trace": [
+        {"tick": 0, "intensity": 15},
+        {"tick": 81, "intensity": 35, "stinger": "spot"},
+        {"tick": 143, "intensity": 51},
+        {"tick": 145, "intensity": 49},
+        {"tick": 192, "intensity": 50},
+        {"tick": 215, "intensity": 45},
+        {"tick": 239, "intensity": 44},
+        {"tick": 275, "intensity": 80, "stinger": "boost"},
+        {"tick": 286, "stinger": "hit"},
+        {"tick": 365, "intensity": 71},
+        {"tick": 401, "intensity": 56, "stinger": "boost"},
+        {"tick": 473, "intensity": 0, "stinger": "clear"}
+      ]
+    }
+  }]
+}

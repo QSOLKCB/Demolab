@@ -101,6 +101,13 @@ for(const [grid,bpm] of [['half_beat',137],['beat',150],['bar',143]]){
   queries.push({op:'plan',recipe},{op:'conduct',recipe},{op:'freeze',recipe},
     {op:'render',recipe:frozen,id:'run-'+grid},{op:'render',recipe,select:'music',id:'music-'+grid});
 }
+for(const [grid,bpm,fade_rows] of [['half_beat',137,2],['beat',150,4],['bar',143,16]]){
+  const recipe=run({op:'example',preset:'living'}).json.result;
+  Object.assign(recipe.cues[0].sound,{grid,bpm,fade_rows});
+  recipe.cues[0].at=317;
+  const frozen=run({op:'freeze',recipe}).json.result;
+  queries.push({op:'conduct',recipe},{op:'freeze',recipe},{op:'render',recipe:frozen,id:'living-'+grid});
+}
 queries.push({op:'mixer'});
 for(const preset of ['indoor','outdoor']){
   const recipe=run({op:'example',preset}).json.result;

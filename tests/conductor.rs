@@ -228,3 +228,110 @@ fn invalid_trace_or_mixer_settings_fail_before_synthesis() {
         assert!(e.path.starts_with("cues[0].sound."));
     }
 }
+
+#[test]
+fn crossing_arbitration_reversal_and_frozen_replay() {
+    let mut r = example("living").unwrap();
+    let run = director(&mut r).schedule(317, 7).unwrap();
+    let states: Vec<_> = run.decisions.iter().map(|d| d.state.as_str()).collect();
+    assert_eq!(
+        states,
+        [
+            "cruise", "alert", "chase", "chase", "chase", "chase", "alert", "redline", "redline",
+            "chase", "cruise"
+        ]
+    );
+    assert_eq!(run.decisions[7].stinger, Some(Stinger::Hit));
+    assert_eq!(run.decisions[7].at, 317 + 288 * 800);
+    let mut frozen: Recipe = decode(&compact(&freeze(&r).unwrap())).unwrap();
+    assert_eq!(pcm(&r), pcm(&frozen));
+    director(&mut frozen).living.as_mut().unwrap().duck = 0;
+    assert!(plan(&frozen).is_err());
+    let full = pcm(&r);
+    director(&mut r).trace.truncate(7);
+    let prefix = 288 * 800 * 2;
+    assert_eq!(&full[..prefix], &pcm(&r)[..prefix]);
+}
+
+#[test]
+fn living_fade_and_event_pulse_follow_cubic_reference() {
+    let mut r = example("living").unwrap();
+    let c = director(&mut r);
+    c.bars = 1;
+    c.states[0].layers = Levels {
+        bass: 0,
+        lead: 0,
+        arp: 0,
+        drums: 0,
+    };
+    c.living = Some(Living {
+        duck: 100,
+        hysteresis: 0,
+        stinger_gain: 0,
+    });
+    c.trace = vec![input(24, 100, Some(Stinger::Hit))];
+    let take = pcm(&r);
+    director(&mut r).trace = vec![input(0, 100, None)];
+    let reference = pcm(&r);
+    let smooth = |x: f64| x * x * (3. - 2. * x);
+    let beat = 19200;
+    for i in 0..beat {
+        let attack = if i < 240 {
+            i as f64 / 240.
+        } else {
+            (beat - i) as f64 / (beat - 240) as f64
+        };
+        let level = smooth(i as f64 / beat as f64) * (1. - smooth(attack));
+        for k in [2 * (beat + i), 2 * (beat + i) + 1] {
+            assert!((f64::from(take[k]) - level * f64::from(reference[k])).abs() < 9.);
+        }
+    }
+    assert_eq!(&take[4 * beat..], &reference[4 * beat..]);
+}
+
+#[test]
+fn seeded_dead_bands_are_bounded_and_replayable() {
+    let mut r = example("living").unwrap();
+    let c = director(&mut r);
+    let mut seed = 7007u32;
+    let mut draw = || {
+        seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        seed % 101
+    };
+    for i in 0..1000 {
+        let margin = draw();
+        c.living = Some(Living {
+            duck: draw(),
+            hysteresis: margin,
+            stinger_gain: draw(),
+        });
+        c.trace = (0..24).map(|t| input(t * 24, draw(), None)).collect();
+        let s = c.schedule(0, i).unwrap();
+        let copy: Conductor = decode(&compact(c)).unwrap();
+        assert_eq!(
+            s.schedule_sha256,
+            copy.schedule(0, i).unwrap().schedule_sha256
+        );
+        let mut old = 0;
+        for d in s.decisions {
+            let level = d.intensity;
+            let expected = (0..4)
+                .rev()
+                .find(|&j| {
+                    level >= 25 * j
+                        || (j <= old && level + margin >= 25 * j && level + 24 >= 25 * j)
+                })
+                .unwrap();
+            assert_eq!(d.state, c.states[expected as usize].id);
+            old = expected;
+        }
+    }
+    for field in ["duck", "stinger_gain", "hysteresis"] {
+        let mut v = serde_json::to_value(&*c).unwrap();
+        v["living"][field] = json!(101);
+        assert!(serde_json::from_value::<Conductor>(v)
+            .unwrap()
+            .schedule(0, 0)
+            .is_err());
+    }
+}
