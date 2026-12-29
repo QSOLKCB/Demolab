@@ -633,3 +633,15 @@ button:disabled{cursor:default}
 #tracker .tr-fill{margin:12px 0 18px}
 #tracker .tr-points,#waveTools{margin-top:10px;justify-content:flex-start;gap:6px}
 #autoHint{line-height:1.5;overflow-wrap:anywhere}
+
+/* R006 · PCM inspection */
+#bench{margin:16px 0;padding:16px 0 0;border-top:1px solid var(--edge);min-width:0}
+#benchInputs{margin:12px 0}
+#benchInputs label{flex:1;min-width:148px}
+#benchInputs input{min-width:70px}
+#benchScope canvas{display:block;width:100%;height:140px;cursor:crosshair;background:#111316}
+#benchScope #benchMap{height:240px;margin-top:4px}
+#benchRead,#benchMeters{line-height:1.65;color:#c5c9ce;overflow-wrap:anywhere}
+#benchMeters{margin:12px 0;padding:10px;background:#151719;border-radius:6px}
+#benchHarmonics{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:6px;margin:12px 0}
+#benchHarmonics div{font:12px var(--mono);padding:10px 6px;background:linear-gradient(90deg,#3e3461 var(--power),#151719 var(--power));border-radius:4px}
