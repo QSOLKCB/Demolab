@@ -98,6 +98,14 @@ fn read_json<T: serde::de::DeserializeOwned>(file: &str) -> Result<T> {
         decode(&files::read(Path::new(file), MAX_INPUT)?)
     }
 }
+// A pager may finish reading help or version output early. Keep data errors strict.
+fn print_info(text: &str) -> Result<u8> {
+    match writeln!(io::stdout().lock(), "{text}") {
+        Ok(()) => Ok(0),
+        Err(e) if e.kind() == io::ErrorKind::BrokenPipe => Ok(0),
+        Err(e) => Err(Error::new("io", "stdout", e.to_string())),
+    }
+}
 fn print_json(v: &Value) -> io::Result<()> {
     let mut out = io::stdout().lock();
     out.write_all(&compact(v))?;
@@ -350,17 +358,13 @@ fn dispatch() -> Result<u8> {
         .into_iter();
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     let op = cmd.as_str();
+    let version = env!("CARGO_PKG_VERSION");
     if matches!(op, "--help" | "-h" | "help") {
-        println!(
-            "Demolab v{}    48 kHz stereo PCM16",
-            env!("CARGO_PKG_VERSION")
-        );
-        println!("{HELP}");
-        return Ok(0);
+        let help = format!("Demolab v{version}    48 kHz stereo PCM16\n{HELP}");
+        return print_info(&help);
     }
     if op == "--version" {
-        println!("demolab {} {PROFILE}", env!("CARGO_PKG_VERSION"));
-        return Ok(0);
+        return print_info(&format!("demolab {version} {PROFILE}"));
     }
     let mut words = Vec::new();
     let mut f = Flags::new();

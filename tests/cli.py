@@ -2,6 +2,7 @@
 import copy
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 import tomllib
@@ -22,6 +23,14 @@ banner = subprocess.check_output(["target/release/demolab", "--version"], text=T
 assert banner == f"demolab {version} demolab.pcm.v1", banner
 help_text = subprocess.check_output(["target/release/demolab", "--help"], text=True)
 assert help_text.startswith(f"Demolab v{version} "), help_text[:80]
+# Close the reader before launch so this also catches small writes deterministically.
+if os.name == "posix":
+    for flag in ("--help", "--version"):
+        reader, writer = os.pipe()
+        os.close(reader)
+        with os.fdopen(writer, "wb") as stream:
+            result = subprocess.run(["target/release/demolab", flag], stdout=stream, stderr=subprocess.PIPE)
+        assert result.returncode == 0 and not result.stderr, (flag, result.returncode, result.stderr)
 print("PASS CLI metadata", banner)
 
 with tempfile.TemporaryDirectory() as tmp:

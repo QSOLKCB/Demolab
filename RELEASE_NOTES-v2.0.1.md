@@ -7,6 +7,7 @@ This patch brings the Linux CLI, standalone studio and qualification package tog
 ## What changed
 
 - The CLI reports `demolab 2.0.1 demolab.pcm.v1`. Its help banner and the studio title, About panel and offline filename use the version from Cargo.
+- The CLI exits cleanly when a pager or another reader closes the pipe for `--help` or `--version` early. Output failures for data commands still count as errors.
 - CI checks the CLI output and the browser download name. A stale Pages bundle still fails the byte comparison. CI keeps the candidate HTML for one day to help reproduce the difference.
 - The original [v2.0.0 tag](https://github.com/QSOLKCB/Demolab/releases/tag/v2.0.0) remains at `33cb909`. Its CLI reported 0.9.0. [PR #25](https://github.com/QSOLKCB/Demolab/pull/25) corrected that metadata on main. This patch gives the corrected package its own version.
 
