@@ -351,7 +351,10 @@ fn dispatch() -> Result<u8> {
     let cmd = args.next().unwrap_or_else(|| "--help".into());
     let op = cmd.as_str();
     if matches!(op, "--help" | "-h" | "help") {
-        println!("Demolab v{}    48 kHz stereo PCM16", env!("CARGO_PKG_VERSION"));
+        println!(
+            "Demolab v{}    48 kHz stereo PCM16",
+            env!("CARGO_PKG_VERSION")
+        );
         println!("{HELP}");
         return Ok(0);
     }
