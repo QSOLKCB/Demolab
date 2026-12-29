@@ -31,11 +31,17 @@ Keep approved recipes reproducible. Introduce any sound-changing behaviour expli
 
 For a release, include the recipe, event log, tool version, hashes and reproduction steps. Attach listening notes with the output device and any untested cases. A matching WAV answers the replay question. The listening comparison decides whether to change the sound.
 
+## DML-R011 · THE AGENT AUDIO WORKBENCH
+
+**Development implementation.** [Batch compiler and verification](docs/AGENT.md) for Rust, C99, WebAssembly, JSON Lines and the offline Recipe editor. Preflight checks each job. Compilation keeps valid assets and reports errors by line. The native CLI rebuilds browser exports from their jobs and checks the report and WAVs.
+
+**Open qualification.** Batches are synchronous and bounded to 32 lines and 60 seconds of successful output. The escaped JSON envelope must fit 65,536 bytes. Large collections still use the streaming API. Verification covers consistency, with hardware listening, broader platform coverage and device timing outstanding. DML-R012 — THE FINAL QUALIFICATION is the next proposed mission.
+
 ## DML-R010 · THE SOUND DESIGNER
 
 **Development implementation.** [Dockyard at dusk](docs/DESIGNER.md) combines seeded resonances, new materials and five patches in Noise Foundry. The seven cue assets replay the full scene exactly at nine block sizes.
 
-**Open qualification.** Strike lifetimes are bounded. Sample imports and particles inside driven layers remain outside this implementation. Export the periodic beds separately. The whole scene and driven launch have nonzero edges and need playback fades. Physical listening for material identity, masking, seams and response remains pending. DML-R011 — THE AGENT AUDIO WORKBENCH is the next proposed mission.
+**Open qualification.** Strike lifetimes are bounded. Sample imports and particles inside driven layers remain outside this implementation. Export the periodic beds separately. The whole scene and driven launch have nonzero edges and need playback fades. Physical listening for material identity, masking, seams and response remains pending.
 
 ## DML-R009 · THE CARTRIDGE REFINERY
 
@@ -106,7 +112,7 @@ These proposed missions build on the refinement priorities above. Each needs ind
 | DML-R008 — THE MASTERING ROOM | [Development implementation](docs/MASTERING.md) of parametric EQ, dynamics, stereo imaging, experimental loudness estimation, headroom and stem checks. Listening pending. |
 | DML-R009 — THE CARTRIDGE REFINERY | [Development implementation](docs/CARTRIDGE-REFINERY.md) of PCM reuse, slot allocation, runtime mixing, queued event pages and host integration. Hardware checks pending. |
 | DML-R010 — THE SOUND DESIGNER | [Development implementation](docs/DESIGNER.md) of engines, machinery, weather, footsteps, impacts, ambience, industrial and science-fiction effects. Listening pending. |
-| DML-R011 — THE AGENT AUDIO WORKBENCH | Expanded Rust, C99 and WASM interfaces, JSON API, batch asset generation, recipe validation and reproducible reports. |
+| DML-R011 — THE AGENT AUDIO WORKBENCH | [Development implementation](docs/AGENT.md) of Rust, C99, WASM and JSON API batch generation, recipe validation and reproducible reports. |
 | DML-R012 — THE FINAL QUALIFICATION | DSP audit, adversarial and cross-platform tests, hardware listening, performance benchmarks, documentation and release preparation. |
 
 ## Mission history
