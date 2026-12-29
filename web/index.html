@@ -66,6 +66,14 @@ __CARTRIDGE_PANEL__
     <label>Fade · rows<input id="runFade" type="number" min="0" max="4"></label>
     <button id="runRecord"><i></i>Perform live</button>
   </div>
+  <div class="runBar runTop runMix">
+    <label>Transitions<select id="runMode"><option value="classic">Classic · linear</option><option value="living">Living · smooth</option></select></label>
+    <div class="runBar" id="runLiving" hidden>
+      <label title="Intensity points below a threshold before dropping back">Hysteresis<input id="runMargin" type="number" min="0" max="100"></label>
+      <label title="Briefly reduce all four layers under a winning stinger">Duck %<input id="runDuck" type="number" min="0" max="100"></label>
+      <label>Stinger %<input id="runGain" type="number" min="0" max="100"></label>
+    </div>
+  </div>
   <div class="runBar runReadout">
     <span id="runState"></span><span id="runClock" class="small"></span><span id="runSummary" class="small"></span>
   </div>

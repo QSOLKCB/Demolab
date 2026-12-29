@@ -167,6 +167,23 @@ def main():
         assert page.is_visible("#desk")
         assert page.input_value("#bus-speech-gain")=="100"
         print("PASS Airlock mix, profile A/B, drag EQ, FFT pair, spatial motion, routing and solo WAV parity")
+        page.select_option("#scene","living")
+        compare("living","music")
+        page.locator("#runInputs button").nth(3).click()
+        assert "held by hysteresis" in page.inner_text("#runDecision")
+        page.fill("#runMargin","0")
+        page.press("#runMargin","Tab")
+        assert "alert" in page.inner_text("#runDecision")
+        page.fill("#runDuck","75")
+        page.press("#runDuck","Tab")
+        page.fill("#runGain","63")
+        page.press("#runGain","Tab")
+        locked=json.loads(save("runLock"))
+        assert locked["cues"][0]["sound"]["living"]==dict(hysteresis=0,duck=75,stinger_gain=63)
+        page.select_option("#runMode","classic")
+        assert "living" not in json.loads(save("runSave"))
+        page.select_option("#runMode","living")
+        assert page.input_value("#runMargin")=="5"
         page.select_option("#scene","chase")
         compare("chase","music")
         assert page.locator("#runInputs button").count()==12

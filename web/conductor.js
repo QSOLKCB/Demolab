@@ -51,7 +51,24 @@ function plotRun(){
     c.moveTo(0,y(old));
     for(const d of s.decisions){
       c.lineTo(x(d.at),y(old));
-      c.lineTo(x(d.at+d.fade_frames),y(d.layers[key]));
+      if(s.living){
+        // Sample the displayed envelope, including the short attack peak.
+        const ease=t=>t*t*(3-2*t);
+        const width=s.grid==='half_beat'?2:4;
+        const end=d.stinger&&s.living.duck?s.at+Math.floor((d.row+width)*720000/s.bpm)-d.at:0;
+        const span=Math.max(end,d.fade_frames);
+        const point=t=>{
+          const fade=d.fade_frames?ease(Math.min(1,t/d.fade_frames)):1;
+          const dip=t>=end?0:ease(t<240?t/240:(end-t)/(end-240));
+          c.lineTo(x(d.at+t),y((old+(d.layers[key]-old)*fade)*(1-dip*s.living.duck/100)));
+        };
+        point(0);
+        if(end)point(240);
+        for(let j=1;j<=64;j++){
+          const t=j*span/64;
+          if(t>(end?240:0))point(t);
+        }
+      }else c.lineTo(x(d.at+d.fade_frames),y(d.layers[key]));
       old=d.layers[key];
     }
     c.lineTo(w,y(old));c.lineWidth=1.65;c.strokeStyle=runColours[i];c.stroke();
@@ -110,6 +127,16 @@ function drawRun(cue){
     s.grid=$('runGrid').value;
     s.fade_rows=Math.min(s.fade_rows,widths[s.grid]);
   });
+  $('runMode').value=song.living?'living':'classic';
+  $('runMode').onchange=()=>edit(s=>{
+    if($('runMode').value==='living')s.living=structuredClone(presets.get('living').cues[0].sound.living);
+    else delete s.living;
+  });
+  $('runLiving').hidden=!song.living;
+  if(song.living){
+    for(const [id,key] of [['runMargin','hysteresis'],['runDuck','duck'],['runGain','stinger_gain']])
+      numeric($(id),song.living[key],100,v=>edit(s=>s.living[key]=v));
+  }
   const list=$('runInputs');
   list.replaceChildren();
   const maxTick=Math.floor((schedule.frames-1)/800);
@@ -139,6 +166,8 @@ function drawRun(cue){
     else {
       const status=[];
       if(input.intensity!=null)status.push(d.intensity_tick===input.tick?d.state:'superseded intensity');
+      if(d.intensity_tick===input.tick&&song.states.find(v=>v.id===d.state).min>d.intensity)
+        status.push('held by hysteresis');
       if(input.stinger)status.push(d.stinger_tick===input.tick?d.stinger:'superseded stinger');
       info.textContent='Tick '+input.tick+' → '+(d.at/rate).toFixed(3)+' s · Frame '+d.at+' · '+status.join(' · ');
     }
