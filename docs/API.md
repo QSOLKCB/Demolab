@@ -139,6 +139,8 @@ SHA-256 covers complete WAV bytes, including the header. Recipe and plan hashes 
 
 ## Runtime and cartridge operations
 
+R009 adds `unique_clips`, `renders`, `resident_pcm_bytes` and `saved_pcm_bytes` to bank reports and `pcm_source` to each asset. The original `pcm_bytes` still counts all logical entries. Replay adds `max_active` and `replacements`. These fields leave the binary and log formats unchanged. The [device controls](CARTRIDGE.md#queue-a-page-or-request-a-slot) `queue_batch` and `queue_auto` belong to stateful SDK devices. Offline JSON Lines replay consumes the resulting explicit log.
+
 The [cartridge guide](CARTRIDGE.md) defines the [manifest](../bank.schema.json), [recorded log](../events.schema.json), device controls and binary layout. JSON Lines `pack` and `replay` operate on values and never interpret a caller-supplied path. Both ignore the batch export root. The `bank_hex` reply can exceed the input byte limit. Decode it into binary before loading. Use the standalone `pack`, `bank`, `unpack` and `replay` commands for files. CLI `unpack` returns a raw normalized manifest.
 
 ## Embedding
