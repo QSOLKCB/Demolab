@@ -83,7 +83,7 @@ def main():
         assert not errors,errors
         print("PASS DMLB studio export, 3D demo, live 2D steering, imported log and native replay")
         def native_recipe(recipe, bus="mix"):
-            path=Path(tmp)/("desk-"+bus)
+            path=Path(tempfile.mkdtemp(dir=tmp))/("desk-"+bus)
             subprocess.run(["target/release/demolab","render","-","--select",bus,"--out",str(path)],
                            input=json.dumps(recipe).encode(),check=True,capture_output=True)
             return (path/f"{bus}.wav").read_bytes()
@@ -94,6 +94,32 @@ def main():
         assert page.inner_text("#spatialToggle")=="Spatial"
         assert "Frame" in page.inner_text("#position")
         assert save("export")==native_recipe(indoor)
+        click("pin")
+        click("propagate")
+        expect(page.locator("#arrivalTime")).to_contain_text("L 8427 / R 8453")
+        click("reflectPath")
+        expect(page.locator("#arrivalTime")).to_contain_text("L 8453 / R 8427")
+        page.fill("#space-y_cm","100")
+        page.locator("#space-y_cm").press("Tab")
+        page.select_option("#space-facing","left")
+        page.fill("#ear-Z","-40")
+        page.locator("#ear-Z").press("Tab")
+        click("edit")
+        positioned=json.loads(page.input_value("#code"))
+        page.locator("#editor [data-close]").click()
+        assert positioned["cues"][1:]==indoor["cues"][1:]
+        assert positioned["cues"][0]["spatial"]["acoustics"]["listener_cm"]==[0,0,-40]
+        assert save("export")==native_recipe(positioned)
+        click("previewMono")
+        expect(page.locator("#play")).to_contain_text("Stop")
+        click("play")
+        assert save("export")==native_recipe(positioned)
+        page.set_viewport_size({"width":390,"height":844})
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.set_viewport_size({"width":1440,"height":960})
+        click("undo")
+        click("pin")
+        print("PASS 3D propagation, mirrored arrival, listener and mono preview")
         page.set_viewport_size({"width":390,"height":844})
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         page.set_viewport_size({"width":1440,"height":960})
