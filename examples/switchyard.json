@@ -1,0 +1,81 @@
+{
+  "format": "demolab.v1",
+  "name": "Switchyard",
+  "seed": 501,
+  "cues": [{
+    "id": "score",
+    "gain": 78,
+    "sound": {
+      "kind": "tracker",
+      "bpm": 137,
+      "instruments": [
+        {
+          "id": "bell",
+          "wave": [0,54,88,97,119,84,67,15,0,-54,-88,-97,-119,-84,-67,-15],
+          "oscillator": {"kind":"fm","ratio":3,"depth":85},
+          "level": 31, "attack_ms": 6, "decay_ms": 150, "sustain": 63, "release_ms": 55
+        },
+        {
+          "id": "rail",
+          "wave": [-104,-96,-84,-64,-40,-8,32,75,120,113,109,96,64,25,-70,-92],
+          "oscillator": {"kind":"table"},
+          "level": 35, "attack_ms": 11, "release_ms": 40, "cutoff_hz": 1200
+        },
+        {
+          "id": "tick",
+          "wave": [0,123,91,43,16,4,1,0,0,-123,-91,-43,-16,-4,-1,0],
+          "level": 12, "fixed_pitch": true, "noise": 78, "attack_ms": 1,
+          "decay_ms": 42, "sustain": 0, "sweep_pct": 230
+        }
+      ],
+      "patterns": [
+        {
+          "id": "east",
+          "rows": 16,
+          "notes": [
+            {"instrument":"bell","row":0,"midi":66,"length":3,"velocity":48},
+            {"instrument":"bell","row":3,"midi":73,"velocity":70},
+            {"instrument":"bell","row":5,"midi":69,"length":3,"velocity":64},
+            {"instrument":"bell","row":9,"midi":76,"length":2,"velocity":82},
+            {"instrument":"bell","row":12,"midi":71,"length":4,"velocity":96},
+            {"instrument":"rail","row":0,"midi":38,"length":8},
+            {"instrument":"rail","row":8,"midi":45,"length":8},
+            {"instrument":"tick","row":2,"midi":48},
+            {"instrument":"tick","row":6,"midi":48,"velocity":63},
+            {"instrument":"tick","row":10,"midi":48},
+            {"instrument":"tick","row":13,"midi":48,"velocity":53}
+          ],
+          "automation": [
+            {"instrument":"bell","parameter":"pan","points":[{"row":0,"value":-85},{"row":9,"value":72},{"row":16,"value":-85}]},
+            {"instrument":"rail","parameter":"cutoff_hz","points":[{"row":0,"value":100},{"row":6,"value":4300},{"row":16,"value":100}]},
+            {"instrument":"tick","parameter":"gain","shape":"hold","points":[{"row":0,"value":65},{"row":8,"value":100}]}
+          ]
+        },
+        {
+          "id": "west",
+          "rows": 16,
+          "notes": [
+            {"instrument":"bell","row":0,"midi":74,"length":6},
+            {"instrument":"bell","row":7,"midi":68,"length":2,"velocity":65},
+            {"instrument":"bell","row":10,"midi":73,"length":2},
+            {"instrument":"bell","row":12,"midi":66,"length":4},
+            {"instrument":"rail","row":0,"midi":35,"length":10},
+            {"instrument":"rail","row":10,"midi":42,"length":6},
+            {"instrument":"tick","row":3,"midi":48},
+            {"instrument":"tick","row":5,"midi":48,"velocity":64},
+            {"instrument":"tick","row":11,"midi":48}
+          ],
+          "automation": [
+            {"instrument":"bell","parameter":"gain","points":[{"row":0,"value":15},{"row":5,"value":100},{"row":16,"value":45}]},
+            {"instrument":"bell","parameter":"pan","points":[{"row":0,"value":80},{"row":16,"value":-65}]}
+          ]
+        }
+      ],
+      "order": [
+        {"pattern":"east","repeat":2},
+        {"pattern":"west","transition":"crossfade","transition_rows":2},
+        {"pattern":"east","transpose":-5,"transition":"gap","transition_rows":1}
+      ]
+    }
+  }]
+}

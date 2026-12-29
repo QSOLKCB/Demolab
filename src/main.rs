@@ -26,19 +26,20 @@ const HELP: &str = r#"Demolab • DML-005A    48 kHz stereo PCM16
   demolab spectral orbit|flux [--mapping linear|quadratic|delta|rank] [--values JSON_ARRAY]
     [--source ID] [--revision ID] [--seed U32] [--root MIDI] [--bpm N] [--out NEW_DIR] [--stems]
   demolab inspect FILE [--select mix|speech|sfx|music] [--at FRAME]
-  demolab tracker suite|title|stage|boss [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
+  demolab tracker suite|title|stage|boss|switchyard [--bpm N] [--seed U32] [--out NEW_DIR] [--stems]
   demolab curve FILE JSON [--cue ID]         Apply one gesture, e.g. '{"points":[{"row":0,"value":42}]}'
   demolab derive FILE [--cue ID]             Open mapped notes in tracker pattern series
   demolab undo FILE [--cue ID]               Undo one curve gesture or series note edit
   demolab remap FILE [--cue ID]              Recover the frozen mapping sent to the tracker
   demolab original FILE [--cue ID]           Recover the first mapping as a frozen take
+  demolab cell FILE PATTERN ROW INSTRUMENT interpolate --field midi|velocity --to-row ROW [--cue ID]
   demolab cell FILE PATTERN ROW INSTRUMENT MIDI|off [--cue ID] [--length ROWS] [--velocity PCT]
   demolab patches                           Discover foundry presets and sources
   demolab noise footstep|engine|blaster|impact|rain|wind|thunder|machinery
     [--surface concrete|metal|wood|gravel] [--throttle 0..100] [--duration-ms MS]
     [--seed U32] [--variation U32] [--count 1..32] [--out NEW_DIR] [--stems]
   demolab variants FILE --count N           Print render jobs for demolab api
-  demolab new indoor|outdoor|chase|patrol|orbit|flux|suite|title|stage|boss|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
+  demolab new indoor|outdoor|chase|patrol|orbit|flux|suite|title|stage|boss|switchyard|foundry|steps|engine|rollcall|cries|relay|pursuit|orbital|launch
   demolab voices                            List characters, accents and phones
   demolab voice "Relay online!" [--pronounce relay=rilEy,online=onlAyn]
   demolab cry charge|hurt|fall|victory
@@ -155,7 +156,10 @@ fn quick(op: &str, words: &[String], f: &mut Flags) -> Result<Recipe> {
     if op == "tracker" {
         let mut recipe = example(&words[0])?;
         let Sound::Tracker(t) = &mut recipe.cues[0].sound else {
-            return Err(invalid("preset", "choose suite, title, stage or boss"));
+            return Err(invalid(
+                "preset",
+                "choose suite, title, stage, boss or switchyard",
+            ));
         };
         t.bpm = take_num(f, "--bpm", t.bpm)?;
         recipe.seed = take_num(f, "--seed", recipe.seed)?;
@@ -533,11 +537,19 @@ fn dispatch() -> Result<u8> {
             };
             let note = if words[4] == "off" {
                 CellValue::Clear(Clear::Off)
+            } else if words[4] == "interpolate" {
+                let field = f
+                    .remove("--field")
+                    .ok_or_else(|| invalid("--field", "expected midi or velocity"))?;
+                CellValue::Interpolate(Interpolation {
+                    interpolate: decode(&compact(&field))?,
+                    end_row: take_num(&mut f, "--to-row", u32::MAX)?,
+                })
             } else {
                 CellValue::Note(NoteValue {
                     midi: words[4]
                         .parse()
-                        .map_err(|_| invalid("midi", "expected MIDI pitch or off"))?,
+                        .map_err(|_| invalid("midi", "expected MIDI pitch, off or interpolate"))?,
                     length: take_num(&mut f, "--length", 1)?,
                     velocity: take_num(&mut f, "--velocity", 100)?,
                 })

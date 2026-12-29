@@ -793,6 +793,49 @@
                           "minimum": 1,
                           "maximum": 64
                         },
+                        "automation": {
+                          "type": "array",
+                          "default": [],
+                          "maxItems": 36,
+                          "items": {
+                            "type": "object",
+                            "required": ["instrument", "parameter", "points"],
+                            "additionalProperties": false,
+                            "properties": {
+                              "instrument": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$"},
+                              "parameter": {"enum": ["gain", "pan", "cutoff_hz"]},
+                              "shape": {"enum": ["linear", "hold"], "default": "linear"},
+                              "points": {
+                                "type": "array",
+                                "minItems": 1,
+                                "maxItems": 65,
+                                "items": {
+                                  "type": "object",
+                                  "required": ["row", "value"],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "row": {"type": "integer", "minimum": 0, "maximum": 64},
+                                    "value": {"type": "integer"}
+                                  }
+                                }
+                              }
+                            },
+                            "allOf": [
+                              {
+                                "if": {"properties": {"parameter": {"const": "gain"}}},
+                                "then": {"properties": {"points": {"items": {"properties": {"value": {"minimum": 0, "maximum": 100}}}}}}
+                              },
+                              {
+                                "if": {"properties": {"parameter": {"const": "pan"}}},
+                                "then": {"properties": {"points": {"items": {"properties": {"value": {"minimum": -100, "maximum": 100}}}}}}
+                              },
+                              {
+                                "if": {"properties": {"parameter": {"const": "cutoff_hz"}}},
+                                "then": {"properties": {"points": {"items": {"properties": {"value": {"minimum": 20, "maximum": 20000}}}}}}
+                              }
+                            ]
+                          }
+                        },
                         "notes": {
                           "type": "array",
                           "minItems": 0,
@@ -955,6 +998,15 @@
                               "oneOf": [
                                 {
                                   "const": "off"
+                                },
+                                {
+                                  "type": "object",
+                                  "additionalProperties": false,
+                                  "required": ["interpolate", "end_row"],
+                                  "properties": {
+                                    "interpolate": {"enum": ["midi", "velocity"]},
+                                    "end_row": {"type": "integer", "minimum": 1, "maximum": 63}
+                                  }
                                 },
                                 {
                                   "type": "object",

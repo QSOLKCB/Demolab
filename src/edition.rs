@@ -207,6 +207,7 @@ impl Origin {
             .ok_or_else(|| bad(path, "missing frozen mapping"))?;
         let mut pattern = crate::Pattern {
             id: "series".into(),
+            automation: Vec::new(),
             rows: self.take.source.values.len() as u32,
             notes: frozen.notes.clone(),
         };
@@ -326,10 +327,11 @@ pub fn revise(
             let mut origin = t.origin.take().ok_or_else(nothing)?;
             origin.edits.pop().ok_or_else(nothing)?;
             let series = origin.replay(t, &c.id, "origin")?;
-            *t.patterns
+            t.patterns
                 .iter_mut()
                 .find(|p| p.id == "series")
-                .ok_or_else(nothing)? = series;
+                .ok_or_else(nothing)?
+                .notes = series.notes;
             t.origin = Some(origin);
         }
         (sound, "original" | "remap") => {

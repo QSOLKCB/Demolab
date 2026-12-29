@@ -129,3 +129,27 @@ fn one_cue_only_in_mixed_scenes() {
     assert_eq!(wave(&r), wave(&score));
     assert!(handle(&compact(&json!({"op":"check","cue":"signal","recipe":r}))).json["ok"] == false);
 }
+
+#[test]
+fn undo_interpolation_keeps_pattern_automation() {
+    let mut r = request("derive", &example("orbit").unwrap());
+    let Sound::Tracker(t) = &mut r.cues[0].sound else {
+        panic!()
+    };
+    let p = &mut t.patterns[0];
+    p.automation.push(Automation {
+        instrument: "bass".into(),
+        parameter: Parameter::Gain,
+        shape: Shape::Linear,
+        points: vec![Keyframe { row: 0, value: 75 }],
+    });
+    let end = p
+        .notes
+        .iter()
+        .filter(|n| n.instrument == "bass")
+        .map(|n| n.row)
+        .max()
+        .unwrap();
+    let filled = note(&r, json!({"interpolate":"velocity","end_row":end})).unwrap();
+    assert_eq!(compact(&request("undo", &filled)), compact(&r));
+}

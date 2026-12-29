@@ -29,8 +29,8 @@ pub use inspect::spectrum;
 pub use spectral::{mappings, Frozen, Lane, Mapping, Series, Spectral, Streams};
 mod tracker;
 pub use tracker::{
-    edit_cell, Cell, CellEdit, CellValue, Clear, NoteValue, Pattern, Section, Synth, Tracker,
-    Transition,
+    edit_cell, Automation, Cell, CellEdit, CellValue, Clear, Column, Interpolation, Keyframe,
+    NoteValue, Parameter, Pattern, Section, Shape, Synth, Tracker, Transition,
 };
 mod voice;
 #[cfg(target_arch = "wasm32")]
@@ -129,6 +129,7 @@ pub fn example(name: &str) -> Result<Recipe> {
     }
     let source =
         match name {
+            "switchyard" => include_str!("../examples/switchyard.json"),
             "foundry" => include_str!("../examples/foundry.json"),
             "steps" => include_str!("../examples/steps.json"),
             "engine" => include_str!("../examples/engine.json"),
@@ -141,7 +142,7 @@ pub fn example(name: &str) -> Result<Recipe> {
             _ => return Err(Error::new(
                 "preset",
                 "preset",
-                "choose indoor, outdoor, chase, patrol, orbit, flux, suite, title, stage, boss, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
+                "choose indoor, outdoor, chase, patrol, orbit, flux, suite, title, stage, boss, switchyard, foundry, steps, engine, rollcall, cries, relay, pursuit, orbital or launch",
             )),
         };
     decode(source.as_bytes())
@@ -152,11 +153,11 @@ pub fn schema() -> Value {
 pub fn describe() -> Value {
     let operations = json!({"cartridge":[],"pack":["manifest"],"replay":["manifest","log","block?"],"mixer":[],"mix":["recipe","preset"],"meters":["recipe"],"conduct":["recipe"],"inspect":["recipe","select?","at?"],"mappings":[],"curve":["recipe","curve","cue?"],"derive":["recipe","cue?"],"original":["recipe","cue?"],"remap":["recipe","cue?"],"undo":["recipe","cue?"],"cell":["recipe","cell"],"patches":[],"variants":["recipe","count"],"voices":[],"freeze":["recipe"],"describe":[],"schema":[],"example":["preset"],"edit":["recipe","changes"],"check":["recipe"],"plan":["recipe"],
         "render":["recipe","select?","monitor?"],"diff":["recipe","other","select?"]});
-    let tracker = json!({"oscillators":["table","additive","fm","pm"],"partials":8,"cutoff_hz":[20,20000],"guard_hz":[20000,24000],"presets":["suite","title","stage","boss"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
+    let tracker = json!({"automation":{"gain":[0,100],"pan":[-100,100],"cutoff_hz":[20,20000],"shapes":["linear","hold"],"max_expanded_points":4096},"interpolate":["midi","velocity"],"oscillators":["table","additive","fm","pm"],"partials":8,"cutoff_hz":[20,20000],"guard_hz":[20000,24000],"presets":["suite","title","stage","boss","switchyard"],"rows_per_beat":4,"max_instruments":12,"max_patterns":32,"max_rows":64,"max_orders":32,"max_notes":2048,"wave_size":16,"transitions":["cut","gap","crossfade"],
     "cell":{"cue":"score","pattern":"title","row":0,"instrument":"lead","note":{"midi":72,"length":2,"velocity":90}}});
     json!({"api":API,"profile":PROFILE,"format":FORMAT,"rate":RATE,"channels":2,"encoding":"pcm_s16le",
     "frames_per_tick":TICK,"max_frames":MAX_FRAMES,"max_cues":32,"max_input_bytes":MAX_INPUT,
-    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
+    "cartridge":cartridge::info(),"mixer":mixer_info(),"presets":["indoor","outdoor","chase","patrol","orbit","flux","suite","title","stage","boss","switchyard","foundry","steps","engine","rollcall","cries","relay","pursuit","orbital","launch"],"select":["mix","speech","sfx","music"],
     "patches":patches(),"voices":voices(),"spectral":mappings(),"conductor":conductor_info(),
     "tracker":tracker,
     "operations":operations,
@@ -431,6 +432,18 @@ pub fn edit(r: &Recipe, changes: &std::collections::BTreeMap<String, Value>) -> 
                     {
                         ins.entry(name).or_insert(Value::Null);
                     }
+                }
+            }
+            if let Some(pattern) = field
+                .strip_prefix("sound/patterns/")
+                .and_then(|s| s.strip_suffix("/automation"))
+                .filter(|s| !s.contains('/'))
+            {
+                if let Some(p) = v
+                    .pointer_mut(&format!("/cues/{idx}/sound/patterns/{pattern}"))
+                    .and_then(Value::as_object_mut)
+                {
+                    p.entry("automation").or_insert(json!([]));
                 }
             }
             if field == "sound/refinery" {

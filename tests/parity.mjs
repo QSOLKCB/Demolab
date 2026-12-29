@@ -29,6 +29,17 @@ for(const patch of ['laser','explosion','pickup','siren','lock','ignition','hit'
   queries.push({id:patch,op:'render',recipe:one({kind:'sfx',patch,tone:200,duration_ms:800})});
 for(const style of ['drift','disco'])
   queries.push({id:style,op:'render',recipe:one({kind:'music',style,root:55,bpm:137})});
+const yard=JSON.parse(readFileSync('examples/switchyard.json'));
+queries.push({op:'plan',recipe:yard},{op:'render',recipe:yard,id:'switchyard'},{op:'example',preset:'switchyard'});
+for(const interpolate of ['midi','velocity']){
+  queries.push({op:'cell',recipe:yard,cell:{cue:'score',pattern:'east',instrument:'bell',row:0,note:{interpolate,end_row:12}}});
+}
+for(const bpm of [60,137,220]){
+  const recipe=structuredClone(yard);
+  recipe.cues[0].at=317;
+  recipe.cues[0].sound.bpm=bpm;
+  queries.push({op:'render',recipe,id:'automated-'+bpm});
+}
 queries.push({id:'catalog',op:'voices'});
 for(const [i,recipe] of [JSON.parse(readFileSync('examples/refinery.json')),
   one({kind:'voice',text:'Airlock?',refinery:{join_ms:50,expression:150,formant_pct:120}}),

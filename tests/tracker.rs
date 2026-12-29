@@ -260,3 +260,228 @@ fn custom_wavetable_and_expansion_budget() {
     score(&mut r).order.push(extra);
     assert_eq!(plan(&r).unwrap_err().code, "budget");
 }
+
+fn probe() -> Recipe {
+    let mut r = tiny();
+    r.cues[0].gain = 100;
+    let t = score(&mut r);
+    t.bpm = 137;
+    let ins = &mut t.instruments[0];
+    ins.wave = [100; 16];
+    ins.level = 100;
+    ins.pan = 0;
+    ins.attack_ms = 0;
+    ins.release_ms = 0;
+    ins.sustain = 100;
+    t.patterns[0].notes[0].velocity = 100;
+    r
+}
+
+fn curve(parameter: Parameter, shape: Shape, points: &[(u32, i32)]) -> Automation {
+    Automation {
+        instrument: "lead".into(),
+        parameter,
+        shape,
+        points: points
+            .iter()
+            .map(|&(row, value)| Keyframe { row, value })
+            .collect(),
+    }
+}
+
+#[test]
+fn held_note_follows_absolute_frame_clock_and_fixed_point_pan() {
+    let mut r = probe();
+    r.cues[0].at = 317;
+    let t = score(&mut r);
+    t.order[0].repeat = 3;
+    t.patterns[0].automation = vec![
+        curve(Parameter::Gain, Shape::Hold, &[(0, 100), (2, 0), (3, 100)]),
+        curve(Parameter::Pan, Shape::Linear, &[(0, -100), (4, 100)]),
+    ];
+    let p = plan(&r).unwrap();
+    let a = render(&p, "music").unwrap();
+    let at = |row: usize| 317 + row * 720000 / 137;
+    for row in [0, 4, 8] {
+        let n = at(row + 4) - at(row);
+        for i in at(row) + 1..at(row + 4) - 1 {
+            let pan = 2.0 * (i - at(row)) as f64 / n as f64 - 1.0;
+            let level = if (at(row + 2)..at(row + 3)).contains(&i) {
+                0.0
+            } else {
+                25600.0
+            };
+            for (channel, v) in [1.0 - pan.max(0.0), 1.0 + pan.min(0.0)]
+                .into_iter()
+                .enumerate()
+            {
+                assert!(
+                    (f64::from(a.samples[i * 2 + channel]) - level * v).abs() < 1.01,
+                    "frame {i}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn curve_outer_holds_neutral_and_filter_override() {
+    let mut r = probe();
+    let audio = |r: &Recipe| render(&plan(r).unwrap(), "mix").unwrap().samples;
+    let plain = audio(&r);
+    score(&mut r).patterns[0].automation = vec![curve(Parameter::Gain, Shape::Linear, &[(2, 100)])];
+    assert_eq!(plain, audio(&r));
+    score(&mut r).patterns[0].automation =
+        vec![curve(Parameter::Gain, Shape::Linear, &[(1, 100), (2, 0)])];
+    let a = audio(&r);
+    let frame = |row: usize| row * 720000 / 137;
+    assert_eq!(a[2], 25600);
+    assert!(a[2 * frame(2)..].iter().all(|x| *x == 0));
+    for i in frame(1)..frame(2) {
+        let expected = 25600.0 * (frame(2) - i) as f64 / (frame(2) - frame(1)) as f64;
+        assert!((f64::from(a[i * 2]) - expected).abs() < 1.01);
+    }
+    score(&mut r).patterns[0].automation.clear();
+    score(&mut r).instruments[0].cutoff_hz = Some(100);
+    let filtered = audio(&r);
+    score(&mut r).patterns[0].automation =
+        vec![curve(Parameter::CutoffHz, Shape::Linear, &[(2, 100)])];
+    score(&mut r).instruments[0].cutoff_hz = Some(20000);
+    assert_eq!(filtered, audio(&r));
+}
+
+#[test]
+fn automation_rejects_unordered_duplicate_invalid_or_excess_points() {
+    use Parameter::*;
+    for (param, points) in [
+        (Gain, vec![]),
+        (Gain, vec![(0, -1)]),
+        (Gain, vec![(0, 101)]),
+        (Pan, vec![(0, -101)]),
+        (Pan, vec![(0, 101)]),
+        (CutoffHz, vec![(0, 19)]),
+        (CutoffHz, vec![(0, 20001)]),
+        (Gain, vec![(0, 1), (0, 2)]),
+        (Pan, vec![(1, 1), (0, 0)]),
+        (Gain, vec![(u32::MAX, 100)]),
+    ] {
+        let mut r = tiny();
+        score(&mut r).patterns[0].automation = vec![curve(param, Shape::Linear, &points)];
+        assert!(plan(&r).is_err());
+    }
+    let mut r = tiny();
+    let c = curve(Gain, Shape::Linear, &[(0, 100)]);
+    score(&mut r).patterns[0].automation = vec![c.clone(), c];
+    assert!(plan(&r).is_err());
+    score(&mut r).patterns[0].automation[1].instrument = "missing".into();
+    assert!(plan(&r).is_err());
+    let t = score(&mut r);
+    t.bpm = 220;
+    t.patterns[0].automation = [Gain, Pan, CutoffHz]
+        .map(|p| {
+            curve(
+                p,
+                Shape::Linear,
+                &[(0, 50), (1, 50), (2, 50), (3, 50), (4, 50)],
+            )
+        })
+        .to_vec();
+    let s = t.order[0].clone();
+    t.order = vec![Section { repeat: 16, ..s }; 6];
+    // At four rows/pass only 1440 points. Use more columns to exceed the cap.
+    for id in ["other", "third"] {
+        let mut ins = t.instruments[0].clone();
+        ins.id = id.into();
+        t.instruments.push(ins);
+        for i in 0..3 {
+            let mut c = t.patterns[0].automation[i].clone();
+            c.instrument = id.into();
+            t.patterns[0].automation.push(c);
+        }
+    }
+    assert!(plan(&r).unwrap_err().message.contains("4096"));
+}
+
+#[test]
+fn switchyard_replay_and_sparse_interpolation() {
+    let r = example("switchyard").unwrap();
+    let p = plan(&r).unwrap();
+    let a = render(&p, "mix").unwrap();
+    assert_eq!(a.clipped, 0);
+    assert_eq!(
+        digest(&a.wav()),
+        "a79d3722c46308d29110d0b6bef8fc4244a40f8ff74f346345ff58d57068d6cb"
+    );
+    let v = json!(p);
+    let spans = &v["tracks"][0]["tracker"]["spans"];
+    for (i, row) in [0, 16, 30, 47].into_iter().enumerate() {
+        assert_eq!(
+            spans[i]["automation"][0]["points"][0]["at"],
+            row * 720000 / 137
+        );
+    }
+    let filled = edit_cell(
+        &r,
+        &CellEdit {
+            cue: "score".into(),
+            pattern: "east".into(),
+            row: 0,
+            instrument: "bell".into(),
+            note: CellValue::Interpolate(Interpolation {
+                interpolate: Column::Velocity,
+                end_row: 12,
+            }),
+        },
+    )
+    .unwrap();
+    let mut saved: Recipe = decode(&compact(&filled)).unwrap();
+    assert_eq!(
+        score(&mut saved).patterns[0].notes[..5]
+            .iter()
+            .map(|n| n.velocity)
+            .collect::<Vec<_>>(),
+        [48, 60, 68, 84, 96]
+    );
+    assert_eq!(compact(&filled), compact(&saved));
+    assert_ne!(
+        a.samples,
+        render(&plan(&saved).unwrap(), "mix").unwrap().samples
+    );
+}
+
+#[test]
+fn thousand_automated_replays() {
+    let mut r = tiny();
+    let t = score(&mut r);
+    t.patterns[0].rows = 1;
+    t.patterns[0].notes[0].length = 1;
+    for i in 0..1000 {
+        r.seed = i;
+        let t = score(&mut r);
+        t.bpm = 180 + i % 41;
+        t.patterns[0].automation = vec![
+            curve(
+                Parameter::Gain,
+                Shape::Linear,
+                &[(0, (i % 101) as i32), (1, 100)],
+            ),
+            curve(
+                Parameter::Pan,
+                Shape::Linear,
+                &[(0, (i % 201) as i32 - 100), (1, -100)],
+            ),
+            curve(
+                Parameter::CutoffHz,
+                Shape::Linear,
+                &[(0, 20), (1, 20000 - i as i32)],
+            ),
+        ];
+        let saved = decode(&compact(&r)).unwrap();
+        let a = render(&plan(&r).unwrap(), "mix").unwrap();
+        assert_eq!(a.clipped, 0);
+        assert_eq!(
+            a.samples,
+            render(&plan(&saved).unwrap(), "music").unwrap().samples
+        );
+    }
+}
