@@ -74,7 +74,7 @@ jobs:
           cp target/release/examples/relay_run target/release/examples/cartridge_bench dist/Demolab/
           cp target/release/libdemolab_core.so target/wasm32-unknown-unknown/release/demolab_core.wasm dist/Demolab/sdk/
           dist/Demolab/demolab pack examples/relay-bank.json --out dist/Demolab/relay.dmlb
-          (cd dist/Demolab && python3 tools/qualify.py --verify "$RUNNER_TEMP/qualification")
+          (cd dist/Demolab && python3 -B tools/qualify.py --verify "$RUNNER_TEMP/qualification")
           tar -C dist --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf dist/Demolab-linux-x86_64.tar.gz Demolab
           sha256sum dist/Demolab-linux-x86_64.tar.gz
       - uses: actions/upload-artifact@v6
